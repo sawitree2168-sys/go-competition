@@ -1,0 +1,28 @@
+.gt-login-layout {
+  display: grid;
+  margin: 1rem;
+  overflow: hidden;
+  border: 1px solid #a9cfff;
+  border-radius: 1.25rem;
+  background: #fff;
+  color: #082664;
+}
+.gt-login-welcome {
+  aspect-ratio: 354 / 177;
+  background-image: url('/login-welcome-20261128.png');
+  background-repeat: no-repeat;
+  background-size: 472.3164% 531.6384%;
+  background-position: 97.5721% 19.7644%;
+}
+@media (min-width: 1024px) {
+  .gt-login-layout {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    margin: 2rem 1.5rem;
+  }
+  .gt-login-welcome {
+    aspect-ratio: auto;
+    min-height: 40rem;
+    background-size: 244.4444% 146.5732%;
+    background-position: 5.4656% 64.8829%;
+  }
+}

@@ -3,6 +3,7 @@ import { PageHero, SiteFooter } from "@/components/SiteDesign";
 import Link from "next/link";
 import { Shell } from "@/app/tournaments/[id]/_ui/chrome";
 import "./auth-font.css";
+import "./login-welcome.css";
 
 /** Square blue mark with a black and a white stone. */
 export function LogoMark({ className = "h-11 w-11" }: { className?: string }) {
@@ -22,13 +23,9 @@ export default function AuthFrame({ children, heroTitle = "ทุกการแ
         <div className="px-3 py-4 sm:px-6 sm:py-8">
           <div className="overflow-hidden rounded-3xl border border-[var(--gt-line)] bg-[var(--gt-surface)] shadow-xl">
             <SiteBar current="/login"/>
-            {loginBanner ? (
-              <picture className="block overflow-hidden border-b-2 border-[#d7aa42]">
-                <source media="(max-width: 639px)" srcSet="/login-banner-mobile.png" />
-                <img src="/login-banner-desktop.png" alt="ยินดีต้อนรับสู่ GO TOURNAMENT เข้าสู่ระบบเพื่อจัดการข้อมูลของคุณ" className="block h-auto w-full" />
-              </picture>
-            ) : <PageHero title="ยินดีต้อนรับสู่ GO TOURNAMENT" sub="เข้าสู่ระบบเพื่อจัดการข้อมูลของคุณ"/>}
-            <div className={loginBanner ? "grid" : "grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"}>
+            {!loginBanner && <PageHero title="ยินดีต้อนรับสู่ GO TOURNAMENT" sub="เข้าสู่ระบบเพื่อจัดการข้อมูลของคุณ"/>}
+            <div className={loginBanner ? "gt-login-layout" : "grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"}>
+              {loginBanner && <div className="gt-login-welcome" role="img" aria-label="GO TOURNAMENT ยินดีต้อนรับ ทุกการแข่งขัน เชื่อมต่อในที่เดียว พร้อมกระดานและหมากดำขาว" />}
               {!loginBanner && <div className="relative hidden min-h-[36rem] overflow-hidden bg-[#0a2fa0] lg:m-4 lg:block lg:rounded-2xl">
                 <picture>
                   <source srcSet="/login-hero.webp" type="image/webp" />
