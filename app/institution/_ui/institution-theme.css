@@ -12,7 +12,7 @@
 }
 .gt-inst * { min-width:0; }
 .gt-inst .inst-topbar {
-  background:linear-gradient(106deg,#0751b9 0%,#0875e9 58%,#0752b0 100%);
+  background:linear-gradient(110deg,#084caa,#003d96 55%,#042361);
   border-bottom:3px solid #e7b644;
   box-shadow:0 4px 13px rgba(13,73,160,.13);
 }
@@ -132,7 +132,7 @@
   opacity:.6;pointer-events:none;z-index:0;
 }
 .gt-inst .inst-shell{position:relative;z-index:1}
-.gt-inst .inst-topbar{background:linear-gradient(105deg,#0e4a9b,#145cb7 65%,#0c4693)}
+.gt-inst .inst-topbar{background:linear-gradient(110deg,#084caa,#003d96 55%,#042361)}
 .gt-inst .inst-page-title{
   background:linear-gradient(105deg,#0c479a,#155fb6 75%,#276fb8);
   border-color:#c79b30;
@@ -333,3 +333,7 @@
 .inst-fan-page .gf-hero{margin-top:10px}
 .gf-institution-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px;border:2px solid #d5ad42;border-radius:15px;background:white;color:#123f82;margin-bottom:14px}
 .gf-institution-tools button{min-height:44px;padding:9px 14px;border:1px solid #d3a535;border-radius:11px;background:#ffe6a1;color:#123f82;font-weight:600}
+
+/* Shared GO TOURNAMENT brand in the institution header. */
+.gt-inst .inst-brand-logo{display:block;width:44px;height:44px;flex-shrink:0;object-fit:contain;border-radius:10px}
+@media(max-width:639px){.gt-inst .inst-brand-logo{width:36px;height:36px;border-radius:8px}}

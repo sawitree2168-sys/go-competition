@@ -42,7 +42,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
     finally{setBusy(false);}
   };
   return <section className="mx-auto max-w-xl overflow-hidden rounded-2xl border-2 border-[#b8cde8] bg-white shadow-lg">
-    <div className="border-b-4 border-[#efc663] bg-[linear-gradient(120deg,#0b69d1,#08336f)] px-6 py-6 text-white">
+    <div className="border-b-4 border-[#efc663] bg-[linear-gradient(110deg,#084caa,#003d96_55%,#042361)] px-6 py-6 text-white">
       <p className="text-sm text-[#ffdf8c]">GO TOURNAMENT · สถาบัน</p>
       <h1 className="mt-1 text-3xl font-bold">เข้าสู่ระบบสถาบัน</h1>
       <p className="mt-2 text-sm">ติดตามนักกีฬาและผลงานทั้งสังกัดในหน้าจอเดียว</p>

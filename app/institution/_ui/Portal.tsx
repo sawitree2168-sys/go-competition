@@ -53,7 +53,7 @@ export default function Portal(){
   return <div className="gt-inst">
     <header className="inst-topbar sticky top-0 z-30 text-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3">
-        <Link href="/" className="flex min-w-0 items-center gap-2 font-bold sm:gap-3 sm:text-xl"><span className="inst-brand-mark" aria-hidden="true">Go</span><span className="text-sm tracking-wide sm:text-xl">GO TOURNAMENT</span></Link>
+        <Link href="/" className="flex min-w-0 items-center gap-2 font-bold sm:gap-3 sm:text-xl"><img src="/icon.png" width={44} height={44} alt="" aria-hidden="true" className="inst-brand-logo" /><span className="text-sm tracking-wide sm:text-xl">GO TOURNAMENT</span></Link>
         <nav className="flex items-center gap-1.5 text-sm sm:gap-2">
           {state.mode==="ready"&&<a href="/institution" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#e9bd55] bg-[#e9bd55] px-3 font-bold text-[#082957]"><MenuIcon name="school" className="h-5 w-5"/><span>หน้าสถาบัน</span></a>}
           <Link href="/tournaments" className="hidden rounded-lg px-3 py-2 hover:bg-white/10 sm:inline">รายการแข่งขัน</Link>
