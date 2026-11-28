@@ -11,7 +11,7 @@ const roles = [
   { icon: "📋", role: "กรรมการ", name: "ชื่อตัวเอง", hint: "แล้วเปิด “บัญชีของฉัน” → “งานที่เป็นกรรมการ”" },
 ];
 const steps = [
-  <>เปิด <Link className="font-bold underline" href="/login">go-competition.vercel.app/login</Link></>,
+  <>เปิด <Link className="break-all font-bold underline" href="/login">go-competition.vercel.app/login</Link></>,
   <>ช่องชื่อ: พิมพ์ชื่อตามตำแหน่งด้านล่างอย่างน้อย 2 ตัวอักษร แล้วเลือกจากรายชื่อ (เว้นวรรค ตัวพิมพ์เล็ก-ใหญ่ จุด หรือขีด ไม่ต้องตรงเป๊ะ)</>,
   <>ช่องรหัสผ่าน: ครั้งแรกใช้รหัสเริ่มต้นของตำแหน่งที่ครูแจ้ง ระบบจะเปิดบัญชีให้อัตโนมัติ</>,
   <>หน้า “ยินดีต้อนรับ”: ตั้งรหัสผ่านใหม่หรือกดข้ามก็ได้ แนะนำให้บันทึกเบอร์โทร + วันเกิดสำหรับกู้รหัสผ่าน</>,
@@ -44,7 +44,7 @@ export default function LoginGuide() {
         <AthleteProfileHelp />
         <section aria-labelledby="howto">
           <h2 id="howto" className="mb-3 text-xl font-bold">5 ขั้นตอนง่าย ๆ</h2>
-          <ol className="grid gap-3 md:grid-cols-2">{steps.map((s,i)=><li key={i} className="flex items-start gap-3 rounded-xl border border-[#e4c46b] bg-[#f8fbff] p-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#1653ac] text-lg font-black text-[#ffe09a]">{i+1}</span><div className="text-base leading-relaxed">{s}</div></li>)}</ol>
+          <ol className="grid gap-3 md:grid-cols-2">{steps.map((s,i)=><li key={i} className="flex items-start gap-3 rounded-xl border border-[#e4c46b] bg-[#f8fbff] p-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#1653ac] text-lg font-black text-[#ffe09a]">{i+1}</span><div className="min-w-0 text-base leading-relaxed">{s}</div></li>)}</ol>
         </section>
         <section aria-labelledby="who">
           <h2 id="who" className="mb-3 text-xl font-bold">ใครพิมพ์อะไรในช่องชื่อ?</h2>
