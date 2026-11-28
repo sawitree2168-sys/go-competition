@@ -36,3 +36,28 @@
   .gt-login-form-panel form { margin-top: 1.25rem; }
   .gt-login-form-panel form > * + * { margin-top: 1rem; }
 }
+
+/* Compact recovery pages and matching light footer artwork. */
+.gt-auth-banner { margin: 1rem 1.5rem 0; overflow: hidden; border-radius: 1rem; border-bottom: 2px solid #efc663; }
+.gt-auth-banner img { display: block; width: 100%; height: clamp(140px, 15vw, 190px); object-fit: cover; object-position: center; }
+.gt-auth-recovery-panel { position: relative; padding: 1.5rem 2rem 2rem; }
+.gt-auth-recovery-panel h1 { font-size: 1.75rem; }
+.gt-auth-recovery-panel form > * + * { margin-top: 1rem; }
+.gt-auth .site-footer {
+  margin-top: 1rem;
+  background: #edf6ff !important;
+  background-image: linear-gradient(90deg,#f5faff 0%,#f5faff 55%,#f5faffdd 68%,#f5faff22),url('/banners/go-tournament-home.png') !important;
+  background-size: cover; background-position: center,right center;
+  color: #082664; border-top: 2px solid #e6b947;
+}
+.gt-auth .site-footer::after { display: none; }
+.gt-auth .site-footer > div { padding: 1.25rem 1.5rem; }
+.gt-auth .site-footer strong { font-size: 1.25rem; }
+.gt-auth .site-footer p,.gt-auth .site-footer a { color: #164476; }
+.gt-auth .site-footer nav { margin-top: .75rem; }
+@media(max-width:639px) {
+  .gt-auth-banner { margin: .75rem .75rem 0; }
+  .gt-auth-banner img { height: auto; object-fit: contain; }
+  .gt-auth-recovery-panel { padding: 1.25rem 1rem 2rem; }
+  .gt-auth .site-footer > div { padding: 1.25rem 1rem; }
+}
