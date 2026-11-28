@@ -1,6 +1,5 @@
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
-import { PageHero, SiteFooter } from "@/components/SiteDesign";
-import Link from "next/link";
+import { SiteFooter } from "@/components/SiteDesign";
 import { Shell } from "@/app/tournaments/[id]/_ui/chrome";
 import "./auth-font.css";
 import "./login-welcome.css";
@@ -16,27 +15,18 @@ export function LogoMark({ className = "h-11 w-11" }: { className?: string }) {
 }
 
 /** Login / sign-up / password pages: white top bar, blue photo panel on computers, form card. */
-export default function AuthFrame({ children, heroTitle = "ทุกการแข่งขัน\nเริ่มต้นที่นี่", loginBanner = false }: { children: React.ReactNode; heroTitle?: string; loginBanner?: boolean }) {
+export default function AuthFrame({ children, loginBanner = false }: { children: React.ReactNode; heroTitle?: string; loginBanner?: boolean }) {
   return (
-    <div className={`${loginBanner ? "gt-login-page " : ""}gt-auth min-h-screen bg-[linear-gradient(160deg,var(--gt-cta-soft),transparent_60%)]`}>
+    <div className={`gt-login-page gt-auth min-h-screen bg-[linear-gradient(160deg,var(--gt-cta-soft),transparent_60%)]`}>
       <Shell wide>
         <div className="px-3 py-4 sm:px-6 sm:py-8">
           <div className="overflow-hidden rounded-3xl border border-[var(--gt-line)] bg-[var(--gt-surface)] shadow-xl">
             <SiteBar current="/login"/>
-            {!loginBanner && <PageHero title="ยินดีต้อนรับสู่ GO TOURNAMENT" sub="เข้าสู่ระบบเพื่อจัดการข้อมูลของคุณ"/>}
-            <div className={loginBanner ? "gt-login-layout" : "grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"}>
+            {!loginBanner && <div className="mx-4 mt-5 overflow-hidden rounded-2xl border-b-2 border-[#efc663] sm:mx-6" aria-label="GO TOURNAMENT">
+              <img src="/banners/go-tournament-home.png" alt="GO TOURNAMENT กระดานหมากล้อมและหมากดำขาว บนพื้นขาวฟ้าเส้นโค้งสีทอง" width={2048} height={684} className="block h-auto w-full" />
+            </div>}
+            <div className={loginBanner ? "gt-login-layout" : "grid"}>
               {loginBanner && <div className="gt-login-welcome" role="img" aria-label="GO TOURNAMENT ยินดีต้อนรับ ทุกการแข่งขัน เชื่อมต่อในที่เดียว พร้อมกระดานและหมากดำขาว" />}
-              {!loginBanner && <div className="relative hidden min-h-[36rem] overflow-hidden bg-[#0a2fa0] lg:m-4 lg:block lg:rounded-2xl">
-                <picture>
-                  <source srcSet="/login-hero.webp" type="image/webp" />
-                  <img src="/login-hero.jpg" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-bottom" />
-                </picture>
-                <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1/2 bg-[linear-gradient(180deg,rgba(8,30,120,.45),transparent)]" />
-                <div className="relative p-10">
-                  <p className="gt-auth-hero whitespace-pre-line text-5xl font-bold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.35)]">{heroTitle}</p>
-                  <span aria-hidden="true" className="mt-6 block h-1 w-28 rounded-full bg-[#4fb3ff]" />
-                </div>
-              </div>}
               <div className={loginBanner ? "gt-login-form-panel" : "relative px-4 pb-20 pt-6 sm:px-10 lg:py-12"}>
                 <div className="mx-auto w-full max-w-md">{children}</div>
                 <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-4 flex lg:hidden">
