@@ -21,7 +21,7 @@ import { AcademyStaff } from "./AcademyPeople";
 import AcademyTeam from "./AcademyTeam";
 import LiveBoard from "./LiveBoard";
 import LogoEditor,{LogoDisplay,type Branding} from "./LogoEditor";
-import ThemeEditor,{DEFAULT_THEME,institutionAssetUrl,type InstituteTheme} from "./ThemeEditor";
+import {DEFAULT_THEME,institutionAssetUrl,type InstituteTheme} from "./ThemeEditor";
 import MenuIcon from "@/components/MenuIcon";
 import { INSTITUTION_RETURN_KEY } from "@/components/InstitutionReturn";
 
@@ -179,10 +179,10 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
           <p>ให้ผู้จัดการสถาบันที่มีสิทธิ์แล้วเข้าบัญชีของตนเอง ไปที่เมนู “เจ้าของและครู” แล้วอนุมัติคำขอของบัญชีนี้</p>
           <button type="button" onClick={()=>go("teachers")} className="inst-settings-link">ดูหน้าเจ้าของและครู</button>
         </div>:<>
-          {selected.role==="manager"||canCustomize||ov?.access==="admin"?<><InstitutionNameSettings key={academyId} name={ov.academy.name} onSave={renameInstitution}/><LogoEditor academyId={academyId} branding={branding} onSaved={setBranding}/><ThemeEditor academyId={academyId} theme={theme} onSaved={setTheme}/></>:
+          {selected.role==="manager"||canCustomize||ov?.access==="admin"?<><InstitutionNameSettings key={academyId} name={ov.academy.name} onSave={renameInstitution}/><LogoEditor academyId={academyId} branding={branding} onSaved={setBranding}/></>:
            <div className="rounded-xl border-2 border-[#c4d5ec] bg-[#f4f8ff] p-4">
              <p className="font-semibold">โลโก้และข้อมูลสถาบัน</p>
-             <p className="mt-2 text-base">เฉพาะผู้จัดการหรือบัญชีที่ได้รับสิทธิ์ปรับแต่งสถาบันเท่านั้นที่แก้ไขธีมและโลโก้ได้ หากต้องการเปลี่ยน ให้ติดต่อผู้จัดการสถาบัน</p>
+             <p className="mt-2 text-base">เฉพาะผู้จัดการหรือบัญชีที่ได้รับสิทธิ์ปรับแต่งสถาบันเท่านั้นที่แก้ไขข้อมูลและโลโก้ได้ หากต้องการเปลี่ยน ให้ติดต่อผู้จัดการสถาบัน</p>
            </div>}
           <StaffUsername role={selected.role} academyName={selected.name}/>
           <ChangeInstitutionPassword/>
