@@ -9,20 +9,30 @@
 }
 .gt-login-welcome {
   aspect-ratio: 354 / 177;
+  align-self: center;
   background-image: url('/login-welcome-20261128.png');
   background-repeat: no-repeat;
   background-size: 472.3164% 531.6384%;
   background-position: 97.5721% 19.7644%;
 }
+.gt-login-form-panel { min-width: 0; padding: 1.5rem 1.25rem; }
+.gt-login-help summary::marker { color: #bd8e24; }
 @media (min-width: 1024px) {
+  .gt-login-page > div { max-width: 1280px; margin-inline: auto; }
   .gt-login-layout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    margin: 2rem 1.5rem;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: center;
+    margin: 1.5rem;
+    background: linear-gradient(115deg, #f1f8ff, #fff 60%);
   }
   .gt-login-welcome {
-    aspect-ratio: auto;
-    min-height: 40rem;
+    aspect-ratio: 684 / 642;
+    width: 100%;
     background-size: 244.4444% 146.5732%;
     background-position: 5.4656% 64.8829%;
   }
+  .gt-login-form-panel { padding: 2rem; }
+  .gt-login-form-panel h1 { font-size: 2rem; }
+  .gt-login-form-panel form { margin-top: 1.25rem; }
+  .gt-login-form-panel form > * + * { margin-top: 1rem; }
 }

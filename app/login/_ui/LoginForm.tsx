@@ -164,6 +164,8 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
         </>
       )}
 
+      <details className="gt-login-help mt-4">
+        <summary className="cursor-pointer rounded-xl border border-[#a9cfff] px-4 py-3 text-sm font-semibold text-[#153d83]">วิธีเข้าสู่ระบบและเปลี่ยนรูปโปรไฟล์</summary>
       <nav aria-label="คู่มือการใช้งาน" className="mt-5">
         <p className="mb-2 text-center text-sm font-bold text-[#153d83]">📖 คู่มือการใช้งาน · กดดูวิธีทำทีละขั้น</p>
         <div className="grid gap-3">
@@ -188,6 +190,7 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
           <li>ครู ครูอิสระ กรรมการ: ชื่อของตัวเอง (ครั้งแรกระบบจะเปิดบัญชีให้)</li>
         </ul>
       </div>
+      </details>
       {!stay && <p className="mt-4 text-center text-base"><Link href="/tournaments" className="font-normal text-[var(--gt-cta)] underline underline-offset-2">ดูการแข่งขันโดยไม่เข้าสู่ระบบ</Link></p>}
     </div>
   );

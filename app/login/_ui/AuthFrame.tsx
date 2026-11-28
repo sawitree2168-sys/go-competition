@@ -18,7 +18,7 @@ export function LogoMark({ className = "h-11 w-11" }: { className?: string }) {
 /** Login / sign-up / password pages: white top bar, blue photo panel on computers, form card. */
 export default function AuthFrame({ children, heroTitle = "ทุกการแข่งขัน\nเริ่มต้นที่นี่", loginBanner = false }: { children: React.ReactNode; heroTitle?: string; loginBanner?: boolean }) {
   return (
-    <div className="gt-auth min-h-screen bg-[linear-gradient(160deg,var(--gt-cta-soft),transparent_60%)]">
+    <div className={`${loginBanner ? "gt-login-page " : ""}gt-auth min-h-screen bg-[linear-gradient(160deg,var(--gt-cta-soft),transparent_60%)]`}>
       <Shell wide>
         <div className="px-3 py-4 sm:px-6 sm:py-8">
           <div className="overflow-hidden rounded-3xl border border-[var(--gt-line)] bg-[var(--gt-surface)] shadow-xl">
@@ -37,7 +37,7 @@ export default function AuthFrame({ children, heroTitle = "ทุกการแ
                   <span aria-hidden="true" className="mt-6 block h-1 w-28 rounded-full bg-[#4fb3ff]" />
                 </div>
               </div>}
-              <div className="relative px-4 pb-20 pt-6 sm:px-10 lg:py-12">
+              <div className={loginBanner ? "gt-login-form-panel" : "relative px-4 pb-20 pt-6 sm:px-10 lg:py-12"}>
                 <div className="mx-auto w-full max-w-md">{children}</div>
                 <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-4 flex lg:hidden">
                   <span className="h-10 w-12 rounded-[50%] bg-[radial-gradient(circle_at_35%_30%,#5b6170,#0b0d12_65%)] shadow-lg" />
