@@ -1,0 +1,10 @@
+/* The available header width controls navigation, including inside narrow page shells. */
+.header { container-type: inline-size; container-name: sitebar; }
+.header .nav { display: none !important; }
+.header .menu { display: grid !important; flex-shrink: 0; }
+.header > div { min-width: 0; }
+.header .nav a { flex-shrink: 0; }
+@container sitebar (min-width: 1760px) {
+  .header .nav { display: flex !important; }
+  .header .menu { display: none !important; }
+}
