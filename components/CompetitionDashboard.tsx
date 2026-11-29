@@ -10,6 +10,7 @@ import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import AthletePhotoViewer from "./AthletePhotoViewer";
 import MenuIcon from "./MenuIcon";
 import CompetitionPanel from "./CompetitionPanel";
+import { MatchReport, StandingsReport } from "./CompetitionReports";
 import RoundReportButtons from "./RoundReport";
 import { divisionKey, divisionLabel, thaiDate } from "@/lib/division-display";
 import { roundsOf, resultLabel } from "@/lib/competition-day.mjs";
@@ -109,53 +110,12 @@ export function EventSchedule({ event }: { event: EventInfo }) {
   </section>;
 }
 
-function StandingsTable({ row, mode, compact = false, search = "", pool = "*" }: { row: DashboardDivision; mode: Mode; compact?: boolean; search?: string; pool?: string }) {
-  if (mode === "error") return <p className="cd-message" role="status">ยังโหลดตารางอันดับไม่ได้ กรุณากดรีเฟรชเพื่อลองอีกครั้ง</p>;
-  const demo = mode === "demo";
-  const people = new Map(row.people);
-  const recorded = row.standings.some(s => s.wins + s.losses + (s.draws ?? 0) + s.byes > 0);
-  const source = (demo ? MOCK_STANDINGS : row.standings).filter(s => !s.withdrawn && (pool === "*" || (s.pool_label ?? "") === pool)
-    && `${s.display_name ?? ""} ${s.institution ?? ""}`.toLowerCase().includes(search.toLowerCase()));
-  const rows = compact ? source.filter(s => (s.pos ?? 99) <= 8) : source;
-  return <>{demo ? <p className="cd-teach">ตัวอย่างวิธีอ่านอันดับและคะแนน ข้อมูลจริงจะแทนที่เมื่อประกาศคู่แข่งขัน</p> : !recorded && <p className="cd-message">ประกาศคู่แข่งขันแล้ว · ยังไม่มีผลยืนยัน จึงยังไม่จัดอันดับ</p>}
-    <div className="cd-table-scroll"><table className={`cd-rank-table ${compact ? "cd-rank-compact" : "cd-rank-full"}`}><colgroup><col className="cd-col-place" /><col className="cd-col-player" /><col className="cd-col-number" span={compact ? 1 : 5} /></colgroup><thead><tr><th scope="col">#</th><th scope="col">นักกีฬา / สถาบัน</th><th scope="col">คะแนน</th>{!compact && <><th scope="col">ชนะ</th><th scope="col">แพ้</th><th scope="col">SOS</th><th scope="col">SOSOS</th></>}</tr></thead><tbody>
-      {rows.map((s, i) => <tr key={`${s.pool_label}-${s.athlete_id ?? i}`}><td><span className={`cd-place p${demo || recorded ? s.pos : 0}`}>{demo || recorded ? s.pos : "–"}</span></td><td><Player person={{ name: s.display_name ?? "นักกีฬา", institution: s.institution ?? "", rank: s.current_rank, photo: people.get(s.athlete_id ?? "")?.photo }}  id={s.athlete_id}/>{s.pool_label && <small className="cd-pool-note">สาย {s.pool_label}</small>}</td><td><strong>{fmt(s.score)}</strong></td>{!compact && <><td className="cd-wins">{s.wins}</td><td className="cd-losses">{s.losses}</td><td>{s.sos}</td><td>{s.sosos}</td></>}</tr>)}
-    </tbody></table></div>{!rows.length && <p className="cd-message">{search ? "ไม่พบรายชื่อที่ค้นหา" : "รอข้อมูลอันดับจากการแข่งขัน"}</p>}</>;
-}
-
-function MatchTable({ row, mode, round, pool, search, compact }: { row: DashboardDivision; mode: Mode; round: number | "latest"; pool: string; search: string; compact: boolean }) {
-  if (mode === "error") return <p className="cd-message" role="status">ยังโหลดคู่แข่งขันไม่ได้ กรุณากดรีเฟรชเพื่อลองอีกครั้ง</p>;
-  const demo = mode === "demo";
-  const people = new Map(row.people);
-  const chosen = round === "latest" ? latestPairings(row.matches, row.byes, pool) : {
-    matches: row.matches.filter(m => m.state !== "void" && m.round_number === round && (pool === "*" || (m.pool_label ?? "") === pool)),
-    byes: row.byes.filter(b => b.round_number === round && (pool === "*" || (b.pool_label ?? "") === pool)),
-  };
-  const demoRound = round === "latest" ? 1 : round;
-  const matches: { key: string; board: number | null; round: number; pool: string | null; black?: Person; white?: Person; blackId?: string; whiteId?: string; status: string; done: boolean }[] = demo
-    ? Array.from({ length: 6 }, (_, i) => ({ key: `example-${i}`, board: i + 1, round: demoRound, pool: null,
-      black: MOCK_PEOPLE[(i * 2 + demoRound - 1) % 8], white: MOCK_PEOPLE[(i * 2 + demoRound) % 8],
-      status: i === 2 ? "ตัวอย่าง: รอผล" : i === 3 ? "ตัวอย่าง: ดำชนะ" : "ตัวอย่าง: รอเริ่ม", done: i === 3 }))
-    : chosen.matches.map((m: Match) => ({ key: m.id, board: m.board_number, round: m.round_number, pool: m.pool_label ?? null,
-      black: people.get(m.black_athlete_id), white: people.get(m.white_athlete_id), blackId: m.black_athlete_id, whiteId: m.white_athlete_id, status: resultLabel(m) || "รอผลการแข่งขัน", done: m.state === "verified" }));
-  const filtered = matches.filter(m => `${m.black?.name ?? ""} ${m.white?.name ?? ""} ${m.black?.institution ?? ""} ${m.white?.institution ?? ""} ${m.board ?? ""}`.toLowerCase().includes(search.toLowerCase()));
-  const shown = compact ? filtered.slice(0, 6) : filtered;
-  const byes = chosen.byes.filter((b: Bye) => `${people.get(b.athlete_id)?.name ?? ""} ${people.get(b.athlete_id)?.institution ?? ""}`.toLowerCase().includes(search.toLowerCase()));
-  return <>{demo && <p className="cd-teach">ลองเลือกรอบ ค้นหาชื่อ และอ่านหมายเลขโต๊ะ · ทั้งหมดเป็นข้อมูลตัวอย่าง เมื่อมีคู่จริงตัวอย่างจะหายไปอัตโนมัติ</p>}
-    <div className="cd-table-scroll"><table className="cd-match-table"><thead><tr><th scope="col">โต๊ะ / รอบ</th><th scope="col">ผู้เล่นฝ่ายดำ ●</th><th scope="col">ผู้เล่นฝ่ายขาว ○</th><th scope="col">สถานะ</th></tr></thead><tbody>
-      {shown.map(m => <tr key={m.key}><td className="cd-board"><strong>โต๊ะ {m.board ?? "–"}</strong><small>รอบ {m.round}{m.pool ? ` · สาย ${m.pool}` : ""}</small></td><td><Player person={m.black} colour="black" id={m.blackId} /></td><td><Player person={m.white} colour="white" id={m.whiteId} /></td><td className="cd-match-status"><span className={`cd-pill ${m.done ? "done" : "waiting"}`}>{m.status}</span></td></tr>)}
-    </tbody></table></div>
-    {!demo && byes.map((b: Bye) => <div className="cd-bye" key={`${b.pool_label}-${b.round_number}-${b.athlete_id}`}><Player person={people.get(b.athlete_id)} id={b.athlete_id} /><span className="cd-pill done">ได้บาย · รอบ {b.round_number}{b.pool_label ? ` · สาย ${b.pool_label}` : ""}</span></div>)}
-    {!shown.length && !byes.length && <p className="cd-message">{search ? "ไม่พบคู่แข่งขันที่ค้นหา" : "ยังไม่มีคู่แข่งขันในรอบหรือสายที่เลือก"}</p>}
-    {compact && filtered.length > 6 && <p className="cd-subtle cd-padding">แสดง 6 โต๊ะจาก {filtered.length} โต๊ะ · เลือกเมนูจับคู่เพื่อดูทั้งหมด</p>}
-  </>;
-}
-
 function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row: DashboardDivision; event: EventInfo; entrants: Entrant[]; active: Tab; selectTab: (t: Tab) => void }) {
   const mode = boardMode(row.boardAvailable, row.matches, row.byes) as Mode;
   const ranksMode = standingsMode(row.standingsAvailable, mode, row.standings) as Mode;
   const [search, setSearch] = useState("");
-  const [matchView, setMatchView] = useState<"auto" | "cards" | "table">("auto");
+  const [matchView, setMatchView] = useState<"cards" | "table">("cards");
+  const [rankView, setRankView] = useState<"cards" | "table">("cards");
   const [round, setRound] = useState<number | "latest">("latest");
   const [pool, setPool] = useState("*");
   const published = [...new Set([...row.matches.filter(m => m.state !== "void"), ...row.byes].map(m => m.round_number))].sort((a, b) => a - b);
@@ -178,17 +138,21 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
       matches={row.matches} byes={row.byes} people={Object.fromEntries(row.people)} />}
     <div className={active === "overview" ? "cd-work-grid" : "cd-work-single"}>
       <div className="cd-work-main">
-        {showBoard && <CompetitionPanel className={`cd-match-view-${matchView}`} title="คู่แข่งขัน" context={`${event.title} · ${divisionLabel(row.division.name)} · ${selectedRound === "latest" ? "รอบล่าสุด" : `รอบ ${selectedRound}`}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={selectedRound === "latest" ? "จับคู่และผล · รอบล่าสุด" : `จับคู่และผล · รอบ ${selectedRound}`} demo={mode === "demo"} />
+        {showBoard && <CompetitionPanel className="cr-report-panel" exportWidth={1200} title="คู่แข่งขัน" context={`${event.title} · ${divisionLabel(row.division.name)} · ${selectedRound === "latest" ? "รอบล่าสุด" : `รอบ ${selectedRound}`}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={selectedRound === "latest" ? "จับคู่และผล · รอบล่าสุด" : `จับคู่และผล · รอบ ${selectedRound}`} demo={mode === "demo"} />
           <div className="cd-view-switch" role="group" aria-label="มุมมองคู่แข่งขัน" data-export-ignore="true">
-            <button type="button" className={matchView === "auto" ? "cd-auto-cards" : ""} aria-pressed={matchView === "cards"} onClick={() => setMatchView("cards")}>▦ แบบการ์ด</button>
-            <button type="button" className={matchView === "auto" ? "cd-auto-table" : ""} aria-pressed={matchView === "table"} onClick={() => setMatchView("table")}>☷ แบบตาราง</button>
+            <button type="button" aria-pressed={matchView === "cards"} onClick={() => setMatchView("cards")}>▦ แบบการ์ด</button>
+            <button type="button" aria-pressed={matchView === "table"} onClick={() => setMatchView("table")}>☷ แบบตาราง</button>
           </div>
-          <MatchTable row={row} mode={mode} round={selectedRound} pool={selectedPool} search={search} compact={active === "overview"} />
+          <MatchReport view={matchView} row={row} mode={mode} round={selectedRound} pool={selectedPool} search={search} compact={active === "overview"} />
           {active === "overview" && <button className="cd-panel-link" type="button" onClick={() => selectTab("pairings")}>ดูตารางจับคู่ทั้งหมด →</button>}
         </CompetitionPanel>}
-        {active === "standings" && <CompetitionPanel className="cd-full-standings" title="ตารางอันดับ" context={`${event.title} · ${divisionLabel(row.division.name)}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={`ตารางอันดับ : ${divisionLabel(row.division.name)}`} demo={ranksMode === "demo"} />
+        {active === "standings" && <CompetitionPanel className="cr-report-panel cr-ranking-panel" exportWidth={Math.max(1200, 460 + roundsOf(row.division) * 76)} title="ตารางอันดับ" context={`${event.title} · ${divisionLabel(row.division.name)}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={`ตารางอันดับ : ${divisionLabel(row.division.name)}`} demo={ranksMode === "demo"} />
           <div className="cd-rank-summary"><span><MenuIcon name="entrants" />ผู้เข้าแข่งขัน <b>{mode === "demo" ? MOCK_PEOPLE.length : names.length} คน</b></span><span><MenuIcon name="trophy" />แข่งขัน <b>{roundsOf(row.division)} รอบ</b></span><span className={divisionProgress(row.matches, row.byes, roundsOf(row.division)).complete ? "complete" : ""}>{mode === "demo" ? "ข้อมูลตัวอย่าง" : divisionProgress(row.matches, row.byes, roundsOf(row.division)).complete ? "✓ จบการแข่งขันแล้ว" : "ติดตามผลการแข่งขัน"}</span></div>
-          <StandingsTable row={row} mode={ranksMode} search={search} pool={selectedPool} />
+          <div className="cd-view-switch" role="group" aria-label="มุมมองอันดับ" data-export-ignore="true">
+            <button type="button" aria-pressed={rankView === "cards"} onClick={() => setRankView("cards")}>▦ แบบการ์ด</button>
+            <button type="button" aria-pressed={rankView === "table"} onClick={() => setRankView("table")}>☷ ตารางวอลิส</button>
+          </div>
+          <StandingsReport view={rankView} row={row} mode={ranksMode} search={search} pool={selectedPool} />
           <p className="cd-rank-key">คะแนน = คะแนนจากผลการแข่งขัน · SOS = ผลรวมคะแนนของคู่แข่ง · SOSOS = ผลรวม SOS ของคู่แข่ง</p></CompetitionPanel>}
         {active === "entrants" && <section className="cd-panel"><PanelTitle title={`รายชื่อผู้สมัคร · ${names.length} คน`} /><p className="cd-subtle cd-padding">รายชื่อจากการสมัครจริง · ยังไม่ใช่ผลจับคู่</p>
           <div className="cd-entrant-grid">{names.map((e, i) => <div key={`${e.source}-${e.source_row}-${i}`}><span className="cd-entry-number">{i + 1}</span><Player person={{ name: `${e.title ?? ""}${e.full_name}`, institution: e.institution }} /></div>)}</div>{!names.length && <p className="cd-message">{search ? "ไม่พบรายชื่อที่ค้นหา" : "รอข้อมูลรายชื่อผู้สมัคร"}</p>}
@@ -199,7 +163,7 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
         </section>}
       </div>
       <aside className="cd-work-side">
-        {active === "overview" && showRanks && <section className="cd-panel"><PanelTitle title="อันดับล่าสุด (Top 8 ต่อสาย)" demo={ranksMode === "demo"} /><StandingsTable row={row} mode={ranksMode} compact search={search} pool={selectedPool} /><button className="cd-panel-link" type="button" onClick={() => selectTab("standings")}>ดูอันดับทั้งหมด →</button></section>}
+        {active === "overview" && showRanks && <section className="cd-panel"><PanelTitle title="อันดับล่าสุด (Top 8 ต่อสาย)" demo={ranksMode === "demo"} /><StandingsReport row={row} mode={ranksMode} compact search={search} pool={selectedPool} /><button className="cd-panel-link" type="button" onClick={() => selectTab("standings")}>ดูอันดับทั้งหมด →</button></section>}
         {(active === "overview" || active === "announcements") && <EventSchedule event={event} />}
       </aside>
     </div>
