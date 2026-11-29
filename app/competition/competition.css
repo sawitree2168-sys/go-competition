@@ -132,3 +132,20 @@
 .cd-banner-band-inner p span{opacity:.6;margin:0 6px}
 .cd-banner-band-inner a{margin-left:auto;color:#ffe39a;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:640px){.cd-banner-band-inner p{font-size:15px;width:100%}.cd-banner-band-inner a{margin-left:0}}
+
+/* Compact event artwork, aligned with the homepage banner frame. */
+.cd-dashboard .cd-event-hero.cd-has-banner{
+  width:calc(100% - 24px);
+  max-width:1656px;
+  margin:16px auto 0;
+  border-radius:14px;
+}
+.cd-event-hero.cd-has-banner>picture{display:block;background:#eaf4ff}
+@media(min-width:1024px){
+  .cd-dashboard .cd-event-hero.cd-has-banner{width:calc(min(100%,1720px) - 64px)}
+  .cd-event-hero.cd-has-banner .cd-banner-img{
+    height:clamp(300px,28vw,384px);
+    object-fit:contain;
+    object-position:center;
+  }
+}
