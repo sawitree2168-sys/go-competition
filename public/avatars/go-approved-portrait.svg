@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" width="900" height="1200">
+<defs>
+<radialGradient id="sky" cx=".53" cy=".3" r=".85"><stop stop-color="#d4e4fa"/><stop offset=".7" stop-color="#abc9ee"/><stop offset="1" stop-color="#83afe4"/></radialGradient>
+<radialGradient id="face" cx=".34" cy=".3" r=".9"><stop stop-color="#fffaf1"/><stop offset="1" stop-color="#f6e8d2"/></radialGradient>
+<linearGradient id="shirt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5373a5"/><stop offset=".55" stop-color="#3a5481"/><stop offset="1" stop-color="#30466c"/></linearGradient>
+<radialGradient id="blackStone" cx=".32" cy=".23" r=".84"><stop stop-color="#aab0b7"/><stop offset=".19" stop-color="#30333a"/><stop offset=".75" stop-color="#090a0d"/><stop offset="1" stop-color="#000"/></radialGradient>
+<radialGradient id="whiteStone" cx=".28" cy=".2" r=".86"><stop stop-color="#fff"/><stop offset=".55" stop-color="#f7f7f8"/><stop offset="1" stop-color="#bfc3c8"/></radialGradient>
+<clipPath id="frame"><rect width="900" height="1200" rx="26"/></clipPath>
+</defs>
+<g clip-path="url(#frame)">
+<rect width="900" height="1200" fill="url(#sky)"/>
+<path d="M-80 1240C-22 896 155 641 336 608C397 597 505 597 565 608C749 641 926 896 980 1240Z" fill="url(#shirt)"/>
+<ellipse cx="450" cy="405" rx="180" ry="185" fill="url(#face)"/>
+<circle cx="649" cy="1035" r="92" fill="#fff"/>
+<circle cx="649" cy="1035" r="83" fill="url(#blackStone)"/>
+<circle cx="755" cy="992" r="98" fill="url(#whiteStone)" stroke="#e7e9ef" stroke-width="4"/>
+</g>
+<rect x="5" y="5" width="890" height="1190" rx="24" fill="none" stroke="#94b6e1" stroke-width="5"/>
+</svg>

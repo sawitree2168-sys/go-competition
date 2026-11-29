@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { athletePhotoSource, DEFAULT_ATHLETE_PHOTO } from "@/lib/athlete-photo.mjs";
 
 /** Native modal stays above page navigation and restores focus after closing. */
-export default function PhotoZoom({ src, name, className = "", children }: { src: string | null | undefined; name: string; className?: string; children: React.ReactNode }) {
+export default function PhotoZoom({ src, name, className = "", children, fallbackSrc = DEFAULT_ATHLETE_PHOTO }: { src: string | null | undefined; name: string; className?: string; children: React.ReactNode; fallbackSrc?: string }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -24,7 +24,7 @@ export default function PhotoZoom({ src, name, className = "", children }: { src
       onClose={() => setOpen(false)} onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) setOpen(false); }}>
       <div className="gt-photo-zoom-content">
         <button type="button" autoFocus className="gt-outline-btn" onClick={() => setOpen(false)}>✕ ปิดรูป</button>
-        <img src={athletePhotoSource(src)} alt={`รูปของ ${name}`} onError={e => { if (!e.currentTarget.src.endsWith(DEFAULT_ATHLETE_PHOTO)) e.currentTarget.src = DEFAULT_ATHLETE_PHOTO; }} />
+        <img src={src ? athletePhotoSource(src) : fallbackSrc} alt={`รูปของ ${name}`} onError={e => { if (!e.currentTarget.src.endsWith(fallbackSrc)) e.currentTarget.src = fallbackSrc; }} />
         <p>{name}</p>{!src && <p>นักกีฬายังไม่ได้เพิ่มรูปถ่าย</p>}
       </div>
     </dialog>, document.body)}

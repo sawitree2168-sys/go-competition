@@ -43,3 +43,7 @@
   .portrait-follow-link { min-width: 32px; min-height: 30px; margin-inline: auto; font-size: 21px; }
   .portrait-profile-link { min-height: 29px; margin-top: 4px; line-height: 1.25; font-size: 9px; }
 }
+
+/* Portrait placeholders fill the frame without a second padded square inside it. */
+.gt-athlete-portrait-frame img[src$="go-approved-portrait.svg"],
+.cr-report .cr-portrait img[src$="go-approved-portrait.svg"]{object-fit:cover!important;object-position:center!important;padding:0!important;box-sizing:border-box;background:#c8ddf6}
