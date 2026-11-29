@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PanelContext } from "./FitZoom";
+import "./CompetitionPanel.css";
 
 /** The same live content stays mounted when expanded; exports include every visible row. */
 /**
@@ -134,8 +135,12 @@ export default function CompetitionPanel({ children, className = "", title, cont
   const downloadActions = (
     <div className="cd-download-actions" data-export-ignore="true">
       <label className="cd-export-photo-option"><input type="checkbox" checked={includePhotos} disabled={!!busy} onChange={e => setIncludePhotos(e.target.checked)} /> แสดงรูปนักกีฬา (บนจอและในไฟล์)</label>
-      <button type="button" disabled={!!busy || disableDownload} onClick={() => void download("png")}>{busy === "png" ? "กำลังสร้างรูป…" : "↓ ดาวน์โหลดรูป PNG"}</button>
-      <button type="button" disabled={!!busy || disableDownload} onClick={() => void download("pdf")}>{busy === "pdf" ? "กำลังสร้าง PDF…" : "↓ ดาวน์โหลด PDF"}</button>
+      <button className="cd-file-button cd-file-png" type="button" aria-label="ดาวน์โหลด PNG" aria-busy={busy === "png"} disabled={!!busy || disableDownload} onClick={() => void download("png")}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg><span>{busy === "png" ? "กำลังสร้าง…" : "PNG"}</span>
+      </button>
+      <button className="cd-file-button cd-file-pdf" type="button" aria-label="ดาวน์โหลด PDF" aria-busy={busy === "pdf"} disabled={!!busy || disableDownload} onClick={() => void download("pdf")}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>{busy === "pdf" ? "กำลังสร้าง…" : "PDF"}</span>
+      </button>
       {error && <p role="alert">{error}</p>}
     </div>
   );
