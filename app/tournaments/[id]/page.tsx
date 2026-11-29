@@ -1,3 +1,5 @@
+import { EventSchedule } from "@/components/CompetitionDashboard";
+import EventNavigation from "@/components/EventNavigation";
 import EventOrganizer from "@/components/EventOrganizer";
 import Link from "next/link";
 import { EVENT_BANNERS } from "@/lib/event-banners";
@@ -63,7 +65,8 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
 
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
   const win = registrationWindow(event.registration_open_date, event.registration_close_date, today);
-  const banner = EVENT_BANNERS[id];
+  const eventBanner = EVENT_BANNERS[id];
+  const banner = eventBanner?.competition ?? eventBanner;
   const rows: SeatRow[] = divisions.map((d) => {
     const count = entrants.filter((e) => divisionKey(e.division_name) === divisionKey(d.name)).length;
     const s = seatStatus(count, d.seats_limit);
@@ -73,14 +76,6 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
   const anyLimit = rows.some((r) => r.limit);
   const policy = pol && typeof pol === "object" ? pol : null;
   const refundUntil = policy?.allow_withdraw ? policy.withdraw_until : refund?.full_refund_through_date ?? null;
-  const tabs = [
-    { href: `/tournaments/${id}`, label: "ภาพรวม", current: true },
-    { href: `/tournaments/${id}/competition`, label: "หน้าแข่งขัน" },
-    { href: `/tournaments/${id}/register`, label: "สมัครแข่งขัน" },
-    { href: `/tournaments/${id}/entrants`, label: "รายชื่อผู้สมัคร" },
-    { href: "#info", label: "ข้อมูลการแข่งขัน" },
-    { href: "#contact", label: "ติดต่อ" },
-  ];
   const stats = [
     { icon: "users" as const, n: sum.entrants, label: "สิทธิ์สมัคร" },
     { icon: "seat" as const, n: anyLimit ? sum.left : "–", label: "ที่ว่าง" },
@@ -92,20 +87,11 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
     <Shell wide>
       <div className="gt-dash relative left-1/2 -mb-10 min-h-screen w-screen -translate-x-1/2 overflow-hidden pb-28 md:pb-12">
         <SiteBar current="/tournaments" />
-        <nav aria-label="เมนูงานแข่งขัน" className="relative border-b border-[var(--gt-line)] bg-[var(--gt-surface)]">
-          <ul className="mx-auto flex max-w-6xl overflow-x-auto px-1 sm:px-2">
-            {tabs.map((t) => (
-              <li key={t.label} className="shrink-0">
-                <Link href={t.href} aria-current={t.current ? "page" : undefined}
-                  className={`relative inline-flex min-h-14 items-center px-4 text-[15px] font-semibold sm:px-5 sm:text-base ${t.current ? "text-[var(--gt-cta)] after:absolute after:inset-x-3 after:bottom-0 after:h-[3px] after:rounded-full after:bg-[var(--gt-cta)]" : "hover:text-[var(--gt-cta)]"}`}>{t.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <EventNavigation eventId={id} current="info" />
 
         {banner ? (
           /* Event's own banner: shown whole (its artwork already has the title), details underneath */
-          <section className="bg-[#061537] text-white">
+          <section className="gt-event-info-banner bg-[#061537] text-white">
             <picture>
               <source media="(min-width: 768px)" srcSet={banner.src} />
               <img src={banner.mobile} alt={event.title} width={banner.width} height={banner.height} className="block h-auto w-full" />
@@ -201,6 +187,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
 
           <DivisionSeats eventId={id} rows={rows} />
 
+          <div className="mt-6"><EventSchedule event={event} /></div>
           {/* Conditions and event info */}
           <div className="mt-4 grid gap-2.5">
             <Accordion icon="layers" title="เงื่อนไขเปิดสายเพิ่ม">

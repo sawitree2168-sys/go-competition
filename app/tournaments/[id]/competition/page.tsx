@@ -8,7 +8,7 @@ export const revalidate = 30;
 export default async function EventCompetition({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params;
   const { tab } = await searchParams;
-  const initialTab = tab === "standings" || tab === "pairings" || tab === "entrants" || tab === "announcements" ? tab : "overview";
+  const initialTab = tab === "standings" || tab === "pairings" || tab === "entrants" || tab === "announcements" ? tab : "pairings";
   const db = publicDb();
   const { event, divisions, entrants } = await loadEventPage(db, id);
   if (!event) return <main className="competition-page competition-content"><h1>ยังไม่พบรายการแข่งขันที่เผยแพร่</h1><Link href="/tournaments">กลับรายการแข่งขัน</Link></main>;

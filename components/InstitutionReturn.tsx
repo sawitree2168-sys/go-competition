@@ -1,4 +1,5 @@
 "use client";
+import { createPortal } from "react-dom";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -95,11 +96,13 @@ export default function InstitutionReturn() {
   }, [ids, pathname]);
 
   if (!saved || /^\/(institution|organizer|referee)(\/|$)/.test(pathname)) return null;
-  return (
+  const link = (
     <Link href={saved.href} className="gt-institution-return" aria-label={`กลับหน้าสถาบัน ${saved.name}${count ? ` · นักเรียนของเราในหน้านี้ ${count} คน` : ""}`}>
       <MenuIcon name="school" className="h-5 w-5 shrink-0" />
       <span className="min-w-0 truncate">กลับหน้าสถาบัน{saved.name && !count ? ` · ${saved.name}` : ""}</span>
       {count > 0 && <span className="gt-institution-return-count"><i aria-hidden="true" />นักเรียนเรา {count} คน</span>}
     </Link>
   );
+  const slot = pathname.startsWith("/tournaments/") ? document.getElementById("event-institution-return") : null;
+  return slot ? createPortal(link, slot) : link;
 }

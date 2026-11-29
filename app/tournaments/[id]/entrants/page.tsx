@@ -1,3 +1,5 @@
+import EventNavigation from "@/components/EventNavigation";
+import SiteBar from "../_ui/SiteBar";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 import { withWebEntrants } from "../_ui/data";
@@ -32,7 +34,7 @@ export default async function Entrants({params}:{params:Promise<{id:string}>}){
  const {id}=await params;
  const {event,divisions,entrants}=await getData(id);
  return <main className="min-h-screen bg-[#edf3fa] pb-20 text-[#09244e]">
-  <header className="bg-[#041b3c] text-white shadow"><div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4"><Link href={`/tournaments/${id}`} className="text-sm font-bold">‹ รายละเอียดการแข่งขัน</Link><Link href="/" className="text-sm font-extrabold text-[#f2d087]">GO TOURNAMENT</Link></div></header>
+  <SiteBar current="/tournaments" /><EventNavigation eventId={id} current="entrants" />
   <div className="mx-auto max-w-5xl px-4 py-6">
    <div className="rounded-xl bg-gradient-to-r from-[#071b3e] to-[#16447f] px-5 py-7 text-white shadow"><p className="text-xs font-bold tracking-widest text-[#eccc7c]">TOURNAMENT ENTRANTS</p><h1 className="mt-2 text-2xl font-extrabold">รายชื่อผู้สมัครแข่งขัน</h1><p className="mt-2 text-sm text-blue-100">{event?.title??"รายการแข่งขันยังไม่เผยแพร่"}</p></div>
    {!event?<div className="mt-5 rounded-xl bg-white p-7 text-center shadow"><h2 className="font-bold">ยังไม่มีข้อมูลการแข่งขันที่เผยแพร่</h2><p className="mt-2 text-sm text-slate-600">โปรดกลับไปเลือกรายการแข่งขันที่เปิดให้เข้าชม</p><Link href="/tournaments" className="mt-4 inline-block rounded-lg bg-[#0754bf] px-5 py-3 text-sm font-bold text-white">ดูรายการแข่งขัน</Link></div>:<>

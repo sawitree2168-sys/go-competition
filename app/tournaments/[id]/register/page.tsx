@@ -1,3 +1,4 @@
+import EventNavigation from "@/components/EventNavigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Shell } from "../_ui/chrome";
@@ -30,7 +31,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
 
   return (
     <Shell wide>
-      <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/tournaments" /></div>
+      <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/tournaments" /><EventNavigation eventId={id} current="register" /></div>
       {/* Light mode: soft board picture behind the top of the page (hidden in dark mode). */}
       <div aria-hidden="true" className="pointer-events-none absolute left-1/2 h-56 w-screen -translate-x-1/2 bg-[url(/profile-hero-m.png)] bg-[length:auto_100%] bg-[position:right_top] bg-no-repeat opacity-[var(--gt-page-deco)] [mask-image:linear-gradient(#000_60%,transparent)] sm:h-72 sm:bg-[url(/profile-hero.webp)] sm:bg-cover" />
       <main className="relative mx-auto max-w-3xl px-3 pt-4 sm:px-4">

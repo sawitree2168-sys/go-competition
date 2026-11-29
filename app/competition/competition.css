@@ -144,3 +144,14 @@
 @media(min-width:1024px){
   .cd-dashboard .cd-event-hero.cd-has-banner{width:calc(min(100%,1720px) - 64px)}
 }
+
+/* Filters are labelled controls, visually distinct from the single event menu. */
+.cd-dashboard .cd-body-layout{display:block}
+.cd-division-filter{display:flex;align-items:center;gap:12px;padding:14px 16px;margin:0 0 16px;border:1px solid #9dbde6;border-radius:12px;background:#fff;color:#102653}
+.cd-division-filter label{font-size:16px;font-weight:600}
+.cd-division-filter select{min-height:46px;max-width:100%;flex:1;border:1px solid #8cb5ea;border-radius:8px;background:#f4f8ff;color:#102653;padding:8px 12px;font:inherit;font-size:16px}
+.cd-dashboard .cd-stat-grid>div{box-shadow:none;border:1px solid #bad0ec;background:#fff}
+.cd-dashboard .cd-stat-grid strong{background:transparent;color:#124d9c;box-shadow:none;border:0}
+.cd-dashboard .cd-work-single{display:block}
+.cd-dashboard .cd-tools select{min-height:46px;font-size:16px}
+@media(max-width:640px){.cd-division-filter{align-items:stretch;flex-direction:column;gap:6px}.cd-dashboard .cd-tools{flex-wrap:wrap}.cd-dashboard .cd-filter{flex:1;min-width:150px}}
