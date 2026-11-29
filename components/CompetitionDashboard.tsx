@@ -232,8 +232,11 @@ export default function CompetitionDashboard({ event, divisions, entrants, initi
       </div>
       </div>
       <p className="cd-update-notice" role="status" aria-live="polite">{live.notice}</p>
-      <aside className="cd-footnote">การแข่งขันแต่ละรุ่นดำเนินการแยกกัน สามารถดูผลของรุ่นที่จบแล้วได้ทันที · ข้อมูลตัวอย่างใช้เพื่อเรียนรู้เท่านั้น ไม่มีผลต่อคะแนนหรืออันดับจริง</aside>
+      <aside className="cd-footnote cd-footnote-compact"><MenuIcon name="faq" /><span>{hasDemo ? "ข้อมูลที่มีป้าย “ตัวอย่าง” ใช้เพื่อเรียนรู้ ไม่มีผลต่อคะแนนจริง" : "ผลการแข่งขันอัปเดตแยกตามรุ่น"}</span></aside>
     </main>
-    <footer className="cd-footer"><div className="cd-footer-copy"><strong>●○ GO TOURNAMENT</strong><span>ระบบจัดการแข่งขันหมากล้อม (Go)<br />สำหรับการแข่งขันในประเทศไทย</span><Link href="/tournaments">รายการแข่งขันทั้งหมด →</Link></div><img className="cd-footer-board" src="/event-hero-board.webp" alt="" width="1384" height="588" loading="lazy" /></footer>
+    <footer className="cd-footer cd-footer-compact" aria-label="ส่วนท้ายการแข่งขัน">
+      <div className="cd-footer-identity"><span className="cd-footer-stones" aria-hidden="true"><i /><i /></span><div><strong>GO TOURNAMENT</strong><p>ติดตามคู่แข่งขันและผลการแข่งขัน</p></div></div>
+      <Link className="cd-footer-all-events" href="/tournaments"><MenuIcon name="trophy" />รายการแข่งขันทั้งหมด</Link>
+    </footer>
   </div>;
 }
