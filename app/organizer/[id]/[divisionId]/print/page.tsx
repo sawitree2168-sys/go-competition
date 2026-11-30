@@ -6,7 +6,8 @@ import { useDivision } from "../../../_lib/division/useDivision";
 import { StandingsTable, groupStandings } from "../../../_lib/division/StandingsPanel";
 import { nameOf, poolKey, schoolOf } from "../../../_lib/division/types";
 import { divisionLabel } from "@/lib/division-display";
-import { pointsFor, resultLabel } from "@/lib/competition-day.mjs";
+import { friendshipAward, pointsFor, resultLabel, roundsOf } from "@/lib/competition-day.mjs";
+import PrintStandings from "./PrintStandings";
 
 type Search = { round?: string; pool?: string; view?: string };
 
@@ -31,10 +32,18 @@ function Sheet({ divisionId, q }: { divisionId: string; q: Search }) {
 
   if (q.view === "standings") {
     const rows = groupStandings(data.standings).find(([p]) => p === pool)?.[1] ?? [];
+    const medals: Record<string, string> = {};
+    if (data.division.award_scheme === "friendship_wins") for (const r of rows) {
+      const a = r.athlete_id && !r.withdrawn ? friendshipAward(r.wins + r.byes, data.division) : null;
+      if (a && r.athlete_id) medals[r.athlete_id] = a === "gold" ? "ทอง" : a === "silver" ? "เงิน" : "ทองแดง";
+    }
     return (
       <div>
         {toolbar}
-        <StandingsTable rows={rows} data={data} large title={`ตารางอันดับ ${title}`} />
+        <div className="gt-print-screen"><StandingsTable rows={rows} data={data} large title={`ตารางอันดับ ${title}`} /></div>
+        <PrintStandings title={`ตารางอันดับ ${title}`} subtitle={`ผู้เล่น ${rows.filter((r) => !r.withdrawn).length} คน · ${roundsOf(data.division)} รอบ`}
+          rows={rows} rounds={roundsOf(data.division)} medals={medals}
+          matches={data.matches.filter((m) => poolKey(m.pool_label) === pool)} byes={data.byes.filter((b) => poolKey(b.pool_label) === pool)} />
       </div>
     );
   }
