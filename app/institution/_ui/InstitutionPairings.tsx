@@ -9,6 +9,7 @@ import {roundsOf} from "@/lib/competition-day.mjs";
 import {fanName} from "@/lib/go-fan.mjs";
 import PairingsPlaceholder from "./PairingsPlaceholder";
 import StudentTracker,{trackStudents} from "./StudentTracker";
+import WallSheet from "./WallSheet";
 import {Empty,selectCls} from "./bits";
 import "@/app/competition/competition.css";
 
@@ -58,6 +59,7 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
    {!current?<p role="status">{loading?"กำลังโหลดรายการแข่งขัน…":"รอโหลดข้อมูลรายการแข่งขันที่เลือก"}</p>:<>
      <p className="text-sm text-[#496989]">{data.event?.title} · {sample?"รายชื่อสำหรับโครงสร้างตัวอย่าง":"นักกีฬาในสังกัดที่มีรายชื่อ"} {sample?scope.students.length:new Set(scoped.participants.map(p=>p.athleteId??fanName(p.name))).size} คน · {divisions.length} รุ่น · ตรวจข้อมูล {new Date(data.checkedAt).toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"})} น.</p>
      {!sample&&<StudentTracker students={tracked}/>}
+     {!sample&&visible.filter(d=>d.available).map(d=><WallSheet key={`wall:${eventId}:${d.division.id}`} d={d} participants={scoped.participants} members={members} institution={scope.name} eventTitle={data.event?.title??""} eventDate={data.event?.event_date??null}/>)}
      {visible.map(d=><details key={`${eventId}:${d.division.id}`} open={sample||!tracked.length} className="rounded-2xl border-2 border-[#2264bf] bg-white p-3 sm:p-5">
        <summary className="cursor-pointer text-lg font-bold text-[#1550ad]">ผังคู่ทั้งรุ่น · {divisionLabel(d.division.name)}</summary>
        {!d.available&&<Empty>ยังโหลดข้อมูลจับคู่ของรุ่นนี้ไม่ได้ · แสดงโครงสร้างรอไว้และระบบจะลองใหม่อัตโนมัติ</Empty>}

@@ -14,6 +14,8 @@ export async function capture(el: HTMLElement): Promise<Blob> {
   const canvas = await toCanvas(el, {
     width, height, backgroundColor: "#ffffff", pixelRatio: Math.min(2, 12000 / Math.max(width, height)),
     style: { width: `${width}px`, maxWidth: "none", height: `${height}px`, maxHeight: "none", overflow: "visible" },
+    // a photo that cannot be fetched becomes a plain tile instead of failing the whole picture
+    imagePlaceholder: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23dfe9f6'/%3E%3C/svg%3E",
     filter: (node) => !(node instanceof HTMLElement && node.dataset.exportIgnore === "true"),
   });
   return new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG failed"))), "image/png"));
