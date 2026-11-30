@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { crossTable } from "@/lib/competition-day.mjs";
 import { DEFAULT_AVATAR } from "./MatchCard";
 import FitZoom from "@/components/FitZoom";
+import PhotoCards from "@/components/PhotoCards";
 
 /**
  * ตารางอันดับ (approved design 16 Nov 2026, blue–white):
@@ -72,7 +73,7 @@ export default function CrossTable({ title, rows, matches, byes, rounds = 5, lar
 }) {
   const table = crossTable(rows.filter((r) => r.athlete_id), matches, byes, rounds) as Row[];
   const roundCount = table[0]?.cells.length ?? rounds;
-  const [view, setView] = useState<"cards" | "table">("table");
+  const [view, setView] = useState<"cards" | "table" | "photos">("table");
   const [q, setQ] = useState("");
   const [zoom, setZoom] = useState<Row | null>(null);
   const term = q.trim().toLowerCase();
@@ -179,10 +180,10 @@ export default function CrossTable({ title, rows, matches, byes, rounds = 5, lar
         <h3 className={`flex items-center gap-2 font-bold ${large ? "text-2xl" : "text-lg"}`}><span aria-hidden="true" className="h-6 w-1.5 rounded-full bg-[var(--gt-brand)]" />{title}</h3>
         {!large && (
           <div className="flex flex-wrap gap-2 print:hidden" data-export-ignore="true">
-            <div role="tablist" aria-label="รูปแบบการแสดง" className="flex flex-1 rounded-xl border border-[var(--gt-line)] p-0.5 sm:hidden">
-              {(["table", "cards"] as const).map((v) => (
+            <div role="tablist" aria-label="รูปแบบการแสดง" className="flex flex-1 rounded-xl border border-[var(--gt-line)] p-0.5 sm:max-w-md">
+              {(["table", "photos", "cards"] as const).map((v) => (
                 <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)}
-                  className={`min-h-10 flex-1 rounded-[10px] text-sm font-semibold ${view === v ? "bg-[var(--gt-brand)] text-white" : ""}`}>{v === "cards" ? "สรุป" : "ตาราง"}</button>
+                  className={`min-h-10 flex-1 rounded-[10px] text-sm font-semibold ${v === "cards" ? "sm:hidden" : ""} ${view === v ? "bg-[var(--gt-brand)] text-white" : ""}`}>{v === "cards" ? "สรุป" : v === "photos" ? "การ์ดรูป" : "ตาราง"}</button>
               ))}
             </div>
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหานักกีฬา…" aria-label="ค้นหานักกีฬา"
@@ -192,16 +193,22 @@ export default function CrossTable({ title, rows, matches, byes, rounds = 5, lar
       </div>
       {large ? tableView : (
         <>
+          {view === "photos" ? <PhotoCards mode="results" items={shown.map((r) => ({
+            key: r.athlete_id ?? String(r.no), no: r.no, name: r.display_name ?? "—", institution: r.institution, rank: shortRank(r.current_rank),
+            photo: r.athlete_id ? photos?.[r.athlete_id] : null, withdrawn: r.withdrawn, score: fmt(r.score), sos: fmt(r.sos),
+            wins: r.cells.filter((c) => c.kind === "win" || c.kind === "bye").length,
+          }))} /> : <>
           <div className={view === "cards" ? "sm:hidden" : "hidden"}>{cardsView}</div>
           <div className={view === "cards" ? "hidden sm:block" : ""}>{tableView}</div>
+          </>}
         </>
       )}
       {!shown.length && <p className="p-4 text-center text-sm text-[var(--gt-muted)]">ไม่พบนักกีฬาที่ค้นหา</p>}
-      <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--gt-line)] px-3 py-2.5 text-[var(--gt-muted)] ${large ? "text-sm" : "text-xs"}`}>
+      {(large || view !== "photos") && <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--gt-line)] px-3 py-2.5 text-[var(--gt-muted)] ${large ? "text-sm" : "text-xs"}`}>
         <span className="inline-flex items-center gap-1"><span className={`rounded px-1.5 font-bold ${PILL.win}`}>+</span>ชนะ</span>
         <span className="inline-flex items-center gap-1"><span className={`rounded px-1.5 font-bold ${PILL.loss}`}>-</span>แพ้</span>
         <span>ตัวเลข = อันดับของคู่แข่ง · = เสมอ · * คู่ไม่มา (ไม่นับใน SOS) · เลขสีเทา = รอผล</span>
-      </p>
+      </p>}
 
       {zoom && createPortal(
         <div role="dialog" aria-modal="true" aria-label={`รูป ${zoom.display_name ?? ""}`} onClick={() => setZoom(null)}

@@ -12,6 +12,8 @@ import type { Bye, Match, Person } from "./data";
 import type { ResultEvent } from "@/lib/public-site";
 import { thaiDate } from "@/lib/division-display";
 import PhotoZoom from "@/components/PhotoZoom";
+import PhotoCards from "@/components/PhotoCards";
+import CompetitionPanel from "@/components/CompetitionPanel";
 
 /** One athlete of the division (from imported registrations, or from the sign-up sheet before import). */
 export type AthleteCard = { key: string; id: string | null; name: string; institution: string; rank: string | null; photo: string | null; payment: string | null };
@@ -30,11 +32,11 @@ function payBadge(s: string | null) {
  * แท็บ "นักกีฬา" (approved design 16 Nov 2026): count, search by name/institution, rank filter,
  * card grid (3 per row on desktop, list on phone), pagination, and "ดูประวัติการแข่งขัน" = this athlete's games in this event.
  */
-export default function AthleteGrid({ athletes, historicalResults, matches, byes, people }: { athletes: AthleteCard[]; historicalResults: ResultEvent[]; matches: Match[]; byes: Bye[]; people: Record<string, Person> }) {
+export default function AthleteGrid({ athletes, historicalResults, matches, byes, people, title = "รายชื่อนักกีฬา" }: { title?: string; athletes: AthleteCard[]; historicalResults: ResultEvent[]; matches: Match[]; byes: Bye[]; people: Record<string, Person> }) {
   const [q, setQ] = useState("");
   const [rank, setRank] = useState("all");
   const [page, setPage] = useState(1);
-  const [view, setView] = useState<"cards" | "list">("cards");
+  const [view, setView] = useState<"cards" | "list" | "photos">("cards");
   const [open, setOpen] = useState<AthleteCard | null>(null);
   const query = useDeferredValue(q.trim().toLowerCase());
   const ranks = useMemo(() => [...new Set(athletes.map((a) => shortRank(a.rank)).filter(Boolean) as string[])]
@@ -62,6 +64,7 @@ export default function AthleteGrid({ athletes, historicalResults, matches, byes
         <div role="group" aria-label="รูปแบบรายชื่อนักกีฬา" className="gt-division-view-toggle">
           <button type="button" onClick={() => setView("cards")} aria-pressed={view === "cards"} className={"min-h-10 rounded-lg px-4 text-sm font-semibold " + (view === "cards" ? "bg-[linear-gradient(120deg,#168bff,#0752bb)] text-white" : "text-[var(--gt-ink)]")}>▦ การ์ด</button>
           <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} className={"min-h-10 rounded-lg px-4 text-sm font-semibold " + (view === "list" ? "bg-[linear-gradient(120deg,#168bff,#0752bb)] text-white" : "text-[var(--gt-ink)]")}>☷ ตาราง / ลิสต์</button>
+          <button type="button" onClick={() => setView("photos")} aria-pressed={view === "photos"} className={"min-h-10 rounded-lg px-4 text-sm font-semibold " + (view === "photos" ? "bg-[linear-gradient(120deg,#168bff,#0752bb)] text-white" : "text-[var(--gt-ink)]")}>▣ การ์ดรูป</button>
         </div>
       </div>
       <div className="flex gap-2">
@@ -80,7 +83,12 @@ export default function AthleteGrid({ athletes, historicalResults, matches, byes
         )}
       </div>
 
-      {view === "cards" ? (
+      {view === "photos" ? (
+        <CompetitionPanel title={`${title} (${filtered.length} คน)`} context={title}>
+          <PhotoCards mode="roster" items={filtered.map((a, i) => ({ key: a.key, no: i + 1, name: a.name, institution: a.institution, photo: a.photo,
+            rank: shortRank(a.rank)?.replace(/d$/, " Dan").replace(/k$/, " Kyu") ?? null }))} />
+        </CompetitionPanel>
+      ) : view === "cards" ? (
       <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {shown.map((a) => {
           const pay = payBadge(a.payment);
@@ -143,7 +151,7 @@ export default function AthleteGrid({ athletes, historicalResults, matches, byes
       )}
       {!filtered.length && <p className="gt-card p-4 text-center text-sm text-[var(--gt-muted)]">ไม่พบนักกีฬาที่ค้นหา</p>}
 
-      {pages > 1 && (
+      {pages > 1 && view !== "photos" && (
         <nav aria-label="เลือกหน้า" className="flex items-center justify-center gap-1.5">
           <button type="button" disabled={current === 1} onClick={() => setPage(current - 1)} aria-label="หน้าก่อน" className="h-11 w-11 rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] disabled:opacity-40">‹</button>
           {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
