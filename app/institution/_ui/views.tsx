@@ -266,7 +266,7 @@ export function Students({ ov, canEdit, reload, workspaceType="academy" }: { ov:
             <thead className="bg-[#e8f2ff] text-[#123a76]"><tr><th className="px-2 py-3 sm:px-4">นักเรียน</th><th className="hidden px-2 py-3 sm:table-cell">ระดับ</th><th className="px-1 py-3 text-center">รายการ</th><th className="px-1 py-3 text-center">ชนะ–แพ้</th><th className="px-1 py-3 text-center">%ชนะ</th></tr></thead>
             <tbody className="divide-y divide-[#d9e6f6]">{list.map((s) => { const r = stats.get(s.id); return (
               <tr key={s.id} onClick={() => setOpen(s.id)} className="cursor-pointer hover:bg-[#f2f7ff]">
-                <td className="px-2 py-2.5 sm:px-4"><div className="flex items-center gap-2"><span className="inst-table-photo"><Avatar src={s.photo} name={s.name} zoom className="h-11 w-11" /></span><button type="button" onClick={(e) => { e.stopPropagation(); setOpen(s.id); }} className="min-w-0 flex-1 text-left font-semibold text-[#123e7d] hover:underline">{s.name}<span className="block text-sm font-normal text-[#5b6c82]">{s.rank??"ยังไม่ระบุระดับ"}</span></button></div></td>
+                <td className="px-2 py-2.5 sm:px-4"><div className="flex items-center gap-2"><span className="inst-table-photo"><Avatar src={s.photo} name={s.name} zoom className="h-11 w-11" /></span><button type="button" onClick={(e) => { e.stopPropagation(); setOpen(s.id); }} className="min-w-0 flex-1 text-left font-semibold text-[#123e7d] hover:underline">{s.name}<span className="block text-sm font-normal text-[#5b6c82]">{s.rank || "ยังไม่ระบุระดับ"}</span></button></div></td>
                 <td className="hidden px-2 sm:table-cell">{s.rank ?? "—"}</td>
                 <td className="gt-num px-1 text-center">{r?.events ?? 0}</td>
                 <td className="gt-num px-1 text-center"><span className="text-[var(--gt-win-ink)]">{r?.wins ?? 0}</span>–<span className="text-[var(--gt-loss-ink)]">{r?.losses ?? 0}</span></td>
@@ -280,10 +280,10 @@ export function Students({ ov, canEdit, reload, workspaceType="academy" }: { ov:
             <li key={s.id}>
               <article className="inst-member-card">
                 <div className="inst-member-photo"><Avatar src={s.photo} name={s.name} zoom />{moveUpHint(ov.records, s.id) && <span className="inst-member-up" title="ควรพิจารณาขยับรุ่น">↑ รุ่น</span>}</div>
-                <button type="button" onClick={() => setOpen(s.id)} className="inst-member-name" title={s.name}>{s.name}</button>
-                <span className="inst-member-rank" title={s.rank ?? undefined}>{s.rank || "ไม่ระบุระดับ"}</span>
-                <div className="inst-member-score" aria-label={`ชนะ ${r?.wins ?? 0} แพ้ ${r?.losses ?? 0}`}><span className="inst-member-win">{r?.wins ?? 0} ชนะ</span><span className="inst-member-loss">{r?.losses ?? 0} แพ้</span></div>
-                <div className="inst-member-rate"><span>{r?.events ?? 0} รายการ</span><b>{r?.rate == null ? "—" : `${r.rate}%`}</b></div>
+                <button type="button" onClick={() => setOpen(s.id)} className="inst-member-name" title={s.name}><span>{s.name.split(/\s+/).filter(Boolean).map((w, i) => <span key={i} className="inst-member-word">{w}</span>)}</span></button>
+                <span className="inst-member-rank" title={s.rank ?? undefined}>{s.rank || "ยังไม่ระบุระดับ"}</span>
+                <div className="inst-member-score" aria-label={`ชนะ ${r?.wins ?? 0} แพ้ ${r?.losses ?? 0} อัตราชนะ ${r?.rate == null ? "ยังไม่มี" : `${r.rate}%`}`}><span className="inst-member-wl"><span className="inst-member-win">{r?.wins ?? 0}</span>–<span className="inst-member-loss">{r?.losses ?? 0}</span></span><b>{r?.rate == null ? "—" : `${r.rate}%`}</b></div>
+                <div className="inst-member-rate"><span>{r?.events ?? 0} รายการ</span></div>
                 <button type="button" onClick={() => setOpen(s.id)} className="inst-member-history" aria-label={`ดูประวัติ ${s.name}`}>ดูประวัติ <span aria-hidden="true">›</span></button>
               </article>
             </li>); })}
