@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { PageHero, SiteFooter } from "@/components/SiteDesign";
+import { SiteFooter } from "@/components/SiteDesign";
 import { Shell } from "@/app/tournaments/[id]/_ui/chrome";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { LogoDisplay } from "@/app/institution/_ui/LogoEditor";
+import "./institution-public.css";
 import ShareLink from "./ShareLink";
 
 export const revalidate = 60;
@@ -40,8 +41,8 @@ export default async function InstitutionPublicPage({ params }: { params: Promis
     <div className="min-h-screen">
       <Shell wide>
         <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/menu" /></div>
-        <PageHero title="สถาบันหมากล้อม" sub="ผลงานนักเรียนจากรายการแข่งขันที่เผยแพร่แล้ว" />
-        <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-8">
+        <div className="institution-public-banner"><img src="/banners/institutions-approved.webp" alt="สถาบันหมากล้อม — ค้นหาสถาบัน เรียนรู้ และพัฒนาฝีมือ" width={2172} height={724} /></div>
+        <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 pb-40 sm:px-8">
           <section className="flex flex-wrap items-center gap-4 rounded-[24px] border-[3px] border-[#e9bd55] bg-[linear-gradient(160deg,#0a3e89,#062a5f)] p-5 text-white sm:p-7">
             <LogoDisplay branding={{ logo_path: a.logo_path, shape: a.shape === "square" ? "square" : "circle", zoom: a.zoom ?? 100, x: a.x ?? 50, y: a.y ?? 50 }} name={a.name} className="h-24 w-24 sm:h-28 sm:w-28" />
             <div className="min-w-0 flex-1">
@@ -58,17 +59,17 @@ export default async function InstitutionPublicPage({ params }: { params: Promis
           <section className="gt-card space-y-3 p-4 sm:p-5">
             <h2 className="text-xl font-bold">ผลงานล่าสุด</h2>
             {a.podiums.length ? (
-              <ul className="divide-y divide-[var(--gt-line)]">
+              <ul className="institution-achievements">
                 {a.podiums.map((p, i) => {
                   const href = p.athlete_id ? `/athletes/${p.athlete_id}` : p.go_id ? `/athletes/history/${encodeURIComponent(p.go_id)}` : null;
                   return (
-                    <li key={i} className="flex items-center gap-3 py-2.5">
-                      <span className="text-2xl" aria-hidden="true">{medal(p.pos)}</span>
+                    <li key={i} className="institution-achievement">
+                      <span className={`achievement-place place-${p.pos}`}><span aria-hidden="true">{medal(p.pos)}</span><b>อันดับ {p.pos}</b></span>
                       <span className="min-w-0 flex-1">
                         {href ? <Link href={href} className="block break-words font-semibold hover:underline">{p.name}</Link> : <b className="block break-words">{p.name}</b>}
-                        <span className="block text-sm text-[var(--gt-muted)]">{p.title} · {p.division}{p.date ? ` · ${thDate(p.date)}` : ""}</span>
+                        <p className="achievement-event" title={p.title}>{p.title}</p><div className="achievement-meta">{p.division && p.division.trim() !== p.title.trim() && !p.division.includes(p.title.trim()) && <span>{p.division}</span>}{p.date && <time dateTime={p.date}>{thDate(p.date)}</time>}</div>
                       </span>
-                      <span className="shrink-0 text-sm">ชนะ {p.wins}/{p.games}</span>
+                      <span className="achievement-wins">ชนะ {p.wins}/{p.games}</span>
                     </li>
                   );
                 })}

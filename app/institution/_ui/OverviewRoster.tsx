@@ -8,7 +8,7 @@ import styles from "./OverviewRoster.module.css";
 
 export default function OverviewRoster({students,onSelect,onViewAll}:{students:Student[];onSelect:(student:Student)=>void;onViewAll:()=>void}) {
  const [mode,setMode]=useState<"cards"|"table">("cards");
- const shown=students.slice(0,4);
+ const shown=students.slice(0,6);
  return <section className={styles.panel} aria-label="นักกีฬาในสังกัด">
   <header className={styles.heading}><h3><MenuIcon name="entrants"/>นักกีฬาในสังกัด</h3><DisplayModeToggle mode={mode} onChange={setMode}/></header>
   {shown.length?mode==="cards"?<div className={styles.cards}>{shown.map(s=><article key={s.id} className={styles.card}>

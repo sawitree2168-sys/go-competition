@@ -275,7 +275,7 @@ export function Students({ ov, canEdit, reload, workspaceType="academy" }: { ov:
           </table>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+        <ul className="inst-athlete-grid">
           {list.map((s) => { const r = stats.get(s.id); return (
             <li key={s.id}>
               <article className="gt-card flex h-full w-full flex-col items-center gap-3 border-2 border-[#bcd1e9] p-3 text-center transition hover:border-[#c59b34]">

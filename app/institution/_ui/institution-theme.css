@@ -337,3 +337,22 @@
 /* Shared GO TOURNAMENT brand in the institution header. */
 .gt-inst .inst-brand-logo{display:block;width:44px;height:44px;flex-shrink:0;object-fit:contain;border-radius:10px}
 @media(max-width:639px){.gt-inst .inst-brand-logo{width:36px;height:36px;border-radius:8px}}
+
+/* Compact institution header and four / six athlete columns. */
+.gt-inst .inst-brand-name{white-space:nowrap}
+@media(max-width:639px){
+.gt-inst .inst-topbar-inner{flex-wrap:wrap;gap:6px}
+.gt-inst .inst-topbar-inner>a{flex:none}
+.gt-inst .inst-topbar-inner>nav{margin-left:auto;font-size:11px;gap:5px}
+.gt-inst .inst-topbar-inner>nav :is(a,button){padding-left:8px;padding-right:8px;white-space:nowrap;min-height:36px}
+.gt-inst .inst-brand-name{font-size:13px;letter-spacing:0}
+.gt-inst .inst-brand-logo{width:28px;height:28px}
+}
+.gt-inst .inst-athlete-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.gt-inst .inst-athlete-grid>li{min-width:0}
+.gt-inst .inst-athlete-grid article{padding:6px;gap:8px;overflow:hidden}
+.gt-inst .inst-athlete-grid article>span:first-child{width:100%}
+.gt-inst .inst-athlete-grid article>span:first-child>span:first-child{width:100%;height:auto;aspect-ratio:4/5}
+.gt-inst .inst-athlete-grid article button{font-size:11px;overflow-wrap:anywhere}
+.gt-inst .inst-athlete-grid .inst-student-details{padding:5px 2px;font-size:10px}
+@media(min-width:1024px){.gt-inst .inst-athlete-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.gt-inst .inst-athlete-grid article button{font-size:13px}}
