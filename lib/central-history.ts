@@ -11,7 +11,7 @@ export type AthleteHistoryProfile = Omit<HistoryProfile, 'games'> & {
 };
 
 export async function loadHistoryProfile(goId:string): Promise<AthleteHistoryProfile | null> {
- if(!/^GO\d{6,20}$/.test(goId))return null;
+ if(!/^GO[0-9-]{6,24}$/.test(goId))return null;
  const db=publicDb();if(!db)return null;
  const [result, photo] = await Promise.all([
   db.rpc('gt_history_profile_v1', {p_go_id:goId,p_year:2026}),

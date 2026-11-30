@@ -2,12 +2,16 @@ import {athletePortrait} from '@/lib/athlete-portraits';
 import ChooseAcademy from "@/components/ChooseAcademy";
 import { PageHero, SiteFooter } from "@/components/SiteDesign";
 import {loadCrowdGames} from "@/lib/crowd-results";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Shell } from "@/app/tournaments/[id]/_ui/chrome";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
-import AthleteProfile, { type Athlete, type GameRow } from "./AthleteProfile";
+import { type Athlete, type GameRow } from "./AthleteProfile";
+import Certificates from "./Certificates";
+import HistoryProfileMobile from "@/components/HistoryProfileMobile";
+import { loadHistoryProfile } from "@/lib/central-history";
+import { mergeWebIntoHistory } from "@/lib/profile-merge";
 import type { Cert } from "./certificate-draw";
 
 // Rebuilt from the database at most every 30 s.
@@ -34,15 +38,39 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: data ? `${data.athlete.full_name} · โปรไฟล์นักกีฬา · GO TOURNAMENT` : "ไม่พบนักกีฬา · GO TOURNAMENT" };
 }
 
+async function historyGoId(id: string): Promise<string | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const db = publicDb();
+  if (!db) return null;
+  const { data, error } = await db.rpc("gt_athlete_history_go_id_v1", { p_athlete: id });
+  return error || typeof data !== "string" || !data ? null : data;
+}
+
+/** Same profile layout for everyone: site results are merged into the central history profile. */
 export default async function AthletePage({ params }: { params: Promise<{ id: string }> }) {
-  const data = await load((await params).id);
-  if (!data) notFound();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+  const id = (await params).id;
+  const [data, goId] = await Promise.all([load(id), historyGoId(id)]);
+  if (!data) {
+    // never registered through this site, but has competition history: open the history profile instead of "not found"
+    if (goId) redirect(`/athletes/history/${encodeURIComponent(goId)}`);
+    notFound();
+  }
+  const hist = goId ? await loadHistoryProfile(goId).catch(() => null) : null;
+  const profile = mergeWebIntoHistory(hist, { name: data.athlete.full_name, photo: data.athlete.photo, goId, rows: data.rows, athleteId: data.athlete.id });
   return (
     <div className="min-h-screen">
       <Shell wide>
         <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/athletes" /></div>
-        <PageHero title="โปรไฟล์นักกีฬา" sub="ประวัติและผลงานการแข่งขันหมากล้อม"/><div className="site-profile px-4 pt-4 sm:px-8"><AthleteProfile athlete={data.athlete} rows={data.rows} today={today} certs={data.certs} /><ChooseAcademy athleteId={data.athlete.id}/><div className="my-5"><a className="gt-cta-btn inline-flex min-h-12 items-center px-5" href={`/results/submit?athlete=${encodeURIComponent(data.athlete.full_name)}`}>ส่งภาพผลการแข่งขันเพิ่มเติม</a></div></div><SiteFooter/>
+        <PageHero title="โปรไฟล์นักกีฬา" sub="ประวัติและผลงานการแข่งขันหมากล้อม"/>
+        <div className="site-profile px-4 pt-4 sm:px-8">
+          <HistoryProfileMobile profile={profile} />
+          <div className="mx-auto max-w-2xl">
+            {data.certs.length > 0 && <section className="mt-4 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-3.5 shadow-[0_3px_0_#c7d9f2]"><h2 className="mb-2 text-[17px] font-bold text-[#0f3570]">ใบประกาศ</h2><Certificates certs={data.certs} name={data.athlete.full_name} athleteId={data.athlete.id} /></section>}
+            <ChooseAcademy athleteId={data.athlete.id}/>
+            <div className="my-5"><a className="gt-cta-btn inline-flex min-h-12 items-center px-5" href={`/results/submit?athlete=${encodeURIComponent(data.athlete.full_name)}`}>ส่งภาพผลการแข่งขันเพิ่มเติม</a></div>
+          </div>
+        </div>
+        <SiteFooter/>
       </Shell>
     </div>
   );

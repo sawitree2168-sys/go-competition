@@ -160,7 +160,7 @@ export default function AccountView() {
 function MyAthleteProfile({ athlete, details, children }: { athlete: Athlete; details: AthleteDetails | null; children: React.ReactNode }) {
   const rank = details?.rank || athlete.rank;
   const history = details?.history;
-  const publicHistory = history && /^GO\d{6,20}$/.test(athlete.go_id) ? `/athletes/history/${athlete.go_id}` : null;
+  const publicHistory = history && /^GO[0-9-]{6,24}$/.test(athlete.go_id) ? `/athletes/history/${athlete.go_id}` : null;
   const competitionProfile = athlete.has_profile ? `/athletes/${athlete.id}` : null;
   const historyHref = publicHistory ?? competitionProfile;
   const metrics = history && [
