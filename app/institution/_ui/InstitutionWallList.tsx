@@ -16,7 +16,7 @@ export type WallRow={key:string;student?:Student;record:Rec;rounds:number;cells:
 export function buildWallRow(record:Rec,student?:Student,data?:FanData,history?:HistoryWall):WallRow {
  if(record.source==="history"){
   // GO ID is the identity key; never match historical players by display name.
-  const goId=student?.go_id;
+  const goId=record.history_go_id??student?.go_id;
   const source=goId?history?.rows.find(row=>row.go_id===goId):undefined;
   const tokens=source?.rounds??[];
   const numbered=history?.has_rounds===true;

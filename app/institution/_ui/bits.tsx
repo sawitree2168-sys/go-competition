@@ -9,6 +9,7 @@ export type Rec = {
   games: number; wins: number; losses: number; draws: number; pos: number | null; field: number | null;
   /** "history" = past result from the central history; tournament_id / division_id start with "h:". */
   source?: "history";
+  history_go_id?: string | null;
 };
 export type Outcome = "pending" | "win" | "loss" | "draw" | "bye";
 export type TrackRound = { round: number; board: number | null; opponent: string | null; opponent_id: string | null; colour: "black" | "white" | null; outcome: Outcome };
