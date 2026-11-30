@@ -348,11 +348,34 @@
 .gt-inst .inst-brand-name{font-size:13px;letter-spacing:0}
 .gt-inst .inst-brand-logo{width:28px;height:28px}
 }
-.gt-inst .inst-athlete-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+/* Member directory: compact cards and bounded table portraits. */
+.gt-inst .inst-students-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.gt-inst .inst-students-search{grid-column:1/-1;min-width:0}
+.gt-inst .inst-students-toolbar select{width:100%;min-width:0;font-size:12px;min-height:40px;padding:8px}
+.gt-inst .inst-students-toolbar [role=group]{gap:2px;padding:3px;border-width:1px;border-radius:10px;box-shadow:none}
+.gt-inst .inst-students-toolbar [role=group] button{min-height:34px;font-size:12px;padding:6px 10px}
+.gt-inst .inst-students-hint{margin:0;font-size:11px;color:#627b98}
+.gt-inst .inst-students-page>.inst-subheading{border:0;border-radius:12px;padding:12px 14px;box-shadow:none}
+.gt-inst .inst-table-photo{display:block;flex:0 0 36px;width:36px;height:46px;overflow:hidden;border-radius:7px}
+.gt-inst .inst-students-table td{vertical-align:middle;padding-top:10px;padding-bottom:10px}
+.gt-inst .inst-students-table td:first-child button{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.gt-inst .inst-students-table td:first-child button>span{font-size:10px}
+.gt-inst .inst-students-table th{font-size:11px;white-space:nowrap}
+.gt-inst .inst-athlete-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;list-style:none;margin:0;padding:0}
 .gt-inst .inst-athlete-grid>li{min-width:0}
-.gt-inst .inst-athlete-grid article{padding:6px;gap:8px;overflow:hidden}
-.gt-inst .inst-athlete-grid article>span:first-child{width:100%}
-.gt-inst .inst-athlete-grid article>span:first-child>span:first-child{width:100%;height:auto;aspect-ratio:4/5}
-.gt-inst .inst-athlete-grid article button{font-size:11px;overflow-wrap:anywhere}
-.gt-inst .inst-athlete-grid .inst-student-details{padding:5px 2px;font-size:10px}
-@media(min-width:1024px){.gt-inst .inst-athlete-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.gt-inst .inst-athlete-grid article button{font-size:13px}}
+.gt-inst .inst-member-card{display:flex;flex-direction:column;min-width:0;height:100%;padding:5px;gap:5px;overflow:hidden;border:1px solid #bed0e7;border-radius:12px;background:#fff;box-shadow:0 2px 5px #123e7410;text-align:left}
+.gt-inst .inst-member-photo{position:relative;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:8px;background:#edf4ff}
+.gt-inst .inst-member-photo>.gt-athlete-portrait-frame{height:100%}
+.gt-inst .inst-member-photo img{border-radius:0!important}
+.gt-inst .inst-member-up{position:absolute;right:2px;top:3px;padding:2px 4px;border-radius:5px;background:#198151;color:white;font-size:8px;pointer-events:none}
+.gt-inst .inst-member-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:100%;height:2.9em;padding:0 1px;text-align:left;font:600 11px/1.45 "Prompt",sans-serif;color:#123b72;overflow-wrap:anywhere}
+.gt-inst .inst-member-rank{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px;color:#72839a;padding:0 1px}
+.gt-inst .inst-member-score{display:flex;flex-wrap:wrap;gap:3px;margin-top:auto;font-size:9px;line-height:1.5}
+.gt-inst .inst-member-score>span{white-space:nowrap;padding:2px 4px;border-radius:4px}
+.gt-inst .inst-member-win{background:#e6f5ec;color:#216e45}.gt-inst .inst-member-loss{background:#fff0f2;color:#a23f54}
+.gt-inst .inst-member-rate{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px;font-size:9px;color:#657b97;padding:1px}
+.gt-inst .inst-member-rate>*{white-space:nowrap}.gt-inst .inst-member-rate b{color:#164b8b}
+.gt-inst .inst-member-history{display:flex;justify-content:space-between;align-items:center;min-height:32px;width:100%;padding:5px 4px;border:0;border-top:1px solid #e5edf6;background:white;color:#1357a2;font-size:10px;font-weight:600;white-space:nowrap}
+.gt-inst .inst-member-name:focus-visible,.gt-inst .inst-member-history:focus-visible{outline:2px solid #d4a634;outline-offset:-2px}
+@media(min-width:1024px){.gt-inst .inst-athlete-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.gt-inst .inst-member-card{padding:8px;gap:7px}.gt-inst .inst-member-name{font-size:13px}.gt-inst .inst-member-rank,.gt-inst .inst-member-rate,.gt-inst .inst-member-score{font-size:11px}.gt-inst .inst-member-history{font-size:12px}.gt-inst .inst-students-toolbar{grid-template-columns:minmax(0,1fr) 170px auto}.gt-inst .inst-students-search{grid-column:auto}}
+@media(max-width:639px){.gt-inst .inst-topbar-inner{display:grid;grid-template-columns:1fr auto;padding-top:8px;padding-bottom:8px}.gt-inst .inst-topbar-inner>a{grid-column:1/-1}.gt-inst .inst-topbar-inner>nav{grid-column:1/-1;justify-content:flex-end;margin-top:-2px}.gt-inst .inst-topbar-inner>nav :is(a,button){min-height:30px;font-size:10px}.gt-inst .inst-students-page{row-gap:12px}}
