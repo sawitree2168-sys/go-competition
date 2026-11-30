@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { callEasy } from "@/lib/easy-auth.mjs";
 import { useState } from "react";
 import { staffDb, setRemember } from "@/app/organizer/_lib/staff";
 
@@ -25,17 +26,26 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
         if(err)throw Error("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
       }else{
         if(name.length<2||name.length>160){setError("กรุณากรอกชื่อสถาบัน ชื่อผู้ใช้ หรืออีเมล");return;}
-        const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        if(!url||!key)throw Error("ระบบยังไม่พร้อมใช้งาน");
-        const response=await fetch(`${url}/functions/v1/staff-username-login`,{
-          method:"POST",headers:{"content-type":"application/json",apikey:key},
-          body:JSON.stringify({username:name,password})
-        });
-        const data=await response.json();
-        if(!response.ok||!data.session)throw Error("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
-        const {error:err}=await db.auth.setSession(data.session);
-        if(err)throw Error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+        const central=await callEasy("login",{identifier:user.trim(),password});
+        if(central.ok&&central.data?.session){
+          const {error:err}=await db.auth.setSession(central.data.session);
+          if(err)throw Error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+        }else if(!central.ok&&[401,404].includes(central.status)){
+          const url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+          const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+          if(!url||!key)throw Error("ระบบยังไม่พร้อมใช้งาน");
+          const response=await fetch(`${url}/functions/v1/staff-username-login`,{
+            method:"POST",headers:{"content-type":"application/json",apikey:key},
+            body:JSON.stringify({username:name,password})
+          });
+          const data=await response.json();
+          if(!response.ok||!data.session)throw Error("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+          const {error:err}=await db.auth.setSession(data.session);
+          if(err)throw Error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+  
+        }else{
+          throw Error(central.data?.need_create?"บัญชีนี้ยังไม่ได้สมัครเข้าร่วมสถาบัน กรุณาเลือก “ยังไม่มีบัญชี”":central.data?.message||"เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+        }
       }
       await onSuccess();
     }catch(err){setError(err instanceof Error?err.message:"เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่");}
