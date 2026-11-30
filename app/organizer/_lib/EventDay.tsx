@@ -20,7 +20,7 @@ export type DivisionStatus = {
   id: string; name: string; rounds: number; pools: PoolStatus[]; kind: Kind; players: number;
   friendship: boolean; nextRound: number | null;
 };
-export type DivisionDay = { division_id: string; round_times: string[]; ceremony_at: string | null; medals_done_at: string | null; photo_done_at: string | null };
+export type DivisionDay = { division_id: string; round_times: string[]; round_ends?: string[]; break_from?: string | null; break_to?: string | null; break_label?: string | null; ceremony_at: string | null; medals_done_at: string | null; photo_done_at: string | null };
 export type RefereeCall = { id: number; division_id: string; pool: string | null; round: number | null; kind: "results_done" | "problem" | "when_next"; note: string | null; referee: string | null; created_at: string };
 
 type MatchRow = { division_id: string; pool_label: string | null; round_number: number; state: string; black_checkin_at: string | null; white_checkin_at: string | null };
