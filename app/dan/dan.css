@@ -727,3 +727,17 @@
   .dan-board .dan-card-score { margin-top: 8px; }
   .dan-board .dan-card-score strong { font-size: 24px; }
 }
+
+/* Explicit mobile layout for all athlete and association card views. */
+@media (max-width: 1023px) {
+  .dan-page-content .dan-directory-cards,
+  .dan-page-content .portrait-directory .portrait-athlete-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .dan-page-content .dan-directory-cards > li,
+  .dan-page-content .portrait-athlete-card {
+    min-width: 0;
+    width: auto;
+  }
+}
