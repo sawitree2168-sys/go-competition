@@ -195,7 +195,7 @@ function ReportTable({ rows, full = false }: { rows: ReportRow[]; full?: boolean
               <StudentName s={r.student} sub={r.latest?.games ? <span className="mt-0.5 inline-block rounded-md bg-[var(--gt-win-bg)] px-2 text-[var(--gt-win-ink)]">{r.line}</span> : r.line} />
               {full && r.latest && <p className="mt-1 truncate pl-[3.25rem] text-xs text-[var(--gt-muted)]">{r.latest.title} · {r.latest.division}</p>}
             </div>
-            <span className={`w-[38%] shrink-0 border-l border-[var(--gt-line)] pl-3 text-[13px] ${tone(r)}`}>{r.note}</span>
+            <span className={`w-[34%] shrink-0 border-l border-[var(--gt-line)] pl-2 text-[13px] leading-snug ${tone(r)}`}>{r.note}</span>
           </li>
         ))}
       </ul>

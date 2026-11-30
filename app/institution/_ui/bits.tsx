@@ -61,10 +61,10 @@ export function Avatar({ src, className = "h-10 w-10", name = "นักกี�
 export function StudentName({ s, sub, small = false }: { s: Student; sub?: React.ReactNode; small?: boolean }) {
   return (
     <Link href={s.history_only && s.go_id ? `/athletes/history/${encodeURIComponent(s.go_id)}` : `/athletes/${s.id}`} className={`flex min-w-0 items-center hover:underline ${small ? "gap-2" : "gap-3"}`}>
-      <Avatar src={s.photo} className={small ? "h-8 w-8" : "h-10 w-10"} />
+      <span className={`block shrink-0 overflow-hidden rounded-lg ${small ? "h-10 w-8" : "h-[52px] w-10"}`}><Avatar src={s.photo} className="h-full w-full" /></span>
       <span className="min-w-0">
-        <span className={`block font-semibold ${small ? "leading-snug" : "truncate"}`}>{s.name}</span>
-        {sub && <span className="block truncate text-xs text-[var(--gt-muted)]">{sub}</span>}
+        <span className="block font-semibold leading-snug [overflow-wrap:break-word]">{s.name}</span>
+        {sub && <span className="block text-xs leading-relaxed text-[var(--gt-muted)]">{sub}</span>}
       </span>
     </Link>
   );
