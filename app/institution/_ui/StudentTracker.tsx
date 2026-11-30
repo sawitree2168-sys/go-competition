@@ -1,6 +1,7 @@
 "use client";
 
 import {useMemo,useState} from "react";
+import {DisplayModeToggle,type DisplayMode} from "./DisplayMode";
 import type {FanDivision,FanPerson} from "@/lib/go-fan-data";
 import {divisionLabel} from "@/lib/division-display";
 import {roundsOf} from "@/lib/competition-day.mjs";
@@ -36,6 +37,8 @@ export function trackStudents(divisions:FanDivision[],participants:FanPerson[],m
     for(const p of participants)if(p.divisionId===d.division.id&&p.athleteId)ids.add(p.athleteId);
     for(const m of d.matches)for(const id of [m.black_athlete_id,m.white_athlete_id])if(members.has(id))ids.add(id);
     for(const b of d.byes)if(members.has(b.athlete_id))ids.add(b.athlete_id);
+    for(const p of participants)if(p.divisionId===d.division.id&&!p.athleteId&&!out.some(o=>o.divisionId===d.division.id&&o.name===p.name))
+      out.push({key:`${d.division.id}:${p.key}`,id:null,name:p.name,photo:p.photo??null,division:divisionLabel(d.division.name),divisionId:d.division.id,total,rows:[],wins:0,losses:0,status:"not_started",current:null,nextRound:1});
     for(const id of ids){
       const rows:RoundRow[]=[];
       for(const m of d.matches){
@@ -99,17 +102,44 @@ function Card({s}:{s:TrackedStudent}){
   </article>;
 }
 
+const SHORT:Record<Outcome,string>={win:"ชนะ",loss:"แพ้",both_lost:"แพ้",draw:"เสมอ",bye:"บาย",pending:"รอผล"};
+
+/** All students on one screen: one row each, one small cell per round (result + table), no sideways scrolling. */
+function Table({students}:{students:TrackedStudent[]}){
+  const rounds=Math.max(1,...students.map(s=>s.total));
+  return <div className="overflow-hidden rounded-2xl border-2 border-[#bcd1ec] bg-white">
+    <table className="w-full table-fixed border-collapse text-left">
+      <colgroup><col/>{Array.from({length:rounds},(_,i)=><col key={i} style={{width:`${Math.min(13,46/rounds)}%`}}/>)}</colgroup>
+      <thead className="bg-[#1550ad] text-white"><tr><th className="px-2 py-2 text-sm font-semibold">นักเรียน</th>{Array.from({length:rounds},(_,i)=><th key={i} className="px-0 py-2 text-center text-xs font-semibold">ร.{i+1}</th>)}</tr></thead>
+      <tbody className="divide-y divide-[#e2eaf5]">{students.map(s=>{const by=new Map(s.rows.map(r=>[r.round,r]));return <tr key={s.key} className={s.status==="playing"?"bg-[#fffaea]":""}>
+        <td className="px-2 py-2 align-middle">
+          <span className="block text-[13px] font-bold leading-snug text-[#123b72]">{s.name.split(/\s+/).filter(Boolean).map((w,i)=><span key={i} className="mr-1 inline-block max-w-full [overflow-wrap:anywhere]">{w}</span>)}</span>
+          <span className="block text-[11px] leading-snug text-[#5b6f88]">{s.division} · {s.wins}–{s.losses}</span>
+        </td>
+        {Array.from({length:rounds},(_,i)=>{const r=by.get(i+1);const off=i+1>s.total;const now=s.current?.round===i+1;
+          return <td key={i} className="px-[1px] py-1 text-center align-middle">{off?null:r?<span title={r.opponent?`พบ ${r.opponent}`:undefined} className={`mx-auto flex max-w-[3.4rem] flex-col items-center rounded-md border px-0.5 py-1 leading-tight ${OUT[r.outcome].cls} ${now?"ring-2 ring-[#e2b93b]":""}`}>
+            <b className="text-[11px]">{SHORT[r.outcome]}</b><span className="text-[11px] font-semibold opacity-80">{r.outcome==="bye"?"—":r.board??"—"}</span></span>
+            :<span className="text-xs text-[#b3c1d3]">·</span>}</td>;})}
+      </tr>;})}</tbody>
+    </table>
+    <p className="border-t border-[#e2eaf5] px-2 py-1.5 text-[11px] text-[#5b6f88]">ร. = รอบ · ตัวเลขในช่อง = โต๊ะ · กรอบเหลือง = กำลังแข่งอยู่ · แตะ “การ์ด” เพื่อดูชื่อคู่แข่งและสีหมาก</p>
+  </div>;
+}
+
 export default function StudentTracker({students}:{students:TrackedStudent[]}){
   const [filter,setFilter]=useState<Status|"all">("all");
+  const [mode,setModeState]=useState<DisplayMode>(()=>{try{const v=typeof window==="undefined"?null:window.localStorage.getItem("gt-institution-display-tracker");return v==="cards"?"cards":"table";}catch{return "table";}});
+  const setMode=(v:DisplayMode)=>{setModeState(v);try{window.localStorage.setItem("gt-institution-display-tracker",v);}catch{}};
   const counts=useMemo(()=>{const c:Record<Status,number>={playing:0,waiting:0,not_started:0,finished:0};for(const s of students)c[s.status]++;return c;},[students]);
   const list=filter==="all"?students:students.filter(s=>s.status===filter);
   const chips:[Status|"all",string,number][]=[["all","ทั้งหมด",students.length],["playing","กำลังแข่ง",counts.playing],["waiting","รอจับคู่",counts.waiting],["not_started","รอประกาศคู่",counts.not_started],["finished","แข่งครบ",counts.finished]];
   if(!students.length)return null;
   return <section aria-label="สถานะนักเรียนแต่ละคน" className="space-y-3">
+    <div className="flex justify-end"><DisplayModeToggle mode={mode} onChange={setMode}/></div>
     <div className="flex flex-wrap gap-2" role="group" aria-label="กรองตามสถานะ">
       {chips.filter(([k,,n])=>k==="all"||n>0).map(([k,label,n])=><button key={k} type="button" aria-pressed={filter===k} onClick={()=>setFilter(k)}
         className={`min-h-10 rounded-full border-2 px-3.5 text-sm font-semibold ${filter===k?"border-[#1550ad] bg-[#1550ad] text-white":"border-[#bcd1ec] bg-white text-[#1d4f93]"}`}>{label} {n}</button>)}
     </div>
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.map(s=><Card key={s.key} s={s}/>)}</div>
+    {mode==="table"?<Table students={list}/>:<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{list.map(s=><Card key={s.key} s={s}/>)}</div>}
   </section>;
 }
