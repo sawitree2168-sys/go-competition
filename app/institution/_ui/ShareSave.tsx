@@ -7,7 +7,7 @@ const safeName = (s: string) => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").sli
 /** Draws the element as a PNG (export-ignore parts such as these buttons are left out). */
 export async function capture(el: HTMLElement): Promise<Blob> {
   await document.fonts.ready;
-  await Promise.all(Array.from(el.querySelectorAll("img")).map((img) => img.decode().catch(() => undefined)));
+  await Promise.all(Array.from(el.querySelectorAll("img")).map((img) => { img.loading = "eager"; return Promise.race([img.decode().catch(() => undefined), new Promise((r) => setTimeout(r, 4000))]); }));
   const { toCanvas } = await import("html-to-image");
   const width = Math.max(el.clientWidth, el.scrollWidth);
   const height = el.scrollHeight;

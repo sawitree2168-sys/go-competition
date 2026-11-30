@@ -5,6 +5,7 @@ import { byeRule, friendshipAward, roundsOf } from "@/lib/competition-day.mjs";
 import { poolKey, poolName, type DivisionData, type Standing } from "./types";
 import CrossTable from "../../../tournaments/[id]/_ui/CrossTable";
 import { divisionLabel } from "@/lib/division-display";
+import CompetitionPanel from "@/components/CompetitionPanel";
 
 const MEDAL: Record<string, string> = { gold: "🥇 ทอง", silver: "🥈 เงิน", bronze: "🥉 ทองแดง" };
 
@@ -47,7 +48,10 @@ export default function StandingsPanel({ data, eventId }: { data: DivisionData; 
             <h3 className="mr-auto font-bold">{poolName(pool)}</h3>
             <Link href={`/organizer/${eventId}/${data.division.id}/print?view=standings${pool ? `&pool=${pool}` : ""}`} target="_blank" className="gt-outline-btn inline-flex min-h-11 items-center px-3 text-sm">พิมพ์ / ฉายจอ</Link>
           </div>
-          <StandingsTable rows={rows} data={data} />
+          <CompetitionPanel title={`ตารางอันดับ ${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`}
+            context={`GO TOURNAMENT · ตารางอันดับ ${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`}>
+            <StandingsTable rows={rows} data={data} />
+          </CompetitionPanel>
         </section>
       ))}
       {!groups.length && <p className="gt-card p-4 text-sm">ยังไม่มีข้อมูล</p>}

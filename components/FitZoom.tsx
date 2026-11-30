@@ -49,15 +49,15 @@ export default function FitZoom({ children, minWidth = 760 }: { children: ReactN
         </div>
       )}
       <div ref={outer} className="gt-fitzoom-scroll">
-        <div className="gt-fitzoom-sizer" style={narrow ? { width: base * scale, height: box.height * scale } : undefined}
+        <div className={`gt-fitzoom-sizer ${panel && !panel.expanded ? "cursor-zoom-in" : ""}`} style={narrow ? { width: base * scale, height: box.height * scale } : undefined}
           onClick={(e) => {
             // One tap on the shrunk table opens it full screen; buttons inside (photos) keep their own action.
-            if (narrow && panel && !panel.expanded && !(e.target as HTMLElement).closest("button")) panel.expand();
+            if (panel && !panel.expanded && !(e.target as HTMLElement).closest("button, a, input, select")) panel.expand();
           }}>
           <div ref={inner} className="gt-fitzoom-inner" style={narrow ? { width: base, transform: `scale(${scale})` } : undefined}>{children}</div>
         </div>
       </div>
-      {narrow && panel && !panel.expanded && <p className="gt-fitzoom-hint" data-export-ignore="true">แตะตารางเพื่อดูเต็มจอ · ขยายด้วย + หรือใช้สองนิ้ว</p>}
+      {panel && !panel.expanded && <p className="gt-fitzoom-hint" data-export-ignore="true">{narrow ? "แตะตารางเพื่อดูเต็มจอ · ขยายด้วย + หรือใช้สองนิ้ว" : "คลิกตารางเพื่อดูขยาย · ดาวน์โหลด PNG / PDF ได้ที่ปุ่มด้านล่าง"}</p>}
     </div>
   );
 }

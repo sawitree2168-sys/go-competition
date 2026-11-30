@@ -83,9 +83,11 @@ export default function CompetitionPanel({ children, className = "", title, cont
       // Shrunk-to-fit tables (FitZoom) are exported at their real size.
       root.classList.add("cd-exporting");
       await new Promise((resolve) => requestAnimationFrame(resolve));
+      // Lazy photos below the screen never finish decoding until scrolled to: load them now, and never wait
+      // more than a few seconds for one (a missing photo must not stop the download).
       await Promise.all(Array.from(root.querySelectorAll("img")).map(img => {
-        if (captureHost) img.loading = "eager";
-        return img.decode().catch(() => undefined);
+        img.loading = "eager";
+        return Promise.race([img.decode().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 4000))]);
       }));
       const { toCanvas } = await import("html-to-image");
       const width = Math.max(root.clientWidth, root.scrollWidth);
@@ -93,6 +95,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
       const canvas = await toCanvas(root, {
         width, height, backgroundColor: "#ffffff", pixelRatio: Math.min(2, 16000 / Math.max(width, height)),
         style: { height: `${height}px`, maxHeight: "none", overflow: "visible" },
+        imagePlaceholder: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23dfe9f6'/%3E%3C/svg%3E",
         filter: node => !(node instanceof HTMLElement && (node.dataset.exportIgnore === "true" || (!includePhotos && node.dataset.athletePhoto === "true"))),
       });
       const filename = (context.includes(title) ? context : `${context}-${title}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 160);
@@ -103,7 +106,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
         window.setTimeout(() => URL.revokeObjectURL(url), 60000);
       } else {
         const { jsPDF } = await import("jspdf");
-        const pdf = new jsPDF({ orientation: width > 850 ? "landscape" : "portrait", unit: "mm", format: "a4" });
+        const pdf = new jsPDF({ orientation: width > 850 ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
         const pageWidth = pdf.internal.pageSize.getWidth() - 16;
         const pageHeight = pdf.internal.pageSize.getHeight() - 16;
         const capacity = Math.floor(pageHeight * canvas.width / pageWidth);
@@ -116,9 +119,11 @@ export default function CompetitionPanel({ children, className = "", title, cont
           const end = limit === canvas.height ? limit : candidates.at(-1) ?? limit;
           const slice = document.createElement("canvas"); slice.width = canvas.width; slice.height = end - y;
           const ctx = slice.getContext("2d"); if (!ctx) throw new Error("Canvas unavailable");
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, slice.width, slice.height);
           ctx.drawImage(canvas, 0, y, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
           if (page) pdf.addPage();
-          pdf.addImage(slice.toDataURL("image/png"), "PNG", 8, 8, pageWidth, slice.height * pageWidth / canvas.width);
+          // JPEG keeps the PDF small enough to send in LINE (PNG pages were ~10 MB)
+          pdf.addImage(slice.toDataURL("image/jpeg", 0.9), "JPEG", 8, 8, pageWidth, slice.height * pageWidth / canvas.width);
           y = end;
         }
         pdf.save(`${filename}.pdf`);

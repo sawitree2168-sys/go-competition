@@ -118,6 +118,7 @@
 .cd-expanded .gt-fitzoom-scroll{overflow:auto}
 .cd-exporting .gt-fitzoom-scroll,.cd-exporting .gt-fitzoom-sizer{width:auto!important;height:auto!important;overflow:visible!important}
 .cd-exporting .gt-fitzoom-inner{position:static!important;transform:none!important}
+.cd-exporting [data-export-ignore="true"]{display:none!important}
 @media print{.gt-fitzoom-bar,.gt-fitzoom-hint{display:none}.gt-fitzoom-sizer{width:auto!important;height:auto!important;overflow:visible}.gt-fitzoom-inner{position:static!important;transform:none!important;width:auto!important}}
 /* MatchCard with photos hidden: the ดำ/ขาว chip sat on the photo's corner and covered the name; show it inline above the name */
 .gt-hide-photos .gt-seat-chip{position:static;margin:0 auto}

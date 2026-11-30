@@ -178,7 +178,7 @@ export default function CrossTable({ title, rows, matches, byes, rounds = 5, lar
       <div className="space-y-2.5 border-b border-[var(--gt-line)] px-3 py-3">
         <h3 className={`flex items-center gap-2 font-bold ${large ? "text-2xl" : "text-lg"}`}><span aria-hidden="true" className="h-6 w-1.5 rounded-full bg-[var(--gt-brand)]" />{title}</h3>
         {!large && (
-          <div className="flex flex-wrap gap-2 print:hidden">
+          <div className="flex flex-wrap gap-2 print:hidden" data-export-ignore="true">
             <div role="tablist" aria-label="รูปแบบการแสดง" className="flex flex-1 rounded-xl border border-[var(--gt-line)] p-0.5 sm:hidden">
               {(["table", "cards"] as const).map((v) => (
                 <button key={v} role="tab" type="button" aria-selected={view === v} onClick={() => setView(v)}
