@@ -1,3 +1,4 @@
+import TgsFinalAdvancement from '@/components/TgsFinalAdvancement';
 import AssociationPairResults from '@/components/AssociationPairResults';
 import Link from 'next/link';
 import type { Metadata } from 'next';
@@ -60,6 +61,7 @@ export default async function HistoryWallPage({ params, searchParams }: {
   return (
     <PublicPage icon="results" title={wall.event.title} sub={subtitle} current="/results" hero={hero}>
       <Link href="/results/history" className="inline-flex min-h-11 items-center underline underline-offset-4">วอลล์ลิสต์รายการอื่น</Link>
+      <TgsFinalAdvancement eventId={id} />
       <nav aria-label="เลือกรุ่น" className="my-3 flex flex-wrap gap-2">
         {wall.divisions.map(item => {
           const selected = item.name === wall.division;
