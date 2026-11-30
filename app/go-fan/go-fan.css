@@ -165,3 +165,19 @@
     border-radius: 14px;
   }
 }
+
+/* Mobile (30 พ.ย. 2569): shorter top, followed athletes' round cards before the side list, no sideways scrolling */
+@media(max-width:760px){
+  .gf-event-banner{min-height:0;padding:10px 12px;gap:10px}
+  .gf-event-banner>svg{width:30px;height:30px}
+  .gf-event-banner h2{font-size:17px}
+  .gf-event-banner>div{padding-left:10px;min-width:0}
+  .gf-event-banner p{font-size:12px;line-height:1.45}
+  .gf-event-banner p+p{font-size:12px}
+  .gf-tabs{margin:8px 0 10px;gap:4px;padding:4px;border-radius:14px;background:#fff}
+  .gf-tabs button{min-height:42px;padding:6px 2px;flex-direction:row;font-size:14px;font-weight:700;border:0;box-shadow:none;background:transparent;color:#1d4f93}
+  .gf-tabs button svg{display:none}
+  .gf-tabs button[aria-current]{background:#1550ad;color:#fff;border:0;box-shadow:none}
+  .gf-layout:has(.gf-fan-cards) .gf-main{order:-1}
+  .gf-layout:has(.gf-fan-cards) .gf-follow-panel[data-manage="false"]>ul{display:none}
+}

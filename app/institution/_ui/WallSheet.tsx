@@ -34,7 +34,7 @@ function buildRows(d:FanDivision,participants:FanPerson[],members:Set<string>,in
   return participants.filter(p=>p.divisionId===d.division.id).map(p=>({id:p.athleteId,name:p.name,institution:p.institution||institution,pos:null,score:null,wins:0,sos:null,sosos:null,mine:true,photo:p.photo??null,cells:p.athleteId?cellsFor(p.athleteId):new Map()}));
 }
 
-function Sheet({d,rows,institution,eventTitle,eventDate,showPhotos,sheetRef}:{d:FanDivision;rows:Row[];institution:string;eventTitle:string;eventDate:string|null;showPhotos:boolean;sheetRef?:React.Ref<HTMLDivElement>}){
+function Sheet({d,rows,institution,memberLabel,eventTitle,eventDate,showPhotos,sheetRef}:{d:FanDivision;rows:Row[];institution:string;memberLabel:string;eventTitle:string;eventDate:string|null;showPhotos:boolean;sheetRef?:React.Ref<HTMLDivElement>}){
   const rounds=roundsOf(d.division);const nums=Array.from({length:rounds},(_,i)=>i+1);
   const mine=rows.filter(r=>r.mine);
   const date=eventDate?new Date(`${eventDate}T00:00:00+07:00`).toLocaleDateString("th-TH",{day:"numeric",month:"long",year:"numeric",timeZone:"Asia/Bangkok"}):"";
@@ -43,7 +43,7 @@ function Sheet({d,rows,institution,eventTitle,eventDate,showPhotos,sheetRef}:{d:
       <p className="text-[15px] font-semibold text-[#5e7392]">GO TOURNAMENT · วอลลิสต์ · {institution}</p>
       <h2 className="text-[34px] font-extrabold leading-tight text-[#123a7a]">{eventTitle}</h2>
       <p className="text-[18px] font-semibold">{divisionLabel(d.division.name)}{date&&` · ${date}`} · {rows.length} คน</p>
-      <p className="text-[14px] text-[#5e7392]">แถวสีเหลือง = นักเรียน {institution} ({mine.length} คน){!d.standings.length&&" · ยังไม่มีผลการแข่งขัน"}</p>
+      <p className="text-[14px] text-[#5e7392]">แถวสีเหลือง = {memberLabel} ({mine.length} คน){!d.standings.length&&" · ยังไม่มีผลการแข่งขัน"}</p>
     </div>
     {showPhotos&&mine.length>0&&<div className="mt-6 grid grid-cols-4 gap-4">{mine.map((r,i)=><div key={r.id??`${r.name}${i}`} className="rounded-2xl border-2 border-[#e2c46a] bg-[#fffbee] p-3">
       <span className={`inline-block rounded-lg px-2.5 py-0.5 text-[15px] font-bold ${r.pos===1?"bg-[#f3c63c] text-[#4d3800]":r.pos===2?"bg-[#e4e9f0] text-[#33445c]":r.pos===3?"bg-[#e8b88a] text-[#4d2a08]":"bg-[#1b4596] text-white"}`}>{r.pos?`อันดับ #${r.pos}`:"รอผล"}</span>
@@ -66,7 +66,7 @@ function Sheet({d,rows,institution,eventTitle,eventDate,showPhotos,sheetRef}:{d:
 }
 
 /** Whole wall list shrunk to the phone width like a picture; one tap opens it full size with PNG / PDF download. */
-export default function WallSheet({d,participants,members,institution,eventTitle,eventDate}:{d:FanDivision;participants:FanPerson[];members:Set<string>;institution:string;eventTitle:string;eventDate:string|null}){
+export default function WallSheet({d,participants,members,institution,memberLabel,eventTitle,eventDate}:{d:FanDivision;participants:FanPerson[];members:Set<string>;institution:string;memberLabel?:string;eventTitle:string;eventDate:string|null}){
   const [showPhotos,setShowPhotos]=useState(true);
   const [open,setOpen]=useState(false);const [zoom,setZoom]=useState(false);
   const [shot,setShot]=useState<{sig:string;url:string}|null>(null);const [busy,setBusy]=useState("");const [note,setNote]=useState("");
@@ -104,7 +104,7 @@ export default function WallSheet({d,participants,members,institution,eventTitle
     <button type="button" onClick={()=>void openFull()} aria-label={`ดูวอลลิสต์ ${divisionLabel(d.division.name)} แบบเต็ม`} className="block w-full overflow-hidden rounded-xl border border-[#cddcf0] text-left">
       <div ref={box} style={{height:height?height*scale:undefined}} className="relative w-full overflow-hidden">
         <div style={{transform:`scale(${scale})`,transformOrigin:"top left",width:SHEET_W}} className="pointer-events-none absolute left-0 top-0">
-          <Sheet d={d} rows={rows} institution={institution} eventTitle={eventTitle} eventDate={eventDate} showPhotos={showPhotos} sheetRef={sheet}/>
+          <Sheet d={d} rows={rows} institution={institution} memberLabel={memberLabel??`นักเรียน ${institution}`} eventTitle={eventTitle} eventDate={eventDate} showPhotos={showPhotos} sheetRef={sheet}/>
         </div>
       </div>
     </button>
