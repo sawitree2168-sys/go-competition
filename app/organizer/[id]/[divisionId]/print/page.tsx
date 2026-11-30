@@ -8,6 +8,7 @@ import { nameOf, poolKey, schoolOf } from "../../../_lib/division/types";
 import { divisionLabel } from "@/lib/division-display";
 import { friendshipAward, pointsFor, resultLabel, roundsOf } from "@/lib/competition-day.mjs";
 import PrintStandings from "./PrintStandings";
+import CompetitionPanel from "@/components/CompetitionPanel";
 
 type Search = { round?: string; pool?: string; view?: string };
 
@@ -40,7 +41,7 @@ function Sheet({ divisionId, q }: { divisionId: string; q: Search }) {
     return (
       <div>
         {toolbar}
-        <div className="gt-print-screen"><StandingsTable rows={rows} data={data} large title={`ตารางอันดับ ${title}`} /></div>
+        <div className="gt-print-screen"><CompetitionPanel title={`ตารางอันดับ ${title}`} context={`GO TOURNAMENT · ตารางอันดับ ${title}`}><StandingsTable rows={rows} data={data} large title={`ตารางอันดับ ${title}`} /></CompetitionPanel></div>
         <PrintStandings title={`ตารางอันดับ ${title}`} subtitle={`ผู้เล่น ${rows.filter((r) => !r.withdrawn).length} คน · ${roundsOf(data.division)} รอบ`}
           rows={rows} rounds={roundsOf(data.division)} medals={medals}
           matches={data.matches.filter((m) => poolKey(m.pool_label) === pool)} byes={data.byes.filter((b) => poolKey(b.pool_label) === pool)} />
