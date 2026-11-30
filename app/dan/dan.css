@@ -714,3 +714,16 @@
     aspect-ratio: auto;
   }
 }
+
+/* Six compact cards per desktop row across the association directory. */
+@media (min-width: 1024px) {
+  .dan-board .dan-directory-cards {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dan-board .dan-card-picture { padding: 8px; }
+  .dan-board .dan-card-body { padding: 10px; }
+  .dan-board .dan-card-body .dan-card-name { font-size: 1rem; overflow-wrap: anywhere; }
+  .dan-board .dan-card-score { margin-top: 8px; }
+  .dan-board .dan-card-score strong { font-size: 24px; }
+}
