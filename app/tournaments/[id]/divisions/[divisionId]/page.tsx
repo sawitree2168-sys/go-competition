@@ -89,7 +89,7 @@ export default async function DivisionPage({ params }: { params: Promise<{ id: s
     <div className="gt-division-overview grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_310px]">
       <div className="min-w-0">
         {!lastRound && <div className="gt-pair-notice"><Notice title="ยังไม่ประกาศคู่แข่งขัน" body="คู่แข่งขันจะแสดงที่แท็บจับคู่เมื่อผู้จัดประกาศอย่างเป็นทางการ" /></div>}
-        <AthleteGrid athletes={athleteCards} historicalResults={historicalResults} matches={matches} byes={byes} people={Object.fromEntries(people)} />
+        <AthleteGrid title={`${event.title} · รายชื่อนักกีฬา ${label}`} athletes={athleteCards} historicalResults={historicalResults} matches={matches} byes={byes} people={Object.fromEntries(people)} />
         <p className="mt-2 flex items-center gap-1.5 text-xs text-[var(--gt-muted)]"><Icon name="info" className="h-4 w-4 shrink-0" />รายชื่อตามที่ผู้จัดอนุญาตให้เผยแพร่ สถานะอาจเปลี่ยนแปลงภายหลัง</p>
       </div>
       <aside className="gt-division-sidebar space-y-4" aria-label="ข้อมูลรุ่นแข่งขัน">
