@@ -47,3 +47,24 @@
 /* Portrait placeholders fill the frame without a second padded square inside it. */
 .gt-athlete-portrait-frame img[src$="go-approved-portrait.svg"],
 .cr-report .cr-portrait img[src$="go-approved-portrait.svg"]{object-fit:cover!important;object-position:center!important;padding:0!important;box-sizing:border-box;background:#c8ddf6}
+
+/* Keep directory cards compact on wide screens while retaining the mobile grid. */
+@media (min-width: 601px) {
+  .portrait-directory .portrait-athlete-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+  .portrait-directory .portrait-athlete-card { padding: 8px; border-radius: 12px; }
+  .portrait-directory .portrait-card-image { aspect-ratio: 4 / 5; max-height: 280px; }
+  .portrait-directory .portrait-card-body { padding: 9px 3px 2px; }
+  .portrait-directory .portrait-record { margin-top: 8px; padding-top: 8px; }
+  .portrait-directory .portrait-card-actions { padding-top: 8px; }
+}
+@media (min-width: 1000px) {
+  .portrait-directory .portrait-athlete-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (min-width: 1440px) {
+  .portrait-directory .portrait-athlete-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
