@@ -1,3 +1,4 @@
+import AssociationPairResults from '@/components/AssociationPairResults';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -15,7 +16,9 @@ function decodeEventId(id: string) {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ eventId: string }> }): Promise<Metadata> {
-  const wall = await loadHistoryWall(decodeEventId((await params).eventId));
+  const eventId = decodeEventId((await params).eventId);
+  if (eventId === 'association:241169') return { title: 'กีฬาสาธิตสามัคคี 2569 · ผลการแข่งขัน' };
+  const wall = await loadHistoryWall(eventId);
   return { title: wall ? `${wall.event.title} · วอลล์ลิสต์` : 'วอลล์ลิสต์' };
 }
 
@@ -24,6 +27,7 @@ export default async function HistoryWallPage({ params, searchParams }: {
   searchParams: Promise<{ division?: string }>;
 }) {
   const id = decodeEventId((await params).eventId);
+  if (id === 'association:241169') return <AssociationPairResults eventId={id} />;
   const { division } = await searchParams;
   const [wall, archive] = await Promise.all([loadHistoryWall(id, division), loadPosterArchive()]);
   if (!wall) notFound();

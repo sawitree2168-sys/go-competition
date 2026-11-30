@@ -105,9 +105,9 @@ export default function PosterArchive({
                     <p className={`text-sm text-[var(--gt-muted)] ${compactCards ? "max-md:text-[clamp(0.42rem,1.95vw,0.8rem)] max-md:leading-snug" : ""}`}>
                       {compactCards && <span className="md:hidden">{thaiDate(event.event_date, "short") ?? fallbackDate}</span>}
                       <span className={compactCards ? "hidden md:inline" : undefined}>{thaiDate(event.event_date) ?? fallbackDate}</span>
-                      <span> · {event.divisions} รุ่น</span>
+                      <span> · {event.id === "association:241169" ? `${event.games} คู่` : `${event.divisions} รุ่น`}</span>
                     </p>
-                    <PosterArchiveLinkLabel className={`mt-auto pt-2 text-sm font-semibold text-[var(--gt-brand)] ${compactCards ? "max-md:pt-1 max-md:text-[clamp(0.42rem,1.95vw,0.8rem)]" : ""}`} />
+                    <PosterArchiveLinkLabel label={event.id === "association:241169" ? "ดูผลการแข่งขัน" : undefined} className={`mt-auto pt-2 text-sm font-semibold text-[var(--gt-brand)] ${compactCards ? "max-md:pt-1 max-md:text-[clamp(0.42rem,1.95vw,0.8rem)]" : ""}`} />
                   </div>
                 </Link>
               </li>
