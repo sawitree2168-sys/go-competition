@@ -30,7 +30,7 @@ export default function AthleteLevelFilter({ selected, q, size, view }: Props) {
     if (size !== 30) params.set('size', String(size));
     if (view === 'table') params.set('view', 'table');
     const query = params.toString();
-    return query ? `/athletes?${query}` : '/athletes';
+    return query ? `/dan?${query}` : '/dan';
   };
 
   return (

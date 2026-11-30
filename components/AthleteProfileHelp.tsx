@@ -14,7 +14,7 @@ export default function AthleteProfileHelp({ signedIn = false, photo = false }: 
       </ol>
       <p className="text-sm leading-relaxed">ถ้าเห็นชื่อกับรหัส GO แล้ว แต่ยังไม่เห็นผลแข่ง ผลอาจอยู่ระหว่างตรวจสอบหรือยังไม่ได้เชื่อมเข้ารหัสเดิมค่ะ</p>
       <div className="flex flex-wrap gap-2 text-sm font-semibold">
-        <Link href="/athletes" className="inline-flex min-h-11 items-center rounded-xl bg-[#1653ac] px-3 text-white">ค้นหาชื่อนักกีฬา</Link>
+        <Link href="/dan" className="inline-flex min-h-11 items-center rounded-xl bg-[#1653ac] px-3 text-white">ค้นหาชื่อนักกีฬา</Link>
         <Link href={loginHref} className="inline-flex min-h-11 items-center rounded-xl border border-blue-300 px-3">{signedIn ? "ไปหน้าเปลี่ยนบัญชี" : "ไปหน้าเข้าสู่ระบบ"}</Link>
       </div>
     </section>

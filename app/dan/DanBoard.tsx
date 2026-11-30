@@ -151,8 +151,8 @@ function Pager({ page, pages, go }: { page: number; pages: number; go: (p: numbe
   </nav>;
 }
 
-export default function DanBoard({ board, ranking }: { board: Board; ranking: Ranking | null }) {
-  const [tab, setTab] = useState<Tab>(ranking ? "rank" : "new");
+export default function DanBoard({ board, ranking, initialTab, hideTabs = false }: { board: Board; ranking: Ranking | null; initialTab?: Tab; hideTabs?: boolean }) {
+  const [tab, setTab] = useState<Tab>(initialTab ?? (ranking ? "rank" : "new"));
   const [q, setQ] = useState("");
   const [year, setYear] = useState("all");
   const [level, setLevel] = useState("all");
@@ -253,7 +253,7 @@ export default function DanBoard({ board, ranking }: { board: Board; ranking: Ra
   const newAsRows: DirEntry[] = news.map((a) => ({ dan: a.dan ?? 0, name: a.name, level: a.level, diamond: a.diamond, year: beYear(a.announced_on), go_id: a.go_id, photo: a.photo }));
   const select = "block min-h-12 w-full appearance-none rounded-full border border-[var(--gt-dash-panel-line)] bg-[var(--gt-dash-panel)] pl-5 pr-10 text-base font-semibold outline-none focus:border-[var(--gt-cta)]";
 
-  const tabButtons = (
+  const tabButtons = hideTabs ? null : (
           <div role="group" aria-label="ประเภทรายชื่อ" className="gt-directory-filters">
             {TABS.filter((t) => t.id !== "rank" || ranking).map((t) => (
               <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => { setTab(t.id); setYear("all"); setPage(1); }}

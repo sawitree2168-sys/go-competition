@@ -11,6 +11,6 @@ export function SectionHeading({ children, icon="trophy" }: { children: React.Re
   return <h2 className="site-section-title"><MenuIcon name={icon}/>{children}</h2>;
 }
 export function SiteShortcuts() {
- const links = [{href:"/tournaments",label:"การแข่งขัน",icon:"trophy"},{href:"/results",label:"ผลการแข่งขัน",icon:"stats"},{href:"/athletes",label:"นักกีฬา",icon:"athlete"},{href:"/go-fan",label:"GO FAN",icon:"entrants"}] as const;
+ const links = [{href:"/tournaments",label:"การแข่งขัน",icon:"trophy"},{href:"/results",label:"ผลการแข่งขัน",icon:"stats"},{href:"/dan",label:"ทำเนียบนักกีฬา",icon:"athlete"},{href:"/go-fan",label:"GO FAN",icon:"entrants"}] as const;
  return <nav className="site-shortcuts" aria-label="บริการหลัก">{links.map(x=><Link key={x.href} href={x.href}><MenuIcon name={x.icon}/><strong>{x.label}</strong><span>›</span></Link>)}</nav>;
 }

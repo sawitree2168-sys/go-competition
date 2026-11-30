@@ -9,7 +9,6 @@ const NAV = [
   { href: "/tournaments", label: "การแข่งขัน", icon: "trophy" },
   { href: "/results", label: "ผลการแข่งขัน", icon: "stats" },
   { href: "/head-to-head", label: "สถิติการพบกัน", icon: "stats" },
-  { href: "/athletes", label: "นักกีฬา", icon: "athlete" },
   { href: "/dan", label: "ทำเนียบนักกีฬา", icon: "dan" },
   { href: "/go-fan", label: "GO FAN", icon: "fan" },
   { href: "/news", label: "ข่าวสาร", icon: "news" },

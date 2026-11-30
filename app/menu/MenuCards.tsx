@@ -11,8 +11,7 @@ const groups:{title:string;items:Item[]}[]=[
  {label:'ผลการแข่งขัน',href:'/results',icon:'board',desc:'ตรวจสอบผลและคู่แข่งขัน'},
  {label:'GO FAN',href:'/go-fan',icon:'heart',desc:'ติดตามนักกีฬาที่คุณชื่นชอบ'}]},
  {title:'นักกีฬาและสถิติ',items:[
- {label:'นักกีฬา',href:'/athletes',icon:'athlete',desc:'ค้นหาข้อมูลและประวัตินักกีฬา'},
- {label:'ทำเนียบนักกีฬา',href:'/dan',icon:'id',desc:'อันดับคะแนนและทำเนียบดั้ง'},
+ {label:'ทำเนียบนักกีฬา',href:'/dan',icon:'id',desc:'ค้นหานักกีฬา ประวัติแข่งขัน อันดับคะแนน และประกาศดั้งใหม่'},
  {label:'สถิติการพบกัน',href:'/head-to-head',icon:'meeting',desc:'ดูผลการพบกันของนักกีฬา'},
  {label:'อันดับและสถิติ',href:'/stats',icon:'stats',desc:'อันดับนักกีฬาและสถิติที่น่าสนใจ'}]},
  {title:'ข่าวสารและบริการ',items:[
