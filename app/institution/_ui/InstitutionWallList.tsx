@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import AthletePhotoViewer from "@/components/AthletePhotoViewer";
+import type {HistoryWall} from "@/lib/history-walllist";
 import type {FanData} from "@/lib/go-fan-data";
 import {roundsOf} from "@/lib/competition-day.mjs";
 import {fanOutcome} from "@/lib/go-fan.mjs";
@@ -9,10 +10,29 @@ import "@/app/competition/competition.css";
 import styles from "./InstitutionResults.module.css";
 
 export type WallCell={round:number;opponent:string;board:number|null;colour:string;label:string;kind:string};
-export type WallRow={key:string;student?:Student;record:Rec;rounds:number;cells:WallCell[];score:number|null;sos:number|null;sosos:number|null;pos:number|null};
+export type WallRow={key:string;student?:Student;record:Rec;rounds:number;cells:WallCell[];score:number|null;sos:number|null;sosos:number|null;pos:number|null;roundLabel?:string};
 
 /** Preserve source scores/rank; missing details never become invented wins, opponents or totals. */
-export function buildWallRow(record:Rec,student?:Student,data?:FanData):WallRow {
+export function buildWallRow(record:Rec,student?:Student,data?:FanData,history?:HistoryWall):WallRow {
+ if(record.source==="history"){
+  // GO ID is the identity key; never match historical players by display name.
+  const goId=student?.go_id;
+  const source=goId?history?.rows.find(row=>row.go_id===goId):undefined;
+  const tokens=source?.rounds??[];
+  const numbered=history?.has_rounds===true;
+  const cells:WallCell[]=tokens.map((token,index)=>({
+   round:numbered&&/^\d+$/.test(token.round)?Number(token.round):index+1,
+   opponent:token.opponent??(token.outcome==="bye"?"ไม่มีคู่แข่งขัน":"—"),
+   board:null,colour:"ไม่ระบุสีหมาก",
+   label:token.outcome==="bye"?"บาย":token.outcome==="win"?(token.walkover?"ชนะผ่าน":"ชนะ"):token.outcome==="loss"?(token.walkover?"แพ้ผ่าน":"แพ้"):token.outcome==="draw"?"เสมอ":"ไม่ได้แข่ง",
+   kind:token.outcome==="bye"?"win":token.outcome
+  }));
+  return {key:`${record.tournament_id}:${record.division_id}:${record.athlete_id}`,student,record,cells,
+   rounds:Math.max(history?.rounds??0,...cells.map(c=>c.round),0),roundLabel:numbered?"รอบ":"เกม",
+   score:source?.points??null,sos:source?.sos??null,sosos:source?.sosos??null,
+   pos:source?.source_place??record.pos??source?.place??null};
+ }
+
  const d=data?.divisions.find(d=>d.division.id===record.division_id);
  const standing=d?.standings.find(s=>s.athlete_id===record.athlete_id);
  const games=(d?.matches??[]).filter(m=>m.state!=="void"&&(m.black_athlete_id===record.athlete_id||m.white_athlete_id===record.athlete_id));
@@ -39,10 +59,10 @@ export default function InstitutionWallList({rows,mode}:{rows:WallRow[];mode:"ca
  const cell=(row:WallRow,round:number)=>{const c=row.cells.find(c=>c.round===round);return c?<button type="button" className={`${styles.roundResult} ${c.kind==="win"?styles.win:c.kind==="loss"?styles.loss:""}`} onClick={()=>setDetail({row,cell:c})} aria-label={`รอบ ${round} ${row.student?.name??"นักกีฬา"} ${c.label} พบ ${c.opponent}`}><b>{c.label}</b><small>{c.opponent}</small></button>:<span aria-label={`รอบ ${round} รอข้อมูล`}>—</span>;};
  return <>
    {[...groups.entries()].map(([key,group])=>{const rounds=group.length?Math.max(...group.map(r=>r.rounds)):5;group.sort((a,b)=>(a.pos??Infinity)-(b.pos??Infinity)||(a.student?.name??"").localeCompare(b.student?.name??"","th"));const nums=Array.from({length:rounds},(_,i)=>i+1);const first=group[0];return <section key={key} className={styles.wallGroup}>
-     <h2>{first?.record.title??"รอข้อมูลรายการแข่งขัน"}<small>รุ่น {first?.record.division??"—"}</small></h2>
-     {!group.length||group.every(r=>!r.cells.length)?<p className={styles.waiting}>รอข้อมูลผลการแข่งขัน · ช่องที่ยังไม่มีข้อมูลแสดง “—”</p>:null}
+     <h2>{first?.record.title??"รอข้อมูลรายการแข่งขัน"}<small style={{color:"#fff"}}>รุ่น {first?.record.division??"—"}</small></h2>
+     {!group.length||group.every(r=>!r.cells.length)?<p className={styles.waiting}>ยังไม่มีรายละเอียดรายเกมที่โหลดได้ · แสดงเฉพาะข้อมูลที่ตรวจสอบแล้ว</p>:null}
      {mode==="table"?<div data-wall-scroll className={styles.tableScroll} tabIndex={0} role="region" aria-label={`ตารางวอลิส ${first?.record.title??"รอข้อมูล"}`}><table className={styles.wallTable}>
-       <thead><tr><th scope="col">อันดับ</th><th scope="col">รูป–ชื่อนักกีฬา</th><th scope="col">รุ่น</th>{nums.map(n=><th scope="col" key={n}>รอบ {n}</th>)}<th scope="col">คะแนนรวม</th><th scope="col">SOS</th><th scope="col">SOSOS</th></tr></thead>
+       <thead><tr><th scope="col">อันดับ</th><th scope="col">รูป–ชื่อนักกีฬา</th><th scope="col">รุ่น</th>{nums.map(n=><th scope="col" key={n}>{first?.roundLabel??"รอบ"} {n}</th>)}<th scope="col">คะแนนรวม</th><th scope="col">SOS</th><th scope="col">SOSOS</th></tr></thead>
        <tbody>{group.length?group.map(row=><tr key={row.key}><td>{row.pos??"—"}</td><td>{who(row)}</td><td>{row.record.division}</td>{nums.map(n=><td key={n}>{cell(row,n)}</td>)}<td>{row.score??"—"}</td><td>{row.sos??"—"}</td><td>{row.sosos??"—"}</td></tr>):<tr><td>—</td><td>—</td><td>—</td>{nums.map(n=><td key={n}>—</td>)}<td>—</td><td>—</td><td>—</td></tr>}</tbody>
      </table></div>:<div className={styles.cards}>{(group.length?group:[null]).map((row,i)=><article key={row?.key??i}>{who(row??undefined)}<p>อันดับ {row?.pos??"—"} · รุ่น {row?.record.division??"—"}</p><div className={styles.roundGrid}>{nums.map(n=><div key={n}><b>รอบ {n}</b>{row?cell(row,n):"—"}</div>)}</div><dl className={styles.scores}><div><dt>คะแนนรวม</dt><dd>{row?.score??"—"}</dd></div><div><dt>SOS</dt><dd>{row?.sos??"—"}</dd></div><div><dt>SOSOS</dt><dd>{row?.sosos??"—"}</dd></div></dl></article>)}</div>}
    </section>;})}

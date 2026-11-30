@@ -4,6 +4,8 @@ import {capture} from "./ShareSave";
 import type {Rec,Student} from "./bits";
 import {DisplayModeToggle} from "./DisplayMode";
 import InstitutionWallList,{buildWallRow} from "./InstitutionWallList";
+import {staffDb} from "@/app/organizer/_lib/staff";
+import type {HistoryWall} from "@/lib/history-walllist";
 import type {FanData} from "@/lib/go-fan-data";
 import styles from "./InstitutionResults.module.css";
 
@@ -13,6 +15,7 @@ export default function InstitutionResults({name,students,records,onBack,sample=
  const [division,setDivision]=useState("");
  const [publicData,setPublicData]=useState<Record<string,FanData>>({});
  const [loadNote,setLoadNote]=useState("");
+ const [historyData,setHistoryData]=useState<Record<string,HistoryWall>>({});
  const byId=useMemo(()=>new Map(students.map(s=>[s.id,s])),[students]);
  const events=useMemo(()=>Array.from(new Map(records.map(r=>[r.tournament_id,r.title])).entries()),[records]);
  const years=useMemo(()=>Array.from(new Set(records.filter(r=>r.date).map(r=>r.date!.slice(0,4)))).sort().reverse(),[records]);
@@ -24,11 +27,25 @@ export default function InstitutionResults({name,students,records,onBack,sample=
   void Promise.all(ids.map(async id=>{try{const response=await fetch(`/api/go-fan?event=${encodeURIComponent(id)}`,{cache:"no-store",signal:abort.signal});const data=await response.json() as FanData;if(!response.ok||data.error)throw new Error();if(!abort.signal.aborted){setPublicData(prev=>({...prev,[id]:data}));}}catch{if(!abort.signal.aborted)setLoadNote("ยังโหลดข้อมูลรายรอบไม่ได้ · แสดงโครงสร้างตารางและข้อมูลที่มีอยู่");}}));
   return()=>abort.abort();
  },[liveIds]);
+ const historyRequests=JSON.stringify(sample?[]:Array.from(new Map(rows.filter(r=>r.source==="history"&&r.tournament_id.startsWith("h:")).map(r=>[r.division_id,{key:r.division_id,event:r.tournament_id.slice(2),division:r.division_id.slice(r.division_id.indexOf("|")+1)}])).values()));
+ useEffect(()=>{
+  let cancelled=false;
+  const queue=JSON.parse(historyRequests) as {key:string;event:string;division:string}[];
+  const db=staffDb();
+  if(!db)return;
+  const worker=async()=>{while(queue.length&&!cancelled){const request=queue.shift()!;try{
+   const {data,error}=await db.rpc("gt_history_walllist_v1",{p_event_id:request.event,p_division:request.division||null});
+   if(error||!data)throw new Error("history");
+   if(!cancelled)setHistoryData(prev=>({...prev,[request.key]:data as HistoryWall}));
+  }catch{if(!cancelled)setLoadNote("โหลดผลย้อนหลังบางรายการไม่สำเร็จ กรุณาลองเปิดหน้านี้อีกครั้ง");}}};
+  void Promise.all(Array.from({length:Math.min(4,queue.length)},()=>worker()));
+  return()=>{cancelled=true;};
+ },[historyRequests]);
  const wallRows=useMemo(()=>{
-  const list=rows.map(r=>buildWallRow(r,byId.get(r.athlete_id),publicData[r.tournament_id]));
+  const list=rows.map(r=>buildWallRow(r,byId.get(r.athlete_id),publicData[r.tournament_id],historyData[r.division_id]));
   if(list.length||records.length||event||year||division)return list;
   return students.filter(s=>s.name.toLowerCase().includes(query.trim().toLowerCase())).map(s=>buildWallRow({athlete_id:s.id,tournament_id:"",title:"รอข้อมูลรายการแข่งขัน",date:null,division_id:"",division:"—",games:0,wins:0,losses:0,draws:0,pos:null,field:null},s));
- },[rows,records,students,byId,publicData,event,year,division,query]);
+ },[rows,records,students,byId,publicData,historyData,event,year,division,query]);
  const download=async(kind:"png"|"pdf")=>{if(busy||!content.current)return;setBusy(kind);setNote("");try{
   const source=content.current;const clone=source.cloneNode(true) as HTMLDivElement;
   // Export copies sit outside the viewport: lazy images must load before capture waits for decode.
