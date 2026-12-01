@@ -9,6 +9,7 @@ import { useTestEvent } from "../useTestEvent";
 import PhotoCards from "@/components/PhotoCards";
 import { shortRank } from "../../../tournaments/[id]/_ui/CrossTable";
 import { divisionLabel } from "@/lib/division-display";
+import OnsiteEdit from "./OnsiteEdit";
 
 const LABELS = ["A", "B", "C", "D"];
 
@@ -17,6 +18,8 @@ export default function PoolsPanel({ data, reload }: { data: DivisionData; reloa
   const test = useTestEvent(division.tournament_id);
   const regs = useMemo(() => data.regs.filter((r) => !isWithdrawn(r)), [data.regs]);
   const locked = matches.length > 0 || byes.length > 0;
+  const playedIds = useMemo(() => new Set([...matches.filter((m) => m.state !== "void").flatMap((m) => [m.black_athlete_id, m.white_athlete_id]), ...byes.map((b) => b.athlete_id)]), [matches, byes]);
+  const withdrawnRegs = data.regs.filter(isWithdrawn);
   const saved = useMemo(() => new Map(regs.map((r) => [r.athlete_id, poolKey(r.pool_label)])), [regs]);
   const savedPools = [...new Set(saved.values())].filter(Boolean).length;
 
@@ -82,14 +85,32 @@ export default function PoolsPanel({ data, reload }: { data: DivisionData; reloa
             <h3 className="mb-2 font-bold">{pool ? `สาย ${pool}` : savedPools && !draft ? "ยังไม่มีสาย" : "ทั้งรุ่น"} <span className="font-normal text-[var(--gt-muted)]">({list.length} คน)</span></h3>
             <ol className="space-y-1 text-sm">
               {list.map((r, i) => (
-                <li key={r.athlete_id} className="flex gap-2"><span className="gt-num w-6 shrink-0 text-right text-[var(--gt-muted)]">{i + 1}.</span>
-                  <span className="min-w-0"><span className="font-medium">{nameOf(r)}</span> <span className="text-[var(--gt-muted)]">{[schoolOf(r), r.competition_rank_reference || r.gt_athletes?.current_rank].filter(Boolean).join(" · ")}</span></span>
+                <li key={r.athlete_id} className="flex flex-wrap items-center gap-2"><span className="gt-num w-6 shrink-0 text-right text-[var(--gt-muted)]">{i + 1}.</span>
+                  <span className="min-w-0 flex-1"><span className="font-medium">{nameOf(r)}</span> <span className="text-[var(--gt-muted)]">{[schoolOf(r), r.competition_rank_reference || r.gt_athletes?.current_rank].filter(Boolean).join(" · ")}</span></span>
+                  <OnsiteEdit data={data} reg={r} played={playedIds.has(r.athlete_id)} reload={reload} />
                 </li>
               ))}
             </ol>
           </section>
         ))}
       </div>
+      {withdrawnRegs.length > 0 && (
+        <section className="gt-card space-y-2 p-4">
+          <h3 className="font-bold">ถอนตัวแล้ว ({withdrawnRegs.length} คน)</h3>
+          <ul className="space-y-2 text-sm">
+            {withdrawnRegs.map((r) => (
+              <li key={r.athlete_id} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1"><strong>{nameOf(r)}</strong> <span className="text-[var(--gt-muted)]">{schoolOf(r)}</span></span>
+                <button type="button" disabled={action.busy} onClick={async () => {
+                  const ok = await action.run(() => staffDb()!.rpc("gt_staff_set_withdrawn_v1", { p_division: division.id, p_athlete: r.athlete_id, p_withdrawn: false }));
+                  if (ok) await reload();
+                }} className="gt-outline-btn min-h-11 px-3 text-sm disabled:opacity-50">คืนชื่อ</button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-[var(--gt-muted)]">คืนชื่อแล้วจะได้เข้าคู่ตั้งแต่รอบถัดไป</p>
+        </section>
+      )}
       {regs.length > 0 && (
         <details className="gt-card p-3">
           <summary className="min-h-11 cursor-pointer py-2 font-semibold text-[var(--gt-cta)]">▣ การ์ดรูปรายชื่อ ({regs.length} คน) · ดูเต็มหน้า · PNG · PDF</summary>
