@@ -9,9 +9,10 @@ import "./CompetitionPanel.css";
  * `onClose`: the panel opens straight in full screen (e.g. from a "ดูเต็มจอ" button) and closing calls it.
  * The photo switch hides athlete pictures on screen and in the PNG / PDF at the same time.
  */
-export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false }: {
+export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false }: {
   children: ReactNode; className?: string; title: string; context: string; onClose?: () => void;
   actionsAtTop?: boolean; exportWidth?: number; exportHeader?: ReactNode; disableDownload?: boolean;
+  /** โหมดทดลอง: a red stamp on screen and in every PNG / PDF */ test?: boolean;
 }) {
   const [includePhotos, setIncludePhotos] = useState(true);
   const [open, setOpen] = useState(false);
@@ -98,7 +99,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
         imagePlaceholder: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23dfe9f6'/%3E%3C/svg%3E",
         filter: node => !(node instanceof HTMLElement && (node.dataset.exportIgnore === "true" || (!includePhotos && node.dataset.athletePhoto === "true"))),
       });
-      const filename = (context.includes(title) ? context : `${context}-${title}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 160);
+      const filename = (test ? "ทดสอบระบบ-" : "") + (context.includes(title) ? context : `${context}-${title}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 160);
       if (format === "png") {
         const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png"));
         const url = URL.createObjectURL(blob);
@@ -162,8 +163,18 @@ export default function CompetitionPanel({ children, className = "", title, cont
     {actionsAtTop && downloadActions}
     <div className="cd-panel-reader"><div ref={content} className="cd-export-content">
       {exportHeader ?? <p className="cd-export-context">{context}</p>}
+      {test && <TestStamp />}
       <PanelContext.Provider value={{ expanded, expand: () => setExpanded(true) }}>{children}</PanelContext.Provider>
     </div></div>
     {!actionsAtTop && downloadActions}
   </section>;
+}
+
+/** "ทดสอบระบบการแข่งขันเท่านั้น" — shown on test-mode results so a shared picture is never taken as real. */
+export function TestStamp() {
+  return (
+    <p role="note" className="my-2 rounded-xl border-2 border-dashed border-[#c62828] bg-[#fdecec] px-3 py-2 text-center text-base font-bold text-[#b71c1c]">
+      ⚠ ทดสอบระบบการแข่งขันเท่านั้น · ไม่ใช่ผลจริง
+    </p>
+  );
 }

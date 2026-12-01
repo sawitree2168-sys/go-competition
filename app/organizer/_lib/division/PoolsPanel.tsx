@@ -5,6 +5,7 @@ import { assignPools } from "@/lib/pool-assignment.mjs";
 import { ErrorNote, staffDb, useAction } from "../staff";
 import { isWithdrawn, nameOf, poolKey, schoolOf, type DivisionData } from "./types";
 import CompetitionPanel from "@/components/CompetitionPanel";
+import { useTestEvent } from "../useTestEvent";
 import PhotoCards from "@/components/PhotoCards";
 import { shortRank } from "../../../tournaments/[id]/_ui/CrossTable";
 import { divisionLabel } from "@/lib/division-display";
@@ -13,6 +14,7 @@ const LABELS = ["A", "B", "C", "D"];
 
 export default function PoolsPanel({ data, reload }: { data: DivisionData; reload: () => Promise<void> }) {
   const { matches, byes, division } = data;
+  const test = useTestEvent(division.tournament_id);
   const regs = useMemo(() => data.regs.filter((r) => !isWithdrawn(r)), [data.regs]);
   const locked = matches.length > 0 || byes.length > 0;
   const saved = useMemo(() => new Map(regs.map((r) => [r.athlete_id, poolKey(r.pool_label)])), [regs]);
@@ -91,7 +93,7 @@ export default function PoolsPanel({ data, reload }: { data: DivisionData; reloa
       {regs.length > 0 && (
         <details className="gt-card p-3">
           <summary className="min-h-11 cursor-pointer py-2 font-semibold text-[var(--gt-cta)]">▣ การ์ดรูปรายชื่อ ({regs.length} คน) · ดูเต็มหน้า · PNG · PDF</summary>
-          <CompetitionPanel title={`รายชื่อนักกีฬา ${divisionLabel(division.name)} (${regs.length} คน)`} context={`GO TOURNAMENT · รายชื่อนักกีฬา ${divisionLabel(division.name)}`}>
+          <CompetitionPanel test={test} title={`รายชื่อนักกีฬา ${divisionLabel(division.name)} (${regs.length} คน)`} context={`GO TOURNAMENT · รายชื่อนักกีฬา ${divisionLabel(division.name)}`}>
             <PhotoCards mode="roster" items={regs.map((r, i) => ({ key: r.athlete_id, no: i + 1, name: nameOf(r), institution: schoolOf(r),
               photo: r.gt_athletes?.avatar_url ?? null,
               rank: shortRank(r.competition_rank_reference)?.replace(/d$/, " Dan").replace(/k$/, " Kyu") ?? null }))} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { crossTable } from "@/lib/competition-day.mjs";
+import { TestStamp } from "@/components/CompetitionPanel";
 import type { CrossRow, CrossMatch, CrossBye } from "../../../../tournaments/[id]/_ui/CrossTable";
 
 type Cell = { round: number; text: string; kind: string; forfeit: boolean };
@@ -13,7 +14,8 @@ const fmt = (n: number | string) => { const v = Number(n ?? 0); return Number.is
  * (rank, name + institution, score, round 1..n, SOS, SOSOS) always on the page, rows sized so a normal
  * division fits on one sheet. Only shown when printing; the screen keeps the big projector table.
  */
-export default function PrintStandings({ title, subtitle, rows, matches, byes, rounds, medals }: {
+export default function PrintStandings({ title, subtitle, rows, matches, byes, rounds, medals, test = false }: {
+  test?: boolean;
   title: string; subtitle?: string; rows: CrossRow[]; matches: CrossMatch[]; byes: CrossBye[]; rounds: number;
   medals?: Record<string, string>;
 }) {
@@ -51,6 +53,7 @@ export default function PrintStandings({ title, subtitle, rows, matches, byes, r
         <b style={{ fontSize: `${font + 5}pt`, color: "#0b3a7a" }}>{title}</b>
         {subtitle && <span style={{ fontSize: `${small + 1}pt`, color: "#555", marginLeft: "auto" }}>{subtitle}</span>}
       </div>
+      {test && <TestStamp />}
       <table>
         <colgroup>
           <col style={{ width: "9mm" }} />

@@ -9,6 +9,7 @@ import { divisionLabel } from "@/lib/division-display";
 import { friendshipAward, pointsFor, resultLabel, roundsOf } from "@/lib/competition-day.mjs";
 import PrintStandings from "./PrintStandings";
 import CompetitionPanel from "@/components/CompetitionPanel";
+import { useTestEvent } from "../../../_lib/useTestEvent";
 
 type Search = { round?: string; pool?: string; view?: string };
 
@@ -20,6 +21,7 @@ export default function PrintView({ params, searchParams }: { params: Promise<{ 
 
 function Sheet({ divisionId, q }: { divisionId: string; q: Search }) {
   const { data } = useDivision(divisionId);
+  const test = useTestEvent(data?.division.tournament_id);
   if (!data) return <p className="py-10 text-center text-[var(--gt-muted)]">กำลังโหลด…</p>;
   const pool = q.pool ?? "";
   const title = `${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`;
@@ -41,8 +43,8 @@ function Sheet({ divisionId, q }: { divisionId: string; q: Search }) {
     return (
       <div>
         {toolbar}
-        <div className="gt-print-screen"><CompetitionPanel title={`ตารางอันดับ ${title}`} context={`GO TOURNAMENT · ตารางอันดับ ${title}`}><StandingsTable rows={rows} data={data} large title={`ตารางอันดับ ${title}`} /></CompetitionPanel></div>
-        <PrintStandings title={`ตารางอันดับ ${title}`} subtitle={`ผู้เล่น ${rows.filter((r) => !r.withdrawn).length} คน · ${roundsOf(data.division)} รอบ`}
+        <div className="gt-print-screen"><CompetitionPanel test={test} title={`ตารางอันดับ ${title}`} context={`GO TOURNAMENT · ตารางอันดับ ${title}`}><StandingsTable rows={rows} data={data} large title={`ตารางอันดับ ${title}`} /></CompetitionPanel></div>
+        <PrintStandings test={test} title={`ตารางอันดับ ${title}`} subtitle={`ผู้เล่น ${rows.filter((r) => !r.withdrawn).length} คน · ${roundsOf(data.division)} รอบ`}
           rows={rows} rounds={roundsOf(data.division)} medals={medals}
           matches={data.matches.filter((m) => poolKey(m.pool_label) === pool)} byes={data.byes.filter((b) => poolKey(b.pool_label) === pool)} />
       </div>

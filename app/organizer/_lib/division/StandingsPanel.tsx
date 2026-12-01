@@ -6,6 +6,7 @@ import { poolKey, poolName, type DivisionData, type Standing } from "./types";
 import CrossTable from "../../../tournaments/[id]/_ui/CrossTable";
 import { divisionLabel } from "@/lib/division-display";
 import CompetitionPanel from "@/components/CompetitionPanel";
+import { useTestEvent } from "../useTestEvent";
 
 const MEDAL: Record<string, string> = { gold: "🥇 ทอง", silver: "🥈 เงิน", bronze: "🥉 ทองแดง" };
 
@@ -35,6 +36,7 @@ export function StandingsTable({ rows, data, large = false, title }: { rows: Sta
 }
 
 export default function StandingsPanel({ data, eventId }: { data: DivisionData; eventId: string }) {
+  const test = useTestEvent(eventId);
   const groups = groupStandings(data.standings);
   const friendship = data.division.award_scheme === "friendship_wins";
   return (
@@ -48,7 +50,7 @@ export default function StandingsPanel({ data, eventId }: { data: DivisionData; 
             <h3 className="mr-auto font-bold">{poolName(pool)}</h3>
             <Link href={`/organizer/${eventId}/${data.division.id}/print?view=standings${pool ? `&pool=${pool}` : ""}`} target="_blank" className="gt-outline-btn inline-flex min-h-11 items-center px-3 text-sm">พิมพ์ / ฉายจอ</Link>
           </div>
-          <CompetitionPanel title={`ตารางอันดับ ${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`}
+          <CompetitionPanel test={test} title={`ตารางอันดับ ${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`}
             context={`GO TOURNAMENT · ตารางอันดับ ${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`}>
             <StandingsTable rows={rows} data={data} />
           </CompetitionPanel>
