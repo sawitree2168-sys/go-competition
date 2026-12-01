@@ -66,6 +66,7 @@ function Console({ eventId, divisionId }: { eventId: string; divisionId: string 
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${live.offline ? "bg-[var(--gt-warn)]" : "animate-pulse bg-[var(--gt-ok)]"}`} />
             {live.offline ? "ขาดการเชื่อมต่อ" : `สด · ตรวจล่าสุด ${clock(live.checkedAt)}`}
           </span>
+          <Link href={`/organizer/${eventId}#help-desk`} className="rounded-full border-2 border-[#c62828] bg-[#fdecec] px-3 py-1 text-sm font-bold text-[#b71c1c]">🆘 แก้ปัญหา</Link>
           <a href={`/tournaments/${eventId}/divisions/${divisionId}?tab=pairs`} target="_blank" rel="noopener" className="text-sm text-[var(--gt-cta)] underline">ดูหน้าสาธารณะ ↗</a>
         </div>
       </div>
