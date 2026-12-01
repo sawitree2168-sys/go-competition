@@ -11,6 +11,7 @@ import { mapEntrantsToDivisions } from "@/lib/competition-day.mjs";
 import { OrganizerQueue } from "@/app/tournaments/[id]/_ui/RegisterPanel";
 import PaymentSettings from "./PaymentSettings";
 import { ChangePolicy, ChangeRequests } from "./ChangeRequests";
+import HelpDesk from "../_lib/HelpDesk";
 import IdentityMatches from "./IdentityMatches";
 import ByeRuleSetting from "./ByeRuleSetting";
 import DivisionBoard from "./DivisionBoard";
@@ -216,7 +217,8 @@ function EventConsole({ id }: { id: string }) {
         <p className="text-sm text-[var(--gt-muted)]">{thaiDate(event.event_date)}</p>
       </div>
 
-      <nav aria-label="ศูนย์ควบคุมรายการแข่งขัน" className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-2 shadow-sm sm:grid-cols-3 lg:grid-cols-6">
+      <nav aria-label="ศูนย์ควบคุมรายการแข่งขัน" className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-2 shadow-sm sm:grid-cols-4 lg:grid-cols-7">
+        <a href="#help-desk" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[#c62828] bg-[#fdecec] px-2 text-center text-sm font-bold text-[#b71c1c]">🆘 แก้ปัญหาหน้างาน</a>
         <a href="#event-divisions" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] bg-[var(--gt-cta)] px-2 text-center text-sm font-bold text-white">▦ จับคู่ / ลงผล</a>
         <Link href={`/organizer/${id}/referees`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">✓ จัดการกรรมการ</Link>
         <Link href={`/organizer/${id}/prizes`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-center text-sm font-bold">🏆 รางวัล / โอนเงิน</Link>
@@ -225,6 +227,7 @@ function EventConsole({ id }: { id: string }) {
         <button type="button" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className="min-h-16 rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-sm font-bold">⚙ ตั้งค่างาน</button>
       </nav>
       <TestMode eventId={id} />
+      <HelpDesk eventId={id} />
       {settingsOpen && <EventSettings id={id} onSaved={load}/>}
       <section id="event-readiness" aria-label="ภาพรวมเตรียมแข่งขัน" className="rounded-2xl border-[3px] border-[#d4a63d] bg-[var(--gt-surface)] p-4 shadow-sm">
         <div className="mb-3 rounded-xl bg-[linear-gradient(110deg,#0d67c9,#073e8e)] p-4 text-white">
