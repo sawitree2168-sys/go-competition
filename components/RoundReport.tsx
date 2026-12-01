@@ -71,7 +71,8 @@ export function RoundTable({ kind, round, pool, matches, byes, people, visibleAt
  * Two buttons: "ใบจับคู่รอบ N" and "ผลการแข่งขันรอบ N". Each opens the round in full screen with
  * show/hide photos and download as PNG or PDF.
  */
-export default function RoundReportButtons({ eventTitle, divisionName, round, pool, matches, byes, people, className = "", single = false, visibleAthleteIds }: {
+export default function RoundReportButtons({ eventTitle, divisionName, round, pool, matches, byes, people, className = "", single = false, visibleAthleteIds, test = false }: {
+  test?: boolean;
   eventTitle: string; divisionName: string; round: number; pool?: string | null;
   matches: ReportMatch[]; byes: ReportBye[]; people: Record<string, ReportPerson>; className?: string;
   /** one button "เต็มจอ / ดาวน์โหลด" with ใบจับคู่ / ผล switch inside (admin pages on a phone) */
@@ -91,7 +92,7 @@ export default function RoundReportButtons({ eventTitle, divisionName, round, po
             <button type="button" onClick={() => setOpen("results")}>⛶ ผลการแข่งขันรอบ {round}</button>
           </div>}
       {open && (
-        <CompetitionPanel title={title} context={`${eventTitle} · ${divisionName}${poolText} · ${title}`} onClose={() => setOpen(null)} className="gt-round-report">
+        <CompetitionPanel test={test} title={title} context={`${eventTitle} · ${divisionName}${poolText} · ${title}`} onClose={() => setOpen(null)} className="gt-round-report">
           {single && (
             <div className="gt-report-kind" role="group" aria-label="เลือกใบที่จะดู" data-export-ignore="true">
               <button type="button" aria-pressed={open === "pairings"} onClick={() => setOpen("pairings")}>ใบจับคู่</button>

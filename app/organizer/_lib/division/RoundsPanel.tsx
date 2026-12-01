@@ -7,6 +7,7 @@ import { noShowResult, pairingPlayers, waitingList, recommendedRounds, resultLab
 import { ErrorNote, staffDb, useAction } from "../staff";
 import MatchCard, { type Seat } from "../../../tournaments/[id]/_ui/MatchCard";
 import ResultControls from "../../../tournaments/[id]/_ui/ResultControls";
+import { useTestEvent } from "../useTestEvent";
 import RoundReportButtons, { type ReportPerson } from "@/components/RoundReport";
 import { divisionLabel } from "@/lib/division-display";
 import { play } from "@/lib/sounds";
@@ -52,6 +53,7 @@ export default function RoundsPanel({ data, reload, eventId, focus = null }: { d
 }
 
 function PoolRounds({ pool, data, reload, eventId, focus }: { pool: string; data: DivisionData; reload: () => Promise<void>; eventId: string; focus?: Match }) {
+  const test = useTestEvent(eventId);
   const everyone = useMemo(() => data.regs.filter((r) => poolKey(r.pool_label) === pool), [data.regs, pool]);
   const regs = useMemo(() => everyone.filter((r) => !isWithdrawn(r)), [everyone]);
   const withdrawn = everyone.filter(isWithdrawn);
@@ -149,7 +151,7 @@ function PoolRounds({ pool, data, reload, eventId, focus }: { pool: string; data
           </div>
           {/* ปุ่มหลักปุ่มเดียว + เมนู "เพิ่มเติม" (ซ่อนรูป / พิมพ์ / ฉายจอสด) */}
           <div className="gt-round-tools">
-            <RoundReportButtons single eventTitle="GO TOURNAMENT" divisionName={`${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`} round={shown} matches={matches} byes={byes} people={people} />
+            <RoundReportButtons single test={test} eventTitle="GO TOURNAMENT" divisionName={`${divisionLabel(data.division.name)}${pool ? ` · สาย ${pool}` : ""}`} round={shown} matches={matches} byes={byes} people={people} />
             <details>
               <summary>⋯ เพิ่มเติม</summary>
               <div className="gt-round-menu" onClick={(e) => { const d = e.currentTarget.closest("details"); if (d) d.open = false; }}>
