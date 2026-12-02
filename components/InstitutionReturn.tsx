@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import MenuIcon from "./MenuIcon";
+import { readSavedMode } from "@/lib/modes.mjs";
 
 /** Saved by the institution page so teachers can always find their way back to it. */
 export const INSTITUTION_RETURN_KEY = "gt-institution-return";
@@ -56,6 +57,13 @@ export default function InstitutionReturn() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [ids, setIds] = useState<string[]>([]);
   const [count, setCount] = useState(0);
+  // Accounts with several roles: the floating button belongs to the institution mode only
+  // (in athlete / referee / organiser mode the "สลับโหมด" bar at the top is the way back).
+  const [otherMode, setOtherMode] = useState(false);
+  useEffect(() => {
+    const m = readSavedMode() as { mode?: string } | null;
+    queueMicrotask(() => setOtherMode(Boolean(m?.mode && m.mode !== "institution")));
+  }, [pathname]);
 
   useEffect(() => {
     let next: Saved | null = null;
@@ -96,7 +104,7 @@ export default function InstitutionReturn() {
   }, [ids, pathname]);
 
   // Hidden on the institution, organiser and referee pages, and on the athlete's own account (the "สลับโหมด" bar is there).
-  if (!saved || /^\/(institution|organizer|referee|account)(\/|$)/.test(pathname)) return null;
+  if (!saved || otherMode || /^\/(institution|organizer|referee|account)(\/|$)/.test(pathname)) return null;
   const link = (
     <Link href={saved.href} className="gt-institution-return" aria-label={`กลับหน้าสถาบัน ${saved.name}${count ? ` · นักเรียนของเราในหน้านี้ ${count} คน` : ""}`}>
       <MenuIcon name="school" className="h-5 w-5 shrink-0" />
