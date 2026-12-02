@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { destinationFor } from "@/lib/auth-routing.mjs";
+import { readSavedMode, rememberedDestination } from "@/lib/modes.mjs";
 
 /** After Google sign-in or the e-mail confirmation link: wait for the session, then route by role. */
 export default function ContinueClient() {
@@ -16,7 +17,7 @@ export default function ContinueClient() {
       if (!data.session || done) return;
       done = true;
       const { data: access } = await db.rpc("gt_my_access_v1");
-      window.location.replace(destinationFor(access, new URLSearchParams(window.location.search).get("next")));
+      window.location.replace(destinationFor(access, new URLSearchParams(window.location.search).get("next"), rememberedDestination(access, readSavedMode())));
     };
     const { data: sub } = db.auth.onAuthStateChange(() => { void go(); });
     void go();

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { authErrorMessage, destinationFor } from "@/lib/auth-routing.mjs";
+import { readSavedMode, rememberedDestination } from "@/lib/modes.mjs";
 import { FormError, FormNote, PasswordField } from "../_ui/fields";
 
 /** Opened from the reset e-mail: the link signs the browser in, then the person chooses a new password. */
@@ -41,7 +42,7 @@ export default function ResetForm() {
   const goOn = async () => {
     const db = staffDb();
     const { data } = (await db?.rpc("gt_my_access_v1")) ?? { data: null };
-    window.location.assign(destinationFor(data, null));
+    window.location.assign(destinationFor(data, null, rememberedDestination(data, readSavedMode())));
   };
 
   return (

@@ -99,3 +99,41 @@ b, strong { font-weight: 600; }   /* browsers default these to 700 */
 
 .gt-event-info-banner{width:calc(100% - 24px);max-width:1656px;margin:16px auto 0;border-radius:14px;overflow:hidden}
 @media(min-width:1024px){.gt-event-info-banner{width:calc(min(100%,1720px) - 64px)}}
+
+/* "สลับโหมด": one account, several roles (athlete / institution / referee / organiser). Blue–gold–white, Prompt. */
+.gt-modebar { position: relative; z-index: 60; background: linear-gradient(90deg, #062a5e, #0a3f86); border-bottom: 3px solid #e3b23c; color: #fff; font-family: "Prompt", system-ui, sans-serif; }
+.gt-modebar-inner { max-width: 1440px; margin: 0 auto; padding: 6px 12px; display: flex; justify-content: flex-end; }
+.gt-modebar-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; max-width: 100%; padding: 4px 12px 4px 6px; border-radius: 14px; border: 2px solid #e9bd55; background: #fff; color: #082957; text-align: left; box-shadow: 0 3px 10px rgba(0, 0, 0, .18); }
+.gt-modebar-btn:hover { background: #fff8e3; }
+.gt-modebar-btn:focus-visible { outline: 3px solid #f5d784; outline-offset: 2px; }
+.gt-modebar-icon { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: #082957; color: #f3c95a; }
+.gt-modebar-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; line-height: 1.2; }
+.gt-modebar-kicker { font-size: 12px; font-weight: 500; color: #5b6f88; }
+.gt-modebar-current { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gt-modebar-item { font-weight: 500; color: #8a5d0a; }
+.gt-modebar-caret { flex: none; font-size: 16px; color: #b07d14; }
+.gt-modebar-menu { position: absolute; right: max(12px, calc((100vw - 1440px) / 2 + 12px)); top: calc(100% + 2px); width: min(440px, calc(100vw - 24px)); max-height: min(78vh, 640px); overflow-y: auto; border-radius: 18px; border: 3px solid #e3b23c; background: #fff; color: #102653; padding: 14px; box-shadow: 0 18px 40px rgba(8, 41, 87, .32); }
+.gt-modebar-title { margin: 0 0 10px; font-size: 18px; font-weight: 700; color: #0b3f86; }
+.gt-modebar-title small { display: block; font-size: 13px; font-weight: 500; color: #5b6f88; }
+.gt-modebar-group + .gt-modebar-group { margin-top: 12px; }
+.gt-modebar-group h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 14px; font-weight: 700; color: #8a5d0a; }
+.gt-modebar-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gt-modebar-option { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 8px 12px; border-radius: 12px; border: 2px solid #c6d7ee; background: #f6f9ff; color: #102653; text-align: left; font-size: 16px; }
+.gt-modebar-option b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.gt-modebar-option small { display: block; font-size: 13px; color: #5b6f88; }
+.gt-modebar-option:hover { border-color: #0b4f9e; background: #edf4ff; }
+.gt-modebar-option[aria-current] { border-color: #d4a52e; background: #fff6d8; box-shadow: inset 4px 0 #d4a52e; }
+.gt-modebar-option:disabled { opacity: .7; }
+.gt-modebar-mark { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #0b3f86; color: #fff; font-weight: 700; }
+.gt-modebar-option[aria-current] .gt-modebar-mark { background: #d4a52e; color: #082957; }
+.gt-modebar-error { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff1f1; color: #b42318; font-size: 14px; }
+.gt-modebar-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 2px solid #e6edf7; }
+.gt-modebar-foot a, .gt-modebar-foot button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 2px solid #c6d7ee; background: #fff; color: #0b4f9e; font-size: 14px; font-weight: 600; }
+.gt-modebar-foot button { margin-left: auto; color: #8a1f17; border-color: #f1c4bf; }
+@media (max-width: 640px) {
+  .gt-modebar-inner { padding: 6px 8px; justify-content: stretch; }
+  .gt-modebar-btn { width: 100%; }
+  .gt-modebar-current { font-size: 15px; }
+  .gt-modebar-menu { left: 8px; right: 8px; width: auto; }
+}
+@media print { .gt-modebar { display: none; } }

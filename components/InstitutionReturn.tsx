@@ -95,7 +95,8 @@ export default function InstitutionReturn() {
     return () => { obs.disconnect(); window.clearTimeout(timer); };
   }, [ids, pathname]);
 
-  if (!saved || /^\/(institution|organizer|referee)(\/|$)/.test(pathname)) return null;
+  // Hidden on the institution, organiser and referee pages, and on the athlete's own account (the "สลับโหมด" bar is there).
+  if (!saved || /^\/(institution|organizer|referee|account)(\/|$)/.test(pathname)) return null;
   const link = (
     <Link href={saved.href} className="gt-institution-return" aria-label={`กลับหน้าสถาบัน ${saved.name}${count ? ` · นักเรียนของเราในหน้านี้ ${count} คน` : ""}`}>
       <MenuIcon name="school" className="h-5 w-5 shrink-0" />
