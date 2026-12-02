@@ -15,6 +15,8 @@ export type PayoutItem = {
   receipt_status: "none" | "review" | "approved"; receipt_note: string | null; signed_receipt_path: string | null; receipt_by_staff: boolean;
   pay_status: "unpaid" | "paid"; paid_on: string | null; paid_amount: number | null; paid_method: "cash" | "transfer" | null; transfer_proof_path: string | null;
   paid_recorded_at: string | null; go_id: string | null; has_account: boolean;
+  payer_name: string | null; payer_detail: string | null; payer_signer: string | null; receive_date: string | null; work_date: string | null;
+  receipt_missing: string[]; cancelled_at: string | null; cancel_reason: string | null;
 };
 
 const TONE: Record<string, string> = {

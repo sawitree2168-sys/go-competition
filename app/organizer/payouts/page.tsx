@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Gate from "../_lib/Gate";
 import { staffDb } from "../_lib/staff";
 import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
+import ReceiptPreview from "@/components/payout/ReceiptPreview";
 import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
+import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
 import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PAY_STATUS, PRIVACY_NOTE, RECEIPT_STATUS, bahtText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
 
 type Ev = { id: string; title: string; event_date: string | null };
@@ -42,7 +44,7 @@ function Payouts() {
   const shown = useMemo(() => items.filter((i) => (!f.event || i.tournament_id === f.event) && (!f.kind || i.kind === f.kind) && (!f.doc || i.doc_status === f.doc)
     && (!f.receipt || i.receipt_status === f.receipt) && (!f.pay || i.pay_status === f.pay)
     && (!f.q || `${i.recipient_label} ${i.id_name ?? ""} ${i.doc_no} ${i.go_id ?? ""}`.toLowerCase().includes(f.q.toLowerCase()))), [items, f]);
-  const sum = (list: PayoutItem[]) => list.reduce((n, i) => n + Number(i.amount), 0);
+  const sum = (list: PayoutItem[]) => list.filter((i) => !i.cancelled_at).reduce((n, i) => n + Number(i.amount), 0);
 
   if (events === null) return <p className="py-16 text-center text-[var(--gt-muted)]">กำลังโหลด…</p>;
   if (events.length === 0) return (
@@ -62,7 +64,7 @@ function Payouts() {
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="รายการ" value={`${shown.length}`} />
+        <Stat label="รายการ (ไม่นับที่ยกเลิก)" value={`${shown.filter((i) => !i.cancelled_at).length}`} />
         <Stat label="ยอดรวม (บาท)" value={formatBaht(sum(shown))} />
         <Stat label="รอตรวจ" value={`${shown.filter((i) => i.doc_status === "review" || i.receipt_status === "review").length}`} />
         <Stat label="บันทึกจ่ายแล้ว (บาท)" value={formatBaht(shown.filter((i) => i.pay_status === "paid").reduce((n, i) => n + Number(i.paid_amount ?? 0), 0))} />
@@ -77,6 +79,8 @@ function Payouts() {
         <input aria-label="ค้นหาชื่อ" className={input} placeholder="ค้นชื่อ / เลขที่เอกสาร" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       </section>
 
+      <EventReceiptSettings events={events} initial={f.event} onSaved={load} />
+
       <button type="button" onClick={() => setAdding((v) => !v)} className="gt-cta-btn min-h-12 w-full font-bold sm:w-auto sm:px-6">{adding ? "ปิดการเพิ่มรายการ" : "+ เพิ่มรายการรับเงิน"}</button>
       {adding && <AddItems events={events} initial={f.event} onAdded={load} />}
 
@@ -88,6 +92,61 @@ function Payouts() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return <div className="rounded-2xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] p-3"><p className="text-sm text-[var(--gt-muted)]">{label}</p><p className="text-xl font-bold tabular-nums">{value}</p></div>;
+}
+
+type EvSettings = { payer_name: string; payer_detail: string; payer_signer: string; receive_date: string; work_date: string; organizer_name: string; event_date: string | null };
+
+/** Per-event receipt header: payer, payer's printed name, receive date and work/competition date (separate from the document date). */
+function EventReceiptSettings({ events, initial, onSaved }: { events: Ev[]; initial: string; onSaved: () => Promise<void> }) {
+  const [ev, setEv] = useState(initial || events[0]?.id || "");
+  const [open, setOpen] = useState(false);
+  const [s, setS] = useState<EvSettings | null>(null);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  useEffect(() => { if (initial) queueMicrotask(() => setEv(initial)); }, [initial]);
+  useEffect(() => {
+    let live = true;
+    if (!ev || !open) return;
+    staffDb()!.rpc("gt_staff_payout_event_get_v2", { p_tournament: ev }).then(({ data }) => {
+      if (!live) return;
+      if (!data?.ok) { setS(null); setMsg({ text: payoutError(data?.error), bad: true }); return; }
+      setMsg(null);
+      setS({ payer_name: data.payer_name ?? "", payer_detail: data.payer_detail ?? "", payer_signer: data.payer_signer ?? "", receive_date: data.receive_date ?? "",
+        work_date: data.work_date ?? "", organizer_name: data.organizer_name ?? "", event_date: data.event_date });
+    });
+    return () => { live = false; };
+  }, [ev, open]);
+  const save = async () => {
+    if (!s) return;
+    const { data, error } = await staffDb()!.rpc("gt_staff_payout_event_save_v2", { p_tournament: ev, p_payer_name: s.payer_name, p_payer_detail: s.payer_detail,
+      p_payer_signer: s.payer_signer, p_receive_date: s.receive_date || null, p_work_date: s.work_date || null });
+    if (error || !data?.ok) { setMsg({ text: payoutError(data?.error), bad: true }); return; }
+    setMsg({ text: "บันทึกแล้ว · ใบรับเงินทุกใบของงานนี้ใช้ข้อมูลใหม่ (เลขที่เอกสารเดิม)" }); await onSaved();
+  };
+  return (
+    <section className="gt-card border-2 border-[var(--gt-line)]">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-h-12 w-full items-center justify-between px-4 text-left font-bold">
+        <span>🧾 ตั้งค่าใบรับเงินของงาน (ผู้จ่ายเงิน · วันที่รับเงิน)</span><span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && <div className="space-y-3 border-t-2 border-[var(--gt-line)] p-4">
+        <label className="block space-y-1"><span className="font-semibold">งาน</span>
+          <select className={input} value={ev} onChange={(e) => { setS(null); setEv(e.target.value); }}>{events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}</select></label>
+        {!s ? <p className="text-[var(--gt-muted)]">กำลังโหลด…</p> : <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1"><span className="text-sm font-semibold">วันที่รับเงิน (พิมพ์บนใบรับเงิน)</span><input type="date" className={input} value={s.receive_date} onChange={(e) => setS({ ...s, receive_date: e.target.value })} />
+              <span className="block text-xs text-[var(--gt-muted)]">{s.receive_date ? thaiLongDate(s.receive_date) : "ยังไม่กำหนด — ใบรับเงินจะเว้นช่องว่าง"}</span></label>
+            <label className="block space-y-1"><span className="text-sm font-semibold">วันที่แข่งขัน / ปฏิบัติงาน</span><input type="date" className={input} value={s.work_date} onChange={(e) => setS({ ...s, work_date: e.target.value })} />
+              <span className="block text-xs text-[var(--gt-muted)]">{s.work_date ? thaiLongDate(s.work_date) : s.event_date ? `ว่างไว้ = ใช้วันแข่งขัน ${thaiLongDate(s.event_date)}` : ""}</span></label>
+            <label className="block space-y-1"><span className="text-sm font-semibold">ผู้จ่ายเงิน</span><input className={input} value={s.payer_name} placeholder={s.organizer_name} onChange={(e) => setS({ ...s, payer_name: e.target.value })} /></label>
+            <label className="block space-y-1"><span className="text-sm font-semibold">ชื่อกำกับใต้ลายมือชื่อผู้จ่าย (ไม่บังคับ)</span><input className={input} value={s.payer_signer} placeholder="ว่างไว้ = ให้เขียนเอง" onChange={(e) => setS({ ...s, payer_signer: e.target.value })} /></label>
+            <label className="block space-y-1 sm:col-span-2"><span className="text-sm font-semibold">ที่อยู่ / ติดต่อผู้จ่าย (ไม่บังคับ)</span><input className={input} value={s.payer_detail} onChange={(e) => setS({ ...s, payer_detail: e.target.value })} /></label>
+          </div>
+          <p className="text-xs text-[var(--gt-muted)]">วันที่รับเงินคือวันที่พิมพ์บนเอกสาร ไม่เปลี่ยนสถานะเป็น “จ่ายแล้ว” · บันทึกการจ่ายจริงที่ปุ่ม “บันทึกว่าจ่ายแล้ว” ของแต่ละคน</p>
+          <button type="button" onClick={() => void save()} className="gt-cta-btn min-h-11 px-5 font-bold">บันทึกการตั้งค่า</button>
+        </>}
+        {msg && <p role={msg.bad ? "alert" : "status"} className={`rounded-xl p-3 text-sm font-semibold ${msg.bad ? "bg-[#fff1f1] text-[#7d1d15]" : "bg-[#eefaf2] text-[#17643a]"}`}>{msg.text}</p>}
+      </div>}
+    </section>
+  );
 }
 
 /** Add payments from this event's referees (with an account) and cash prize winners. */
@@ -110,7 +169,7 @@ function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string;
       p_label: draft.label, p_title: draft.title, p_detail: draft.detail, p_amount: Number(draft.amount) });
     setBusy(false);
     if (error || !data?.ok) { setMsg(payoutError(data?.error)); return; }
-    setMsg(`เพิ่มรายการของ ${draft.label} แล้ว`); setDraft(null); await onAdded();
+    setMsg(`เพิ่มรายการของ ${draft.label} แล้ว · เลขที่ ${data.doc_no ?? ""}`); setDraft(null); await onAdded();
   };
   return (
     <section className="gt-card space-y-3 border-2 border-[var(--gt-cta)] p-4">
@@ -160,11 +219,15 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
   const [ret, setRet] = useState<{ target: "doc" | "receipt"; note: string; fields: string[] } | null>(null);
   const [pay, setPay] = useState<{ date: string; amount: string; method: "cash" | "transfer"; proof: string } | null>(null);
   const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
+  const [preview, setPreview] = useState(false);
+  const cancelled = !!it.cancelled_at;
+  const rMissing: string[] = it.receipt_missing ?? receiptMissing(it);
+  const ready = rMissing.length === 0;
 
   const call = async (fn: string, args: Record<string, unknown>, ok: string) => {
     setMsg(null);
     const { data, error } = await staffDb()!.rpc(fn, args);
-    if (error || !data?.ok) { setMsg({ text: payoutError(data?.error), bad: true }); return false; }
+    if (error || !data?.ok) { setMsg({ text: payoutError(data?.error, error?.message), bad: true }); return false; }
     setMsg({ text: ok }); await reload(); return true;
   };
   const upload = async (file: File | undefined) => {
@@ -204,7 +267,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
         ``, PRIVACY_NOTE,
       ].filter((l) => l !== undefined);
       zip.file("ข้อมูลผู้รับเงิน.txt", lines.join("\n"));
-      if (it.doc_status === "approved") zip.file(`ใบรับเงิน-${it.doc_no}-ฉบับยังไม่ลงนาม.pdf`, await receiptPdfBlob(it));
+      if (ready) zip.file(`ใบรับเงิน-${it.doc_no}-ฉบับยังไม่ลงนาม.pdf`, await receiptPdfBlob(it));
       await add(it.id_copy_path, "สำเนาบัตรประชาชน");
       await add(it.signed_receipt_path, "ใบรับเงิน-ลงนามแล้ว");
       await add(it.transfer_proof_path, "หลักฐานการโอน");
@@ -224,9 +287,11 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
           <span className="font-bold tabular-nums">{formatBaht(it.amount)} บาท</span>
         </div>
         <p className="text-sm text-[var(--gt-muted)]">{KIND_LABEL[it.kind]} · {it.title}{it.detail ? ` · ${it.detail}` : ""} · {it.doc_no}{it.has_account ? "" : " · ⚠ ผู้รับยังไม่มีบัญชีเข้าระบบ"}</p>
-        <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>
+        {cancelled ? <p className="inline-flex min-h-8 items-center rounded-full border-2 border-[#e6a3a3] bg-[#fff1f1] px-3 text-sm font-bold text-[#a1251b]">ยกเลิกแล้ว{it.cancel_reason ? ` · ${it.cancel_reason}` : ""} · เลขนี้ไม่ถูกนำกลับมาใช้</p>
+          : <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>}
       </button>
-      {open && (
+      {open && cancelled && <p className="border-t-2 border-[var(--gt-line)] p-4 text-sm text-[var(--gt-muted)]">รายการที่ยกเลิกแล้วแก้ไขหรือพิมพ์ใบรับเงินไม่ได้ · เก็บไว้เพื่อให้เลขที่เอกสารไม่ถูกนำกลับมาใช้</p>}
+      {open && !cancelled && (
         <div className="space-y-4 border-t-2 border-[var(--gt-line)] p-4">
           <section className="space-y-2">
             <h3 className="font-bold">ข้อมูลผู้รับ{it.submitted_at ? ` · ส่งเมื่อ ${new Date(it.submitted_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}` : " · ยังไม่ได้ส่ง"}</h3>
@@ -248,9 +313,10 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
           </section>
 
           <section className="space-y-2 rounded-2xl border-2 border-[var(--gt-line)] p-3">
-            <h3 className="font-bold">ใบรับเงิน</h3>
-            {it.doc_status !== "approved" ? <p className="text-sm text-[var(--gt-muted)]">สร้างใบรับเงินได้หลังเอกสารผ่านการตรวจ</p> : <>
+            <h3 className="font-bold">ใบรับเงิน · {it.doc_no} · วันที่รับเงิน {it.receive_date ? thaiLongDate(it.receive_date) : "ยังไม่กำหนด"}</h3>
+            {!ready ? <p className="text-sm text-[var(--gt-muted)]">ผู้รับยังกรอกไม่ครบ: {missingText(rMissing)}</p> : <>
               <div className="grid grid-cols-2 gap-2 sm:flex">
+                <button type="button" disabled={!!busy} onClick={() => setPreview(true)} className="gt-outline-btn min-h-11 px-4 font-semibold">👁 ดูตัวอย่าง</button>
                 <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-outline-btn min-h-11 px-4 font-semibold">⬇ PDF ใบรับเงิน</button>
                 <button type="button" disabled={!!busy} onClick={() => void receipt("print")} className="gt-outline-btn min-h-11 px-4 font-semibold">🖨 พิมพ์ให้เซ็นหน้างาน</button>
               </div>
@@ -311,7 +377,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={!!busy} onClick={() => void bundle()} className="gt-outline-btn min-h-11 px-4 font-semibold">{busy === "zip" ? "กำลังรวมไฟล์…" : "⬇ ชุดเอกสารรายคน (.zip)"}</button>
             {it.pay_status !== "paid" && it.receipt_status !== "approved" && <button type="button" onClick={() => setEdit({ title: it.title, detail: it.detail ?? "", amount: String(it.amount) })} className="gt-outline-btn min-h-11 px-4">แก้ชื่องาน / รายละเอียด / จำนวนเงิน</button>}
-            {it.pay_status !== "paid" && !it.signed_receipt_path && <button type="button" onClick={() => { if (window.confirm(`ลบรายการ ${it.doc_no}?`)) void call("gt_staff_payout_delete_v1", { p_id: it.id }, "ลบรายการแล้ว"); }} className="min-h-11 rounded-xl border-2 border-red-300 px-4 text-red-700">ลบรายการ</button>}
+            {it.pay_status !== "paid" && <button type="button" onClick={() => { const r = window.prompt(`ยกเลิกรายการ ${it.doc_no}? เลขนี้จะไม่ถูกนำกลับมาใช้\nเหตุผล (ไม่บังคับ):`, ""); if (r !== null) void call("gt_staff_payout_cancel_v2", { p_id: it.id, p_reason: r }, `ยกเลิก ${it.doc_no} แล้ว`); }} className="min-h-11 rounded-xl border-2 border-red-300 px-4 text-red-700">ยกเลิกรายการ</button>}
           </div>
           {edit && (
             <div className="space-y-2 rounded-2xl border-2 border-[var(--gt-line)] p-3">
@@ -328,6 +394,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
           {msg && <p role={msg.bad ? "alert" : "status"} className={`rounded-xl p-3 text-sm font-semibold ${msg.bad ? "bg-[#fff1f1] text-[#7d1d15]" : "bg-[#eefaf2] text-[#17643a]"}`}>{msg.text}</p>}
         </div>
       )}
+      {preview && <ReceiptPreview it={it} onClose={() => setPreview(false)} />}
     </article>
   );
 }
