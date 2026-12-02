@@ -120,6 +120,11 @@ export default function AccountView() {
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}
       {athleteMode && <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e6] p-3 text-sm text-[#5c430c]">บัญชีนี้มีหลายบทบาท · กำลังอยู่ใน<b>โหมดนักกีฬา</b> · สลับไปหน้าสถาบัน กรรมการ หรือผู้จัดได้ที่ปุ่ม “โหมดปัจจุบัน” ด้านบน ไม่ต้องเข้าสู่ระบบใหม่</p>}
       {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}
+      {!me.athlete && <section className="gt-card p-5">
+        <h2 className="font-bold">เอกสารการรับเงิน</h2>
+        <p className="mt-1 text-sm text-[var(--gt-muted)]">ค่าตอบแทนกรรมการ / เงินรางวัล · กรอกข้อมูลผู้รับ แนบสำเนาบัตร และดาวน์โหลดใบรับเงิน</p>
+        <Link href="/account/payouts" className="gt-outline-btn mt-3 inline-flex min-h-11 items-center px-5 font-semibold">เปิดเอกสารการรับเงิน →</Link>
+      </section>}
       {!me.athlete && <LinkAthleteCard />}
       {!me.athlete && me.easy?.using_default && (
         <p className="rounded-xl border border-[#e9c68a] bg-[#fff9eb] p-3 text-sm">ยังใช้รหัสเริ่มต้นอยู่ · เปลี่ยนรหัสได้ที่ “รหัสผ่านและการกู้บัญชี” ด้านล่าง (ไม่บังคับ)</p>
@@ -206,9 +211,10 @@ function MyAthleteProfile({ athlete, details, children }: { athlete: Athlete; de
           </dl>
         </section>
       )}
-      <nav aria-label="เมนูนักกีฬา" className={`grid grid-cols-2 gap-2 ${historyHref ? "sm:grid-cols-3" : ""}`}>
+      <nav aria-label="เมนูนักกีฬา" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {historyHref && <Link href={historyHref} className="gt-outline-btn col-span-2 flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold sm:col-span-1">ประวัติและสถิติ →</Link>}
         <Link href="/account/prizes" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">รางวัลของฉัน</Link>
+        <Link href="/account/payouts" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">เอกสารการรับเงิน</Link>
         <Link href="/my-applications" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">สถานะการสมัคร</Link>
       </nav>
       {details && !historyHref && <p className="px-1 text-sm text-[var(--gt-muted)]">ยังไม่มีประวัติที่แสดงได้ ผลอาจอยู่ระหว่างตรวจสอบหรือยังไม่ได้เชื่อมกับรหัส GO นี้ · <Link href="/login/guide#athlete-profile-help" className="font-semibold text-[var(--gt-brand)] underline">ดูวิธีตรวจสอบ</Link></p>}

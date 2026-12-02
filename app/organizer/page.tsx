@@ -44,6 +44,7 @@ function EventList() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-xl font-bold">เลือกรายการแข่งขัน</h1>
         {platform && <Link href="/organizer/platform" className="gt-outline-btn inline-flex min-h-11 items-center px-3 text-sm">จัดการผู้จัดงาน</Link>}
+        <Link href="/organizer/payouts" className="gt-outline-btn inline-flex min-h-11 items-center px-3 text-sm">💰 เอกสารการรับเงิน</Link>
       </div>
       {rows === null && <p className="text-[var(--gt-muted)]">กำลังโหลด…</p>}
       {rows?.length === 0 && <p className="text-[var(--gt-muted)]">ยังไม่มีรายการแข่งขัน</p>}
