@@ -655,11 +655,17 @@ function RoundClocks({ tables, offset, onStart }: { tables: Table[]; offset: num
         const missing = tables.filter((x) => (x.pool ?? "") === (t.pool ?? "") && x.round === t.round && x.state !== "verified")
           .reduce((n, x) => n + (x.black.checked_in ? 0 : 1) + (x.white.checked_in ? 0 : 1), 0);
         const label = `รอบ ${t.round}${t.pool ? ` · สาย ${t.pool}` : ""}`;
+        // Every table of this round already has a result: nothing left to time.
+        const finished = tables.filter((x) => (x.pool ?? "") === (t.pool ?? "") && x.round === t.round).every((x) => x.state === "verified");
+        if (!started && finished) return null;
         if (!started) return (
-          <button key={label} type="button" disabled={busy} onClick={async () => { if (!window.confirm(`เริ่มจับเวลา ${label} ตอนนี้? (ใช้เป็นเวลาเริ่มแข่ง นับ 15 นาทีสำหรับคนที่ยังไม่มา)`)) return; setBusy(true); await onStart(t.pool, t.round); setBusy(false); }}
-            className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[var(--gt-cta)] bg-[var(--gt-cta-soft)] px-4 text-lg font-bold text-[var(--gt-cta)] disabled:opacity-60">
-            ▶ เริ่มจับเวลา {label}
-          </button>
+          <div key={label} className="space-y-2">
+            <button type="button" disabled={busy} onClick={async () => { if (!window.confirm(`เริ่มจับเวลา ${label} ตอนนี้?\n\nกดตอนประกาศให้เริ่มเล่นรอบนี้ ระบบจะนับ 15 นาทีให้คนที่ยังไม่มา`)) return; setBusy(true); await onStart(t.pool, t.round); setBusy(false); }}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-[var(--gt-cta)] bg-[var(--gt-cta-soft)] px-4 text-lg font-bold text-[var(--gt-cta)] disabled:opacity-60">
+              ▶ เริ่มจับเวลา {label}
+            </button>
+            <ClockHelp />
+          </div>
         );
         const ms = Math.max(0, now - started); const over = ms >= 15 * 60000;
         return (
@@ -670,5 +676,21 @@ function RoundClocks({ tables, offset, onStart }: { tables: Table[]; offset: num
         );
       })}
     </div>
+  );
+}
+
+/** How the round clock works, in plain words for referees (opened by tapping). */
+function ClockHelp() {
+  return (
+    <details className="rounded-2xl border-2 border-[#f0cd79] bg-[#fffaf0] px-4 text-[var(--gt-ink)]">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold">ⓘ ปุ่มเริ่มจับเวลา ใช้อย่างไร</summary>
+      <ol className="list-decimal space-y-1.5 pb-4 pl-5 text-base leading-relaxed">
+        <li>กด <b>“▶ เริ่มจับเวลา”</b> ตอนประกาศให้เริ่มเล่นรอบนี้ (กดครั้งเดียวต่อรอบ กรรมการคนไหนกดก็ได้ ทุกเครื่องเห็นเวลาเดียวกัน)</li>
+        <li>ที่โต๊ะ กด <b>“เช็คชื่อ”</b> เมื่อนักกีฬามานั่งแล้ว · ใครมาหลังเริ่มเวลา ระบบบันทึก “มาสาย … นาที” ให้เอง</li>
+        <li>คนที่ยังไม่มา จะมีตัวนับเวลาที่ชื่อ เมื่อ <b>ครบ 15 นาที</b> จะขึ้นปุ่มแดง <b>“บันทึกว่าไม่มา”</b> → กดเพื่อเก็บเวลาและชื่อกรรมการเป็นหลักฐาน</li>
+        <li>จากนั้นลงผล <b>“ชนะเพราะคู่ไม่มา”</b> (ไม่นับใน SOS/SOSOS)</li>
+      </ol>
+      <p className="pb-4 text-sm text-[var(--gt-muted)]">ถ้านักกีฬามาครบทุกโต๊ะ จะไม่กดก็ได้ ลงผลตามปกติ · ปุ่มนี้หายไปเองเมื่อลงผลครบทุกโต๊ะของรอบ</p>
+    </details>
   );
 }
