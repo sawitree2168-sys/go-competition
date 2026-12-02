@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { authErrorMessage, destinationFor, looksLikeEmail } from "@/lib/auth-routing.mjs";
+import { readSavedMode, rememberedDestination } from "@/lib/modes.mjs";
 import { callEasy, toIsoDate } from "@/lib/easy-auth.mjs";
 import { Field, FormError, FormNote, PasswordField } from "../_ui/fields";
 import { setRemember } from "@/app/organizer/_lib/staff";
@@ -47,7 +48,7 @@ function EasyReset() {
     setRemember(true);
     await db.auth.setSession(r.data.session);
     const { data } = await db.rpc("gt_my_access_v1");
-    window.location.assign(destinationFor(data, null));
+    window.location.assign(destinationFor(data, null, rememberedDestination(data, readSavedMode())));
   };
   return (
     <form onSubmit={submit} noValidate className="space-y-4">

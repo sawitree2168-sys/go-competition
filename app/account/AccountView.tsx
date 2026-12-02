@@ -11,10 +11,11 @@ import { KIND_LABEL } from "@/lib/easy-auth.mjs";
 import Welcome from "@/app/login/_ui/Welcome";
 import { RefereeEvents, type RefEvent } from "./RefereeEvents";
 import type { HistoryStats } from "@/lib/central-history";
+import { modesFromAccess } from "@/lib/modes.mjs";
 
 type Easy = { kind: string; name: string; using_default: boolean; has_recovery: boolean } | null;
 type Athlete = { id: string; go_id: string; name: string; rank: string | null; has_profile: boolean };
-type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null };
+type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null; multi: boolean };
 type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null };
 type DisplayLevel = { dan: boolean; dan_rank: string | null; kyu: number | null };
 
@@ -43,6 +44,7 @@ export default function AccountView() {
         staff: Boolean(access?.platform_role) || ((access?.organizers ?? []) as { status: string }[]).some((o) => o.status === "active") || (access?.events ?? []).length > 0,
         academies: ((access?.academies ?? []) as unknown[]).length,
         athlete,
+        multi: modesFromAccess(access).length > 1,
       });
       if (!athlete) return;
       const [photo, level, history] = await Promise.all([
@@ -77,13 +79,16 @@ export default function AccountView() {
   }
 
   const roleLabel = (me.easy && (KIND_LABEL as Record<string, string>)[me.easy.kind]) || MEMBER_ROLES.find((r) => r.id === me.role)?.label || "สมาชิก";
-  const canResetOthers = me.staff || me.academies > 0;
+  // Several roles: this page is the athlete mode; the other roles' tools open from "สลับโหมด" at the top.
+  const athleteMode = me.multi && !!me.athlete;
+  const showReferee = me.referee.length > 0 && (!athleteMode || (typeof window !== "undefined" && window.location.hash === "#referee"));
+  const canResetOthers = (me.staff || me.academies > 0) && !athleteMode;
   const needsAthleteHelp = !me.athlete && [me.role, me.easy?.kind].some(role => role === "athlete" || role === "parent");
   const signOut = async () => { await staffDb()?.auth.signOut(); window.location.assign("/"); };
   const next: { title: string; body: string; href?: string; cta?: string }[] = [];
-  if (me.staff) next.push({ title: "หน้าผู้จัดการแข่งขัน", body: "จัดการรายการแข่งขัน จับคู่ ลงผล กรรมการ และใบสมัคร", href: "/organizer", cta: "ไปหน้าผู้จัด →" });
+  if (me.staff && !athleteMode) next.push({ title: "หน้าผู้จัดการแข่งขัน", body: "จัดการรายการแข่งขัน จับคู่ ลงผล กรรมการ และใบสมัคร", href: "/organizer", cta: "ไปหน้าผู้จัด →" });
   else if (me.role === "organizer") next.push({ title: "รอเปิดสิทธิ์ผู้จัด", body: "แจ้งเจ้าของระบบ GO TOURNAMENT ให้เพิ่มอีเมลนี้เป็นผู้จัด แล้วเข้าสู่ระบบใหม่" });
-  if (me.academies || me.role === "teacher") next.push({ title: "หน้าสถาบัน", body: "ดูแลนักเรียน ติดตามผล สถิติ และสมัครแข่งแบบกลุ่ม", href: "/institution", cta: me.academies ? "ไปหน้าสถาบัน →" : "เลือกสถาบันของคุณ →" });
+  if ((me.academies || me.role === "teacher") && !athleteMode) next.push({ title: "หน้าสถาบัน", body: "ดูแลนักเรียน ติดตามผล สถิติ และสมัครแข่งแบบกลุ่ม", href: "/institution", cta: me.academies ? "ไปหน้าสถาบัน →" : "เลือกสถาบันของคุณ →" });
   if (!me.athlete) {
     next.push({ title: "ส่งผลการแข่งขันรายการอื่น", body: "แนบใบจับคู่ทุกรอบและผลอันดับของทุกรุ่น ผลจะขึ้นในสถิติของนักกีฬาหลังแอดมินตรวจ", href: "/results/submit", cta: "ส่งผลการแข่งขัน →" });
     next.push({ title: "การแข่งขันทั้งหมด", body: "ดูรายการ สมัครแข่งขัน ติดตามผล", href: "/tournaments", cta: "ดูการแข่งขัน →" });
@@ -113,7 +118,9 @@ export default function AccountView() {
       </section>}
       {needsAthleteHelp && <AthleteProfileHelp signedIn />}
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}
-      {me.referee.length > 0 && <RefereeEvents events={me.referee} />}
+      {athleteMode && <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e6] p-3 text-sm text-[#5c430c]">บัญชีนี้มีหลายบทบาท · กำลังอยู่ใน<b>โหมดนักกีฬา</b> · สลับไปหน้าสถาบัน กรรมการ หรือผู้จัดได้ที่ปุ่ม “โหมดปัจจุบัน” ด้านบน ไม่ต้องเข้าสู่ระบบใหม่</p>}
+      {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}
+      {!me.athlete && <LinkAthleteCard />}
       {!me.athlete && me.easy?.using_default && (
         <p className="rounded-xl border border-[#e9c68a] bg-[#fff9eb] p-3 text-sm">ยังใช้รหัสเริ่มต้นอยู่ · เปลี่ยนรหัสได้ที่ “รหัสผ่านและการกู้บัญชี” ด้านล่าง (ไม่บังคับ)</p>
       )}
@@ -211,5 +218,16 @@ function MyAthleteProfile({ athlete, details, children }: { athlete: Athlete; de
         <Link href="/results/submit" className="inline-flex min-h-11 items-center underline">ส่งผลการแข่งขัน</Link>
       </div>
     </div>
+  );
+}
+
+/** Accounts without an athlete profile: ask the admin to link one by its GO ID (never by a similar name). */
+function LinkAthleteCard() {
+  return (
+    <section className="gt-card p-5">
+      <h2 className="font-bold">เป็นนักกีฬาด้วยหรือไม่?</h2>
+      <p className="mt-1 text-sm text-[var(--gt-muted)]">เชื่อมโปรไฟล์นักกีฬาของคุณเข้ากับบัญชีนี้ด้วยรหัส GO แล้วสลับโหมดได้โดยไม่ต้องเข้าสู่ระบบใหม่ · แอดมินตรวจและยืนยันก่อนเชื่อม</p>
+      <Link href="/account/link-athlete" className="gt-outline-btn mt-3 inline-flex min-h-11 items-center px-5 font-semibold">เชื่อมโปรไฟล์นักกีฬา →</Link>
+    </section>
   );
 }

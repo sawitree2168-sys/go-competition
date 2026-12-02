@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { setRemember, staffDb } from "@/app/organizer/_lib/staff";
 import { authErrorMessage, destinationFor, looksLikeEmail } from "@/lib/auth-routing.mjs";
+import { readSavedMode, rememberedDestination } from "@/lib/modes.mjs";
 import { callEasy } from "@/lib/easy-auth.mjs";
 import { Field, FormError, GoogleLogo, PasswordField, inputCls } from "./fields";
 import Welcome from "./Welcome";
@@ -41,10 +42,10 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
       // Signed in from an organiser page: stay only if this account may use it; referees / athletes / teachers go to their own page.
       const staff = Boolean(data?.platform_role) || (data?.organizers ?? []).some((o: { status: string }) => o.status === "active") || (data?.events ?? []).length > 0;
       if (staff) { window.location.reload(); return; }
-      window.location.assign(destinationFor(data, null));
+      window.location.assign(destinationFor(data, null, rememberedDestination(data, readSavedMode())));
       return;
     }
-    window.location.assign(destinationFor(data, nextParam()));
+    window.location.assign(destinationFor(data, nextParam(), rememberedDestination(data, readSavedMode())));
   };
 
   const afterSession = async (data: { session: { access_token: string; refresh_token: string } } & Signed) => {
