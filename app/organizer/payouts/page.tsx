@@ -1,0 +1,333 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Gate from "../_lib/Gate";
+import { staffDb } from "../_lib/staff";
+import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
+import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
+import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PAY_STATUS, PRIVACY_NOTE, RECEIPT_STATUS, bahtText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
+
+type Ev = { id: string; title: string; event_date: string | null };
+type Cand = { referees: { user_id: string; name: string }[]; winners: { athlete_id: string; name: string; go_id: string | null; division: string; pool: string | null; place: number; cash: number; has_account: boolean }[]; title: string };
+
+const input = "min-h-11 w-full rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base";
+const placeText = (p: number) => (p === 1 ? "ชนะเลิศ" : `รองชนะเลิศอันดับ ${p - 1}`);
+const todayIso = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+
+export default function PayoutsPage() {
+  return <Gate><Payouts /></Gate>;
+}
+
+function Payouts() {
+  const [events, setEvents] = useState<Ev[] | null>(null);
+  const [items, setItems] = useState<PayoutItem[]>([]);
+  const [f, setF] = useState({ event: "", kind: "", doc: "", receipt: "", pay: "", q: "" });
+  const [adding, setAdding] = useState(false);
+
+  const load = useCallback(async () => {
+    const db = staffDb()!;
+    const [e, i] = await Promise.all([db.rpc("gt_staff_payout_events_v1"), db.rpc("gt_staff_payouts_v1", { p_tournament: null })]);
+    setEvents((e.data ?? []) as Ev[]);
+    setItems((i.data?.items ?? []) as PayoutItem[]);
+  }, []);
+  useEffect(() => {
+    queueMicrotask(() => {
+      const ev = new URLSearchParams(location.search).get("event");
+      if (ev) setF((x) => ({ ...x, event: ev }));
+      void load();
+    });
+  }, [load]);
+
+  const shown = useMemo(() => items.filter((i) => (!f.event || i.tournament_id === f.event) && (!f.kind || i.kind === f.kind) && (!f.doc || i.doc_status === f.doc)
+    && (!f.receipt || i.receipt_status === f.receipt) && (!f.pay || i.pay_status === f.pay)
+    && (!f.q || `${i.recipient_label} ${i.id_name ?? ""} ${i.doc_no} ${i.go_id ?? ""}`.toLowerCase().includes(f.q.toLowerCase()))), [items, f]);
+  const sum = (list: PayoutItem[]) => list.reduce((n, i) => n + Number(i.amount), 0);
+
+  if (events === null) return <p className="py-16 text-center text-[var(--gt-muted)]">กำลังโหลด…</p>;
+  if (events.length === 0) return (
+    <div className="gt-card mx-auto mt-6 max-w-lg space-y-2 p-6 text-center">
+      <h1 className="text-lg font-bold">บัญชีนี้ยังไม่มีสิทธิ์จัดการเอกสารการรับเงิน</h1>
+      <p className="text-sm text-[var(--gt-muted)]">เฉพาะทีมผู้จัดของรายการนั้นและผู้ดูแลระบบ (แอดมินจับคู่ประจำงานไม่เห็นเอกสารบัตรประชาชนและบัญชีธนาคาร)</p>
+      <Link href="/organizer" className="gt-outline-btn inline-flex min-h-11 items-center px-4">← รายการแข่งขัน</Link>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Link href="/organizer" className="text-sm text-[var(--gt-muted)] hover:underline">← รายการแข่งขัน</Link>
+        <h1 className="mt-1 text-2xl font-bold">เอกสารการรับเงิน · ผู้รับเงิน</h1>
+        <p className="mt-1 rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3 text-sm font-semibold">🔒 {PRIVACY_NOTE} · เอกสารบัตรประชาชนและบัญชีธนาคารเห็นเฉพาะผู้รับเองและทีมผู้จัดของงานนั้น</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Stat label="รายการ" value={`${shown.length}`} />
+        <Stat label="ยอดรวม (บาท)" value={formatBaht(sum(shown))} />
+        <Stat label="รอตรวจ" value={`${shown.filter((i) => i.doc_status === "review" || i.receipt_status === "review").length}`} />
+        <Stat label="บันทึกจ่ายแล้ว (บาท)" value={formatBaht(shown.filter((i) => i.pay_status === "paid").reduce((n, i) => n + Number(i.paid_amount ?? 0), 0))} />
+      </div>
+
+      <section className="gt-card grid gap-2 p-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="ตัวกรอง">
+        <select aria-label="งาน" className={input} value={f.event} onChange={(e) => setF({ ...f, event: e.target.value })}><option value="">ทุกงาน</option>{events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}</select>
+        <select aria-label="ประเภทเงิน" className={input} value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="">ทุกประเภทเงิน</option>{Object.entries(KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <select aria-label="สถานะเอกสาร" className={input} value={f.doc} onChange={(e) => setF({ ...f, doc: e.target.value })}><option value="">เอกสาร: ทั้งหมด</option>{Object.entries(DOC_STATUS).map(([k, v]) => <option key={k} value={k}>เอกสาร: {v.label}</option>)}</select>
+        <select aria-label="สถานะใบรับเงิน" className={input} value={f.receipt} onChange={(e) => setF({ ...f, receipt: e.target.value })}><option value="">ใบรับเงิน: ทั้งหมด</option>{Object.entries(RECEIPT_STATUS).map(([k, v]) => <option key={k} value={k}>ใบรับเงิน: {v.label}</option>)}</select>
+        <select aria-label="สถานะการจ่ายเงิน" className={input} value={f.pay} onChange={(e) => setF({ ...f, pay: e.target.value })}><option value="">จ่ายเงิน: ทั้งหมด</option>{Object.entries(PAY_STATUS).map(([k, v]) => <option key={k} value={k}>จ่ายเงิน: {v.label}</option>)}</select>
+        <input aria-label="ค้นหาชื่อ" className={input} placeholder="ค้นชื่อ / เลขที่เอกสาร" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+      </section>
+
+      <button type="button" onClick={() => setAdding((v) => !v)} className="gt-cta-btn min-h-12 w-full font-bold sm:w-auto sm:px-6">{adding ? "ปิดการเพิ่มรายการ" : "+ เพิ่มรายการรับเงิน"}</button>
+      {adding && <AddItems events={events} initial={f.event} onAdded={load} />}
+
+      {shown.length === 0 ? <p className="gt-card p-6 text-center text-[var(--gt-muted)]">ไม่มีรายการตามตัวกรองนี้</p>
+        : <ul className="space-y-3">{shown.map((i) => <li key={i.id}><StaffCard it={i} reload={load} /></li>)}</ul>}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return <div className="rounded-2xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] p-3"><p className="text-sm text-[var(--gt-muted)]">{label}</p><p className="text-xl font-bold tabular-nums">{value}</p></div>;
+}
+
+/** Add payments from this event's referees (with an account) and cash prize winners. */
+function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string; onAdded: () => Promise<void> }) {
+  const [ev, setEv] = useState(initial || events[0]?.id || "");
+  const [cand, setCand] = useState<Cand | null>(null);
+  const [draft, setDraft] = useState<{ kind: "referee" | "prize"; user?: string; athlete?: string; label: string; title: string; detail: string; amount: string } | null>(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if (!ev) return;
+    staffDb()!.rpc("gt_staff_payout_candidates_v1", { p_tournament: ev }).then(({ data }) => { if (live) setCand(data?.ok ? data as Cand : null); });
+    return () => { live = false; };
+  }, [ev]);
+  const save = async () => {
+    if (!draft) return;
+    setBusy(true); setMsg("");
+    const { data, error } = await staffDb()!.rpc("gt_staff_payout_upsert_v1", { p_id: null, p_tournament: ev, p_kind: draft.kind, p_user: draft.user ?? null, p_athlete: draft.athlete ?? null,
+      p_label: draft.label, p_title: draft.title, p_detail: draft.detail, p_amount: Number(draft.amount) });
+    setBusy(false);
+    if (error || !data?.ok) { setMsg(payoutError(data?.error)); return; }
+    setMsg(`เพิ่มรายการของ ${draft.label} แล้ว`); setDraft(null); await onAdded();
+  };
+  return (
+    <section className="gt-card space-y-3 border-2 border-[var(--gt-cta)] p-4">
+      <label className="block space-y-1"><span className="font-semibold">งาน</span>
+        <select className={input} value={ev} onChange={(e) => { setEv(e.target.value); setDraft(null); }}>{events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}</select></label>
+      {!cand ? <p className="text-[var(--gt-muted)]">กำลังโหลด…</p> : <div className="grid gap-3 lg:grid-cols-2">
+        <div className="space-y-2">
+          <h3 className="font-bold">กรรมการของงานนี้</h3>
+          {cand.referees.length === 0 && <p className="text-sm text-[var(--gt-muted)]">ยังไม่มีกรรมการที่มีบัญชี (เพิ่มได้ที่หน้า “ตำแหน่งในงานนี้”) · กรรมการแบบลิงก์อย่างเดียวต้องมีบัญชีก่อนจึงกรอกเอกสารได้</p>}
+          {cand.referees.map((r) => (
+            <button key={r.user_id} type="button" onClick={() => setDraft({ kind: "referee", user: r.user_id, label: r.name, title: cand.title, detail: "กรรมการ", amount: "" })}
+              className="flex min-h-12 w-full items-center justify-between rounded-xl border-2 border-[var(--gt-line)] px-3 text-left hover:border-[var(--gt-cta)]">
+              <span><b>{r.name}</b> <span className="text-sm text-[var(--gt-muted)]">· {KIND_LABEL.referee}</span></span><span aria-hidden="true">＋</span>
+            </button>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <h3 className="font-bold">ผู้ได้เงินรางวัล (จากผลแข่ง)</h3>
+          {cand.winners.length === 0 && <p className="text-sm text-[var(--gt-muted)]">ยังไม่มีผู้ได้เงินรางวัล (ตั้งเงินรางวัลที่หน้า “รางวัล / โอนเงิน”)</p>}
+          {cand.winners.map((w) => (
+            <button key={`${w.athlete_id}-${w.division}`} type="button" onClick={() => setDraft({ kind: "prize", athlete: w.athlete_id, label: w.name, title: cand.title, detail: `${w.division}${w.pool ? ` สาย ${w.pool}` : ""} · ${placeText(w.place)}`, amount: String(w.cash) })}
+              className="flex min-h-12 w-full items-center justify-between gap-2 rounded-xl border-2 border-[var(--gt-line)] px-3 text-left hover:border-[var(--gt-cta)]">
+              <span><b>{w.name}</b> <span className="text-sm text-[var(--gt-muted)]">· {w.division} · {placeText(w.place)} · {formatBaht(w.cash)} บาท{w.has_account ? "" : " · ยังไม่มีบัญชีเข้าระบบ"}</span></span><span aria-hidden="true">＋</span>
+            </button>
+          ))}
+        </div>
+      </div>}
+      {draft && (
+        <div className="space-y-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3">
+          <p className="font-bold">{KIND_LABEL[draft.kind]} · {draft.label}</p>
+          <label className="block space-y-1"><span className="text-sm font-semibold">ชื่องาน (แสดงบนใบรับเงิน)</span><input className={input} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
+          <label className="block space-y-1"><span className="text-sm font-semibold">{draft.kind === "referee" ? "หน้าที่กรรมการ" : "รุ่นการแข่งขันและรางวัล"}</span><input className={input} value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.target.value })} /></label>
+          <label className="block space-y-1"><span className="text-sm font-semibold">จำนวนเงิน (บาท)</span><input className={input} inputMode="decimal" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
+          {Number(draft.amount) > 0 && <p className="text-sm">({bahtText(Number(draft.amount))})</p>}
+          <div className="flex gap-2"><button type="button" disabled={busy} onClick={() => void save()} className="gt-cta-btn min-h-11 px-5 font-bold disabled:opacity-60">บันทึกรายการ</button><button type="button" onClick={() => setDraft(null)} className="gt-outline-btn min-h-11 px-4">ยกเลิก</button></div>
+        </div>
+      )}
+      {msg && <p role="status" className="rounded-xl bg-[var(--gt-cta-soft)] p-3 text-sm">{msg}</p>}
+    </section>
+  );
+}
+
+function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [ret, setRet] = useState<{ target: "doc" | "receipt"; note: string; fields: string[] } | null>(null);
+  const [pay, setPay] = useState<{ date: string; amount: string; method: "cash" | "transfer"; proof: string } | null>(null);
+  const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
+
+  const call = async (fn: string, args: Record<string, unknown>, ok: string) => {
+    setMsg(null);
+    const { data, error } = await staffDb()!.rpc(fn, args);
+    if (error || !data?.ok) { setMsg({ text: payoutError(data?.error), bad: true }); return false; }
+    setMsg({ text: ok }); await reload(); return true;
+  };
+  const upload = async (file: File | undefined) => {
+    if (!file) return null;
+    const ext = fileExt(file);
+    if (!ext) { setMsg({ text: "รองรับเฉพาะรูปภาพหรือ PDF", bad: true }); return null; }
+    if (file.size > MAX_FILE) { setMsg({ text: "ไฟล์ใหญ่เกิน 10 MB", bad: true }); return null; }
+    const path = `staff/${it.id}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await staffDb()!.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+    if (error) { setMsg({ text: "อัปโหลดไม่สำเร็จ", bad: true }); return null; }
+    return path;
+  };
+  const receipt = async (how: "pdf" | "print") => {
+    setBusy(how);
+    try { if (how === "pdf") await downloadReceipt(it); else await printReceipt(it); } catch { setMsg({ text: "สร้างใบรับเงินไม่สำเร็จ", bad: true }); }
+    setBusy("");
+  };
+  const bundle = async () => {
+    setBusy("zip"); setMsg(null);
+    try {
+      const JSZip = (await import("jszip")).default;
+      const zip = new JSZip();
+      const db = staffDb()!;
+      const add = async (path: string | null, name: string) => {
+        if (!path) return;
+        const { data } = await db.storage.from(BUCKET).download(path);
+        if (data) zip.file(`${name}.${path.split(".").pop()}`, data);
+      };
+      const lines = [
+        `เลขที่เอกสาร: ${it.doc_no}`, `ประเภท: ${KIND_LABEL[it.kind]}`, `ชื่องาน: ${it.title}`, `รายละเอียด: ${it.detail ?? ""}`,
+        `จำนวนเงิน: ${formatBaht(it.amount)} บาท (${bahtText(it.amount)})`, ``,
+        `ชื่อตามบัตรประชาชน: ${it.id_name ?? ""}`, `ที่อยู่: ${it.address ?? ""}`, `เบอร์โทร: ${it.phone ?? ""}`,
+        `วิธีรับเงิน: ${it.method ? METHOD_LABEL[it.method] : ""}${it.method === "transfer" ? ` · ${it.bank_name} · ${it.account_name} · ${it.account_no}` : ""}`,
+        it.guardian ? `ผู้ปกครองรับแทน: ${it.guardian_name} (${it.guardian_relation})` : "", ``,
+        `สถานะเอกสาร: ${DOC_STATUS[it.doc_status].label}`, `ใบรับเงินลงนาม: ${RECEIPT_STATUS[it.receipt_status].label}${it.receipt_by_staff ? " (ผู้จัดแนบจากหน้างาน)" : ""}`,
+        `การจ่ายเงิน: ${PAY_STATUS[it.pay_status].label}${it.pay_status === "paid" ? ` · ${it.paid_on} · ${formatBaht(it.paid_amount)} บาท · ${it.paid_method ? METHOD_LABEL[it.paid_method] : ""}` : ""}`,
+        ``, PRIVACY_NOTE,
+      ].filter((l) => l !== undefined);
+      zip.file("ข้อมูลผู้รับเงิน.txt", lines.join("\n"));
+      if (it.doc_status === "approved") zip.file(`ใบรับเงิน-${it.doc_no}-ฉบับยังไม่ลงนาม.pdf`, await receiptPdfBlob(it));
+      await add(it.id_copy_path, "สำเนาบัตรประชาชน");
+      await add(it.signed_receipt_path, "ใบรับเงิน-ลงนามแล้ว");
+      await add(it.transfer_proof_path, "หลักฐานการโอน");
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = `${it.doc_no} ${it.id_name ?? it.recipient_label}.zip`.replace(/[<>:"/\\|?*]/g, "-"); document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch { setMsg({ text: "สร้างชุดเอกสารไม่สำเร็จ", bad: true }); }
+    setBusy("");
+  };
+
+  return (
+    <article className="gt-card overflow-hidden border-2 border-[var(--gt-line)]">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="block w-full space-y-2 p-4 text-left">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-lg font-bold">{it.id_name || it.recipient_label}{it.go_id ? <span className="ml-2 text-sm font-normal text-[var(--gt-muted)]">{it.go_id}</span> : null}</span>
+          <span className="font-bold tabular-nums">{formatBaht(it.amount)} บาท</span>
+        </div>
+        <p className="text-sm text-[var(--gt-muted)]">{KIND_LABEL[it.kind]} · {it.title}{it.detail ? ` · ${it.detail}` : ""} · {it.doc_no}{it.has_account ? "" : " · ⚠ ผู้รับยังไม่มีบัญชีเข้าระบบ"}</p>
+        <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>
+      </button>
+      {open && (
+        <div className="space-y-4 border-t-2 border-[var(--gt-line)] p-4">
+          <section className="space-y-2">
+            <h3 className="font-bold">ข้อมูลผู้รับ{it.submitted_at ? ` · ส่งเมื่อ ${new Date(it.submitted_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}` : " · ยังไม่ได้ส่ง"}</h3>
+            <dl className="grid gap-1 text-sm sm:grid-cols-2">
+              <div><dt className="inline text-[var(--gt-muted)]">ชื่อตามบัตร: </dt><dd className="inline font-semibold">{it.id_name ?? "—"}</dd></div>
+              <div><dt className="inline text-[var(--gt-muted)]">เบอร์: </dt><dd className="inline">{it.phone ?? "—"}</dd></div>
+              <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">ที่อยู่: </dt><dd className="inline">{it.address ?? "—"}</dd></div>
+              <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">วิธีรับเงิน: </dt><dd className="inline">{it.method ? METHOD_LABEL[it.method] : "—"}{it.method === "transfer" ? ` · ${it.bank_name} · ${it.account_name} · ${it.account_no}` : ""}</dd></div>
+              {it.guardian && <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">ผู้ปกครองรับแทน: </dt><dd className="inline">{it.guardian_name} ({it.guardian_relation})</dd></div>}
+            </dl>
+            {it.id_copy_path ? <SignedFile path={it.id_copy_path} label="สำเนาบัตรประชาชน" big /> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
+            {it.doc_status === "fix" && it.doc_note && <p className="rounded-xl bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">ส่งกลับแล้ว: “{it.doc_note}” · {it.fix_fields.map((x) => FIELD_LABEL[x as keyof typeof FIELD_LABEL] ?? x).join(", ")}</p>}
+            {(it.doc_status === "review" || it.doc_status === "approved" || it.doc_status === "fix") && it.receipt_status !== "approved" && (
+              <div className="flex flex-wrap gap-2">
+                {it.doc_status !== "approved" && it.doc_status !== "fix" && <button type="button" onClick={() => void call("gt_staff_payout_review_v1", { p_id: it.id, p_target: "doc", p_approve: true, p_note: null, p_fields: [] }, "เอกสารผ่านการตรวจ")} className="min-h-11 rounded-xl bg-green-700 px-4 font-semibold text-white">✓ เอกสารผ่าน</button>}
+                <button type="button" onClick={() => setRet({ target: "doc", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แก้ไข</button>
+              </div>
+            )}
+          </section>
+
+          <section className="space-y-2 rounded-2xl border-2 border-[var(--gt-line)] p-3">
+            <h3 className="font-bold">ใบรับเงิน</h3>
+            {it.doc_status !== "approved" ? <p className="text-sm text-[var(--gt-muted)]">สร้างใบรับเงินได้หลังเอกสารผ่านการตรวจ</p> : <>
+              <div className="grid grid-cols-2 gap-2 sm:flex">
+                <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-outline-btn min-h-11 px-4 font-semibold">⬇ PDF ใบรับเงิน</button>
+                <button type="button" disabled={!!busy} onClick={() => void receipt("print")} className="gt-outline-btn min-h-11 px-4 font-semibold">🖨 พิมพ์ให้เซ็นหน้างาน</button>
+              </div>
+              <p className="text-xs text-[var(--gt-muted)]">ช่องลายมือชื่อและวันที่รับเงินจริงเว้นว่าง ให้ผู้รับลงนามเอง · พิมพ์/ดาวน์โหลดไม่ได้แปลว่าจ่ายเงินแล้ว</p>
+              {it.signed_receipt_path && <SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" />}
+              {it.receipt_status === "review" && <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => void call("gt_staff_payout_review_v1", { p_id: it.id, p_target: "receipt", p_approve: true, p_note: null, p_fields: [] }, "ใบรับเงินผ่านการตรวจ")} className="min-h-11 rounded-xl bg-green-700 px-4 font-semibold text-white">✓ ใบรับเงินผ่าน</button>
+                <button type="button" onClick={() => setRet({ target: "receipt", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แนบใหม่</button>
+              </div>}
+              {it.receipt_status !== "approved" && <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border-2 border-[var(--gt-cta)] px-4 font-semibold">
+                📎 แนบใบรับเงินที่ผู้รับเซ็นหน้างาน
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => { const p = await upload(e.target.files?.[0]); if (p) await call("gt_staff_payout_receipt_v1", { p_id: it.id, p_path: p }, "แนบใบรับเงินที่ลงนามแล้ว (ผ่านการตรวจ)"); }} />
+              </label>}
+            </>}
+          </section>
+
+          {ret && (
+            <div className="space-y-2 rounded-2xl border-2 border-red-300 bg-[#fff6f6] p-3">
+              <p className="font-bold">{ret.target === "doc" ? "ส่งเอกสารกลับให้แก้ไข" : "ส่งใบรับเงินกลับให้แนบใหม่"}</p>
+              {ret.target === "doc" && <div className="flex flex-wrap gap-2">{Object.entries(FIELD_LABEL).map(([k, v]) => (
+                <label key={k} className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border-2 px-3 text-sm ${ret.fields.includes(k) ? "border-red-400 bg-white font-semibold" : "border-[var(--gt-line)]"}`}>
+                  <input type="checkbox" checked={ret.fields.includes(k)} onChange={(e) => setRet({ ...ret, fields: e.target.checked ? [...ret.fields, k] : ret.fields.filter((x) => x !== k) })} />{v}
+                </label>))}</div>}
+              <textarea className={`${input} min-h-20 py-2`} placeholder="เหตุผล (ผู้รับจะเห็นข้อความนี้)" value={ret.note} onChange={(e) => setRet({ ...ret, note: e.target.value })} />
+              <div className="flex gap-2">
+                <button type="button" onClick={async () => { if (await call("gt_staff_payout_review_v1", { p_id: it.id, p_target: ret.target, p_approve: false, p_note: ret.note, p_fields: ret.fields }, "ส่งกลับให้ผู้รับแก้ไขแล้ว")) setRet(null); }} className="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white">ส่งกลับ</button>
+                <button type="button" onClick={() => setRet(null)} className="gt-outline-btn min-h-11 px-4">ยกเลิก</button>
+              </div>
+            </div>
+          )}
+
+          <section className="space-y-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3">
+            <h3 className="font-bold">การจ่ายเงิน</h3>
+            {it.pay_status === "paid" ? <>
+              <p className="text-sm">บันทึกว่าจ่ายแล้ว · {thaiDate(it.paid_on)} · <b>{formatBaht(it.paid_amount)} บาท</b> · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
+              {it.transfer_proof_path && <SignedFile path={it.transfer_proof_path} label="หลักฐานการโอน" />}
+              <button type="button" onClick={() => { if (window.confirm("ยกเลิกการบันทึกว่าจ่ายแล้ว?")) void call("gt_staff_payout_paid_v1", { p_id: it.id, p_paid: false }, "ยกเลิกการบันทึกจ่ายแล้ว"); }} className="gt-outline-btn min-h-11 px-4 text-sm">ยกเลิกการบันทึก</button>
+            </> : pay ? (
+              <div className="space-y-2">
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <label className="block text-sm font-semibold">วันที่จ่าย<input type="date" className={input} value={pay.date} onChange={(e) => setPay({ ...pay, date: e.target.value })} /></label>
+                  <label className="block text-sm font-semibold">จำนวนเงินที่จ่าย<input className={input} inputMode="decimal" value={pay.amount} onChange={(e) => setPay({ ...pay, amount: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
+                  <label className="block text-sm font-semibold">วิธี<select className={input} value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value as "cash" | "transfer" })}><option value="transfer">โอนเงิน</option><option value="cash">เงินสด</option></select></label>
+                </div>
+                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border-2 border-[var(--gt-cta)] bg-white px-4 text-sm font-semibold">
+                  {pay.proof ? "✓ แนบหลักฐานการโอนแล้ว (เปลี่ยนไฟล์)" : "📎 แนบหลักฐานการโอน (ไม่บังคับ)"}
+                  <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => { const p = await upload(e.target.files?.[0]); if (p) setPay({ ...pay, proof: p }); }} />
+                </label>
+                <p className="text-xs font-semibold text-[#7a540c]">ปุ่มนี้เป็นการบันทึกข้อมูลเท่านั้น ไม่ใช่คำสั่งโอนเงิน · ให้โอนผ่านธนาคารตามปกติก่อน</p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={async () => { if (await call("gt_staff_payout_paid_v1", { p_id: it.id, p_paid: true, p_date: pay.date, p_amount: Number(pay.amount), p_method: pay.method, p_proof: pay.proof || null }, "บันทึกว่าจ่ายแล้ว")) setPay(null); }} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-semibold text-white">บันทึกว่าจ่ายแล้ว</button>
+                  <button type="button" onClick={() => setPay(null)} className="gt-outline-btn min-h-11 px-4">ยกเลิก</button>
+                </div>
+              </div>
+            ) : <button type="button" onClick={() => setPay({ date: todayIso(), amount: String(it.amount), method: it.method ?? "transfer", proof: "" })} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-semibold text-white">บันทึกว่าจ่ายแล้ว…</button>}
+          </section>
+
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!!busy} onClick={() => void bundle()} className="gt-outline-btn min-h-11 px-4 font-semibold">{busy === "zip" ? "กำลังรวมไฟล์…" : "⬇ ชุดเอกสารรายคน (.zip)"}</button>
+            {it.pay_status !== "paid" && it.receipt_status !== "approved" && <button type="button" onClick={() => setEdit({ title: it.title, detail: it.detail ?? "", amount: String(it.amount) })} className="gt-outline-btn min-h-11 px-4">แก้ชื่องาน / รายละเอียด / จำนวนเงิน</button>}
+            {it.pay_status !== "paid" && !it.signed_receipt_path && <button type="button" onClick={() => { if (window.confirm(`ลบรายการ ${it.doc_no}?`)) void call("gt_staff_payout_delete_v1", { p_id: it.id }, "ลบรายการแล้ว"); }} className="min-h-11 rounded-xl border-2 border-red-300 px-4 text-red-700">ลบรายการ</button>}
+          </div>
+          {edit && (
+            <div className="space-y-2 rounded-2xl border-2 border-[var(--gt-line)] p-3">
+              <input className={input} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} aria-label="ชื่องาน" />
+              <input className={input} value={edit.detail} onChange={(e) => setEdit({ ...edit, detail: e.target.value })} aria-label="รายละเอียด" />
+              <input className={input} inputMode="decimal" value={edit.amount} onChange={(e) => setEdit({ ...edit, amount: e.target.value.replace(/[^0-9.]/g, "") })} aria-label="จำนวนเงิน" />
+              <p className="text-xs text-[var(--gt-muted)]">ถ้าเปลี่ยนชื่องานหรือจำนวนเงิน ใบรับเงินที่แนบไว้จะถูกยกเลิก ต้องลงนามใหม่</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={async () => { if (await call("gt_staff_payout_upsert_v1", { p_id: it.id, p_tournament: null, p_kind: null, p_user: null, p_athlete: null, p_label: null, p_title: edit.title, p_detail: edit.detail, p_amount: Number(edit.amount) }, "บันทึกแล้ว")) setEdit(null); }} className="gt-cta-btn min-h-11 px-4">บันทึก</button>
+                <button type="button" onClick={() => setEdit(null)} className="gt-outline-btn min-h-11 px-4">ยกเลิก</button>
+              </div>
+            </div>
+          )}
+          {msg && <p role={msg.bad ? "alert" : "status"} className={`rounded-xl p-3 text-sm font-semibold ${msg.bad ? "bg-[#fff1f1] text-[#7d1d15]" : "bg-[#eefaf2] text-[#17643a]"}`}>{msg.text}</p>}
+        </div>
+      )}
+    </article>
+  );
+}
