@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { awardOf } from "@/lib/certificate.mjs";
-import { divisionLabel } from "@/lib/division-display";
-import { drawCertificate, downloadCertificate, type Cert } from "@/app/athletes/[id]/certificate-draw";
+import { certDivision, drawCertificate, downloadCertificate, type Cert } from "@/app/athletes/[id]/certificate-draw";
 
 type Row = { athleteId: string; name: string; cert: Cert };
 
@@ -71,7 +70,7 @@ export default function EventCertificates({ tournamentId, students }: { tourname
         : <ul className="divide-y divide-[var(--gt-line)]">
           {rows.map((r) => (
             <li key={r.athleteId + r.cert.division_id} className="flex items-center gap-2 py-2 text-sm">
-              <span className="min-w-0 flex-1"><b className="block break-words">{r.name}</b><span className="text-xs text-[var(--gt-muted)]">{divisionLabel(r.cert.division)} · {awardOf(r.cert).type}</span></span>
+              <span className="min-w-0 flex-1"><b className="block break-words">{r.name}</b><span className="text-xs text-[var(--gt-muted)]">{certDivision(r.cert)} · {awardOf(r.cert).type}</span></span>
               <button type="button" disabled={!!busy} onClick={() => void one(r)} className="gt-outline-btn min-h-10 shrink-0 px-3 text-xs disabled:opacity-60">{busy === r.athleteId + r.cert.division_id ? "…" : "↓ PNG"}</button>
             </li>
           ))}
