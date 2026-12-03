@@ -68,10 +68,18 @@ export default function NameEditor({ onSaved }: { onSaved: (name: string) => voi
       )}
       {err && <p role="alert" className="text-sm font-semibold text-[var(--gt-bad)]">{err}</p>}
       {done && <p role="status" className="text-sm font-semibold text-[var(--gt-good,#1e7b3c)]">✓ {done}</p>}
-      <p className="text-sm text-[var(--gt-muted)]">
-        แก้ได้เองเมื่อพิมพ์ชื่อผิดหรือเป็นภาษาอังกฤษ · วันละไม่เกิน {MAX_PER_DAY} ครั้ง (เหลือ {left} ครั้ง) · ระบบเก็บชื่อเดิมไว้ ผู้จัดย้อนกลับได้
-        · ถ้าเข้าสู่ระบบด้วยชื่อ ให้ใช้ชื่อใหม่ หรือใช้รหัส GO แทน
-      </p>
+      <div className="rounded-xl border border-[#e3b23c] bg-[#fff8e6] p-3 text-sm text-[#4a3608]">
+        <p className="font-bold">ก่อนแก้ชื่อ โปรดอ่าน</p>
+        <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          <li>แก้ได้เมื่อพิมพ์ชื่อผิด หรือเขียนเป็นภาษาอังกฤษ ควรใช้ชื่อ–นามสกุลจริงภาษาไทย</li>
+          <li>ไม่ต้องใส่คำนำหน้า (ด.ช. ด.ญ. นาย นางสาว) · เว้นวรรคระหว่างชื่อกับนามสกุล · ไม่มีตัวเลข</li>
+          <li><b>แก้ได้วันละไม่เกิน {MAX_PER_DAY} ครั้ง เพื่อกันการแก้มั่ว</b> · วันนี้เหลือ <b>{left}</b> ครั้ง</li>
+          <li>ระบบเก็บชื่อเดิมไว้ทุกครั้ง ถ้าแก้ผิด ผู้จัดเปลี่ยนกลับให้ได้</li>
+          <li>ใบประกาศของรุ่นที่ผู้จัดยืนยันผลแล้ว จะใช้ชื่อตอนยืนยัน · ควรแก้ชื่อให้ถูกก่อนวันประกาศผล</li>
+          <li>ถ้าเข้าสู่ระบบด้วยชื่อ ครั้งต่อไปให้ใช้ชื่อใหม่ หรือใช้รหัส GO แทน</li>
+        </ul>
+        {left === 0 && <p className="mt-2 font-semibold text-[var(--gt-bad)]">วันนี้แก้ครบ {MAX_PER_DAY} ครั้งแล้ว ลองใหม่พรุ่งนี้ หรือแจ้งผู้จัดการแข่งขัน</p>}
+      </div>
       {frozen.length > 0 && (
         <div className="rounded-xl bg-[var(--gt-surface-2)] p-2 text-sm">
           <p className="font-semibold">ใบประกาศที่ผู้จัดยืนยันผลแล้ว (ใช้ชื่อตอนยืนยัน ไม่เปลี่ยนตามการแก้ไข)</p>
