@@ -14,7 +14,7 @@ import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.
 import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PAY_STATUS, PRIVACY_NOTE, RECEIPT_STATUS, bahtText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
 
 type Ev = { id: string; title: string; event_date: string | null };
-type Cand = { referees: { user_id: string; name: string }[]; winners: { athlete_id: string; name: string; go_id: string | null; division: string; pool: string | null; place: number; cash: number; has_account: boolean }[]; title: string };
+type Cand = { referees: { user_id: string; name: string }[]; volunteers?: number; winners: { athlete_id: string; name: string; go_id: string | null; division: string; pool: string | null; place: number; cash: number; has_account: boolean }[]; title: string };
 
 const input = "min-h-11 w-full rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base";
 const placeText = (p: number) => (p === 1 ? "ชนะเลิศ" : `รองชนะเลิศอันดับ ${p - 1}`);
@@ -188,6 +188,7 @@ function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string;
       {!cand ? <p className="text-[var(--gt-muted)]">กำลังโหลด…</p> : <div className="grid gap-3 lg:grid-cols-2">
         <div className="space-y-2">
           <h3 className="font-bold">กรรมการของงานนี้</h3>
+          {(cand.volunteers ?? 0) > 0 && <p className="text-sm text-[var(--gt-muted)]">🤝 กรรมการจิตอาสา {cand.volunteers} คนไม่แสดงในรายการนี้ (ไม่มีค่าตอบแทน) · เปลี่ยนประเภทได้ที่หน้า “จัดการกรรมการ”</p>}
           {cand.referees.length === 0 && <p className="text-sm text-[var(--gt-muted)]">ยังไม่มีกรรมการที่มีบัญชี (เพิ่มได้ที่หน้า “ตำแหน่งในงานนี้”) · กรรมการแบบลิงก์อย่างเดียวต้องมีบัญชีก่อนจึงกรอกเอกสารได้</p>}
           {cand.referees.map((r) => (
             <button key={r.user_id} type="button" onClick={() => setDraft({ kind: "referee", user: r.user_id, label: r.name, title: cand.title, detail: "กรรมการ", amount: "" })}
