@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Gate from "../../_lib/Gate";
 import TestMode from "../../_lib/TestMode";
+import ResultsLock from "../../_lib/ResultsLock";
 import HelpDesk from "../../_lib/HelpDesk";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import { UnlockDialog, useOrganizerLock } from "../../_lib/lock";
@@ -129,6 +130,7 @@ function Pairing({ id }: { id: string }) {
       {lockError && <ErrorNote text={`ล็อกส่วนผู้จัดไม่สำเร็จ: ${lockError}`} />}
 
       <TestMode eventId={id} />
+      <ResultsLock eventId={id} eventDate={event?.event_date} />
       <HelpDesk eventId={id} />
       <DivisionCheck id={id} />
 
