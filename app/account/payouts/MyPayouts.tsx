@@ -6,7 +6,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
 import { downloadReceipt, type ReceiptItem } from "@/components/payout/receipt";
-import { BUCKET, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PRIVACY_NOTE, evidenceText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
+import { BUCKET, FIELD_LABEL, MAX_FILE, METHOD_LABEL, PRIVACY_NOTE, evidenceText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
 import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
 
 type Prefill = Partial<Pick<PayoutItem, "id_name" | "address" | "phone" | "method" | "bank_name" | "account_name" | "account_no" | "guardian" | "guardian_name" | "guardian_relation">>;
@@ -158,23 +158,53 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
   };
 
   return (
-    <article className="overflow-hidden rounded-[22px] border-[3px] border-[#b7d0ee] bg-white shadow-sm">
-      <header className="space-y-2 border-b-[3px] border-[#e3b23c] bg-[#f6f9ff] p-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className={`rounded-full px-3 py-1 text-sm font-bold ${it.kind === "referee" ? "bg-[#0b3f86] text-white" : "bg-[#e3b23c] text-[#3d2a04]"}`}>{KIND_LABEL[it.kind]}</span>
-          <span className="text-sm text-[var(--gt-muted)]">เลขที่ {it.doc_no}</span>
+    <article className="overflow-hidden rounded-[22px] border-2 border-[#0a2456] bg-white shadow-[0_6px_20px_rgba(10,36,86,0.12)]">
+      <header>
+        <div className="flex items-center gap-3 bg-[#0a1f4d] px-4 py-3 sm:px-6 sm:py-4">
+          <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[2.5px] border-[#e3b23c] text-[#e3b23c] sm:h-14 sm:w-14">
+            {it.kind === "referee" ? (
+              <svg viewBox="0 0 32 32" className="h-6 w-6 sm:h-8 sm:w-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 15.5a6.5 6.5 0 1 0 13 0V14h11v-3.5H14.5" /><circle cx="10.5" cy="15.5" r="2" /><path d="M20 6.5l1.3-2.6M24.5 7.5l2.3-1.8M16.5 6l-.4-2.8" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 32 32" className="h-6 w-6 sm:h-8 sm:w-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 5h12v7a6 6 0 0 1-12 0V5Z" /><path d="M10 7H5.5a4.5 4.5 0 0 0 4.7 6M22 7h4.5a4.5 4.5 0 0 1-4.7 6M16 18v5M11 27h10M12.5 23h7v4h-7z" />
+              </svg>
+            )}
+          </span>
+          <h2 className="min-w-0 flex-1 text-xl font-bold text-white sm:text-2xl">{it.kind === "referee" ? "ค่าตอบแทนกรรมการ" : "เงินรางวัล"}</h2>
+          <span className="shrink-0 text-xs text-[#c7d6f2] sm:text-sm">เลขที่ {it.doc_no}</span>
         </div>
-        <h2 className="text-xl font-bold text-[#0b3f86]">{it.title}</h2>
-        {it.detail && <p className="text-base text-[#14213d]">{it.detail}</p>}
-        <p className="text-2xl font-bold text-[#14213d]">{formatBaht(it.amount)} <span className="text-base font-semibold">บาท</span></p>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <div className="rounded-xl border-2 border-[#e3b23c] bg-[#fffaf0] px-3 py-2"><dt className="text-[#7a540c]">วันที่รับเงิน</dt><dd className="text-base font-bold text-[#3d2a04]">{it.receive_date ? thaiLongDate(it.receive_date) : "ผู้จัดยังไม่กำหนด"}</dd></div>
-          <div className="rounded-xl border-2 border-[#d5e2f3] bg-white px-3 py-2"><dt className="text-[var(--gt-muted)]">{it.kind === "referee" ? "วันที่ปฏิบัติงาน" : "วันที่แข่งขัน"}</dt><dd className="text-base font-semibold">{it.work_date ? thaiLongDate(it.work_date) : "—"}</dd></div>
-        </dl>
-        {it.payer_name && <p className="text-sm text-[var(--gt-muted)]">ผู้จ่ายเงิน: <b className="text-[#14213d]">{it.payer_name}</b></p>}
-        {cancelled ? <p className="inline-flex min-h-8 items-center rounded-full border-2 border-[#e6a3a3] bg-[#fff1f1] px-3 text-sm font-bold text-[#a1251b]">ยกเลิกรายการแล้ว</p>
-          : <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>}
-        <p className="text-xs text-[var(--gt-muted)]">ชื่องาน รายละเอียด จำนวนเงิน และวันที่รับเงิน ผู้จัดเป็นผู้กำหนด · ถ้าไม่ถูกต้องให้แจ้งผู้จัด</p>
+        <div className="h-1.5 bg-[linear-gradient(90deg,#c9971f,#f6dc7a,#c9971f)]" />
+        <div className="relative space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+          <span aria-hidden="true" className="absolute right-4 top-4 hidden sm:block">
+            <span className="absolute right-6 top-0 block h-10 w-12 rounded-[50%] bg-[radial-gradient(circle_at_35%_30%,#5b6170,#0b0d12_65%)] shadow-md" />
+            <span className="relative mt-3 block h-10 w-12 rounded-[50%] bg-[radial-gradient(circle_at_35%_30%,#fff,#e1e5ec_60%,#a9b1bf)] shadow-md" />
+          </span>
+          <div className="sm:pr-24">
+            <p className="text-sm text-[#5b6f88]">ชื่องานแข่งขัน</p>
+            <p className="break-words text-2xl font-bold leading-tight text-[#0a1f4d] sm:text-3xl">{it.title || it.tournament}</p>
+            {it.detail && <p className="mt-1 text-base font-semibold text-[#14213d]">{it.detail}</p>}
+          </div>
+          <div className="flex items-center gap-3">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-9 w-9 shrink-0 text-[#0a1f4d]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01M16 17h.01" strokeWidth="2.6" />
+            </svg>
+            <div><p className="text-sm text-[#5b6f88]">{it.kind === "referee" ? "วันที่ปฏิบัติหน้าที่" : "วันที่แข่งขัน"}</p><p className="text-lg font-bold text-[#0a1f4d]">{(it.work_date ?? it.event_date) ? thaiLongDate((it.work_date ?? it.event_date)!) : "—"}</p></div>
+          </div>
+          <div className="h-[2px] bg-[#e3b23c]" />
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <p className="text-xl font-bold text-[#0a1f4d]">{it.kind === "referee" ? "ค่าตอบแทน" : "เงินรางวัล"}</p>
+            <p className="text-right"><span className="text-4xl font-bold text-[#c9971f] sm:text-5xl">{formatBaht(it.amount).replace(/\.00$/, "")}</span> <span className="text-xl font-bold text-[#0a1f4d]">บาท</span></p>
+          </div>
+          <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
+            <div className="rounded-xl border-2 border-[#e3b23c] bg-[#fffaf0] px-3 py-2"><dt className="text-[#7a540c]">วันที่รับเงิน</dt><dd className="text-base font-bold text-[#3d2a04]">{it.receive_date ? thaiLongDate(it.receive_date) : "ผู้จัดยังไม่กำหนด"}</dd></div>
+            {it.payer_name && <div className="rounded-xl border-2 border-[#d5e2f3] bg-white px-3 py-2"><dt className="text-[var(--gt-muted)]">ผู้จ่ายเงิน</dt><dd className="text-base font-bold text-[#14213d]">{it.payer_name}</dd></div>}
+          </dl>
+          {cancelled ? <p className="inline-flex min-h-8 items-center rounded-full border-2 border-[#e6a3a3] bg-[#fff1f1] px-3 text-sm font-bold text-[#a1251b]">ยกเลิกรายการแล้ว</p>
+            : <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>}
+          <p className="text-xs text-[var(--gt-muted)]">ชื่องาน รายละเอียด จำนวนเงิน และวันที่รับเงิน ผู้จัดเป็นผู้กำหนด · ถ้าไม่ถูกต้องให้แจ้งผู้จัด</p>
+        </div>
       </header>
 
       {cancelled ? (
