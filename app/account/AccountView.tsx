@@ -10,6 +10,7 @@ import { MEMBER_ROLES } from "@/lib/auth-routing.mjs";
 import { KIND_LABEL } from "@/lib/easy-auth.mjs";
 import Welcome from "@/app/login/_ui/Welcome";
 import { RefereeEvents, type RefEvent } from "./RefereeEvents";
+import { RefereePayCards } from "./RefereePayCards";
 import type { HistoryStats } from "@/lib/central-history";
 import { modesFromAccess } from "@/lib/modes.mjs";
 
@@ -120,6 +121,8 @@ export default function AccountView() {
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}
       {athleteMode && <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e6] p-3 text-sm text-[#5c430c]">บัญชีนี้มีหลายบทบาท · กำลังอยู่ใน<b>โหมดนักกีฬา</b> · สลับไปหน้าสถาบัน กรรมการ หรือผู้จัดได้ที่ปุ่ม “โหมดปัจจุบัน” ด้านบน ไม่ต้องเข้าสู่ระบบใหม่</p>}
       {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}
+      {/* ค่าตอบแทนกรรมการ (own account only) — shown in the referee part, also for past events no longer in the list above */}
+      {(!athleteMode || (typeof window !== "undefined" && window.location.hash === "#referee")) && <RefereePayCards />}
       {!me.athlete && <section className="gt-card p-5">
         <h2 className="font-bold">เอกสารการรับเงิน</h2>
         <p className="mt-1 text-sm text-[var(--gt-muted)]">ค่าตอบแทนกรรมการ / เงินรางวัล · กรอกข้อมูลผู้รับ แนบสำเนาบัตร และดาวน์โหลดใบรับเงิน</p>

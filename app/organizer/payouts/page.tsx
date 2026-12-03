@@ -365,7 +365,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
                   {pay.proof ? "✓ แนบหลักฐานการโอนแล้ว (เปลี่ยนไฟล์)" : "📎 แนบหลักฐานการโอน (ไม่บังคับ)"}
                   <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => { const p = await upload(e.target.files?.[0]); if (p) setPay({ ...pay, proof: p }); }} />
                 </label>
-                <p className="text-xs font-semibold text-[#7a540c]">ปุ่มนี้เป็นการบันทึกข้อมูลเท่านั้น ไม่ใช่คำสั่งโอนเงิน · ให้โอนผ่านธนาคารตามปกติก่อน</p>
+                <p className="text-xs font-semibold text-[#7a540c]">ปุ่มนี้เป็นการบันทึกข้อมูลเท่านั้น ไม่ใช่คำสั่งโอนเงิน · ให้โอนผ่านธนาคารตามปกติก่อน · บันทึกแล้วการ์ดของผู้รับจะขึ้น “ได้รับแล้ว ✓”</p>
                 <div className="flex gap-2">
                   <button type="button" onClick={async () => { if (await call("gt_staff_payout_paid_v1", { p_id: it.id, p_paid: true, p_date: pay.date, p_amount: Number(pay.amount), p_method: pay.method, p_proof: pay.proof || null }, "บันทึกว่าจ่ายแล้ว")) setPay(null); }} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-semibold text-white">บันทึกว่าจ่ายแล้ว</button>
                   <button type="button" onClick={() => setPay(null)} className="gt-outline-btn min-h-11 px-4">ยกเลิก</button>
