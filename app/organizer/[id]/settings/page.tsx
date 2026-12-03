@@ -8,6 +8,7 @@ import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import { thaiDate } from "@/lib/division-display";
 import EventSettings from "../EventSettings";
 import ByeRuleSetting from "../ByeRuleSetting";
+import NameChangesAdmin from "../../_lib/NameChangesAdmin";
 
 type Mode = "web" | "external" | "closed";
 const MODE_LABEL: Record<Mode, string> = { web: "รับสมัครผ่านเว็บนี้ (ผู้จัดอนุมัติ)", external: "ฟอร์มภายนอก เช่น Google Form", closed: "ปิดรับสมัคร" };
@@ -42,6 +43,7 @@ function Settings({ id }: { id: string }) {
       <section className="rounded-2xl border border-[#dbe3ef] bg-white p-4 shadow-sm">
         <h2 className="mb-3 font-['Kanit','Prompt',sans-serif] text-[20px] font-semibold text-[#0b2a5c]">กติกาการนับบาย (SOS)</h2>
         <ByeRuleSetting key={ev.bye_sos_mode ?? "none"} id={id} mode={ev.bye_sos_mode} onSaved={load} />
+        <NameChangesAdmin />
       </section>
       <Link href={`/tournaments/${id}`} className="inline-flex min-h-12 items-center rounded-xl border-2 border-[#0b3d91] bg-white px-4 font-['Prompt',sans-serif] text-base font-medium text-[#0b3d91]">◉ ดูหน้าสาธารณะของงาน</Link>
     </div>

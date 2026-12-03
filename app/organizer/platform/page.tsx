@@ -10,6 +10,7 @@ import PhotoInbox from "./PhotoInbox";
 import PosterAdmin from "./PosterAdmin";
 import ResultsAdmin from "./ResultsAdmin";
 import AthleteLinkAdmin from "./AthleteLinkAdmin";
+import NameChangesAdmin from "../_lib/NameChangesAdmin";
 import { ErrorNote, isPlatformAdmin, staffDb, useAction, useStaff } from "../_lib/staff";
 import { callAthlete, identifierKind } from "@/lib/athlete-auth.mjs";
 
@@ -78,6 +79,7 @@ function Platform() {
       <PhotoInbox/>
       <AthleteAccounts />
       <AthleteLinkAdmin />
+      <NameChangesAdmin />
 
       <PresentationAdmin />
 
