@@ -7,6 +7,8 @@ export type Cert = {
   division_id: string; division: string; open: boolean; kind: "placement" | "medal" | "participation" | null;
   pos: number | null; medal: "gold" | "silver" | "bronze" | null; number: string | null; signers: { name: string; title: string }[];
   template?: Template | null; pool?: string | null; pending?: boolean;
+  /** ชื่อที่ผู้จัดยืนยันไว้ตอนยืนยันผล (ถ้ามี ใช้แทนชื่อปัจจุบันในโปรไฟล์) */
+  name?: string | null;
 };
 /** The event's own certificate picture; the site only writes the name and award on it. y values are fractions of the page height. */
 export type Template = { bg: string; bg_participation?: string | null; name_y: number; award_y: number; size: number; color: string; division: boolean; number: boolean };
@@ -122,7 +124,8 @@ async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, p
   if (t.number && c.number) { ctx.font = `400 ${Math.round(PW * 0.013)}px Prompt, sans-serif`; ctx.fillStyle = t.color; ctx.textAlign = "left"; ctx.fillText(`เลขที่ ${c.number}`, PW * 0.055, PH * 0.955); }
 }
 
-export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, personName: string, verifyUrl: string, scale = 1) {
+export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, currentName: string, verifyUrl: string, scale = 1) {
+  const personName = c.name || currentName;
   await loadFonts();
   if (c.template?.bg) {
     try { return await drawOnTemplate(canvas, c, c.template, personName, scale); } catch { /* picture unavailable → built-in design */ }
@@ -207,7 +210,7 @@ const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
 export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png") {
   const canvas = document.createElement("canvas");
   await drawCertificate(canvas, c, personName, verifyUrl, 1);
-  const name = fileName(personName, c.title);
+  const name = fileName(c.name || personName, c.title);
   if (kind === "png") return save(await toBlob(canvas, "image/png"), `${name}.png`);
   const jpeg = new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.92)).arrayBuffer());
   save(new Blob([jpegToPdf(jpeg, canvas.width, canvas.height) as BlobPart], { type: "application/pdf" }), `${name}.pdf`);
