@@ -8,6 +8,7 @@ const groups:{title:string;items:Item[]}[]=[
  {title:'การแข่งขัน',items:[
  {label:'รายการแข่งขัน',href:'/tournaments',icon:'trophy',desc:'ดูรายการแข่งขันหมากล้อมทั้งหมด'},
  {label:'สมัครแข่งขัน',href:'/register',icon:'register',desc:'สมัครเข้าร่วมการแข่งขันที่สนใจ'},
+ {label:'เช็ครุ่นที่ควรแข่ง',href:'/kyu-check',icon:'id',desc:'ดูรุ่นที่ควรสมัครจากทำเนียบคิวสมาคม'},
  {label:'ผลการแข่งขัน',href:'/results',icon:'board',desc:'ตรวจสอบผลและคู่แข่งขัน'},
  {label:'GO FAN',href:'/go-fan',icon:'heart',desc:'ติดตามนักกีฬาที่คุณชื่นชอบ'}]},
  {title:'นักกีฬาและสถิติ',items:[

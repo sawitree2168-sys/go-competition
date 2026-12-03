@@ -14,6 +14,7 @@ import { UnlockDialog, useOrganizerLock } from "../../_lib/lock";
 import { divisionKey, divisionSortValue, thaiDate } from "@/lib/division-display";
 import { mapEntrantsToDivisions } from "@/lib/competition-day.mjs";
 import DivisionBoard from "../DivisionBoard";
+import DivisionCheck from "../DivisionCheck";
 
 type Division = { id: string; name: string };
 type Entrant = { source_row: number; full_name: string; institution: string; division_name: string };
@@ -129,6 +130,7 @@ function Pairing({ id }: { id: string }) {
 
       <TestMode eventId={id} />
       <HelpDesk eventId={id} />
+      <DivisionCheck id={id} />
 
       <section id="event-readiness" aria-label="ภาพรวมเตรียมแข่งขัน" className="rounded-2xl border-[3px] border-[#d4a63d] bg-[var(--gt-surface)] p-4 shadow-sm">
         <h2 className="font-['Kanit','Prompt',sans-serif] text-[22px] font-semibold">ศูนย์เตรียมการแข่งขัน</h2>
