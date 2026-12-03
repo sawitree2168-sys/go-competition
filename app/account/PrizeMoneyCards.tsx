@@ -4,11 +4,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
-import { PLACE } from "@/lib/certificate.mjs";
+import { PLACE, prizeItemText } from "@/lib/certificate.mjs";
 import { divisionLabel } from "@/lib/division-display";
 import { thaiLongDate } from "@/lib/payout-receipt.mjs";
 
-export type PrizeCard = { key: string; tournament: string; event_date: string | null; division: string; pool: string | null; place: number; cash: number;
+export type PrizeCard = { key: string; tournament: string; event_date: string | null; division: string; pool: string | null; place: number; cash: number; item?: string;
   paid: boolean; paid_on: string | null; paid_amount: number | null; slip: { bucket: string; path: string } | null };
 
 const baht = (n: number) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
@@ -95,7 +95,7 @@ export function PrizeMoneyCard({ c }: { c: PrizeCard }) {
         </div>
         <dl className="grid gap-2 sm:grid-cols-2 sm:pr-40">
           <div><dt className="text-sm text-[#333]">รุ่น{c.pool ? "และสาย" : ""}</dt><dd className="font-bold">{group}</dd></div>
-          <div><dt className="text-sm text-[#333]">รางวัลที่ได้รับ</dt><dd className="font-bold">{award}</dd></div>
+          <div><dt className="text-sm text-[#333]">รางวัลที่ได้รับ</dt><dd className="font-bold">{award}{prizeItemText(c.item) ? <span className="block font-semibold">{prizeItemText(c.item)}</span> : null}</dd></div>
         </dl>
         <div className="h-[2px] bg-[#e3b23c]" />
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">

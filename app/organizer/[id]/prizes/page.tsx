@@ -7,13 +7,14 @@ import Gate from "../../_lib/Gate";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import { divisionLabel } from "@/lib/division-display";
 import AthleteAvatar from "@/components/AthleteAvatar";
+import { PRIZE_ITEMS, prizeItemText } from "@/lib/certificate.mjs";
 
-type Rule = { pool: string; place: number; cash: number; trophy: boolean };
+type Rule = { pool: string; place: number; cash: number; trophy: boolean; item?: string };
 type Setup = { open: boolean; divisions: { id: string; name: string; friendship: boolean; pools: string[]; rules: Rule[] }[] };
 const PLACES = [1, 2, 3, 4, 5, 6];
 type Winner = {
   division_id: string; division: string; pool: string | null; place: number; confirmed?: boolean; athlete_id: string; name: string; institution: string | null;
-  photo: string | null; go_id: string | null; cash: number; trophy: boolean; has_account: boolean;
+  photo: string | null; go_id: string | null; cash: number; trophy: boolean; item?: string; has_account: boolean;
   payout: { bank: string | null; account_name: string | null; account_no: string | null; promptpay: string | null; qr_path: string | null } | null;
   proof_path: string | null; proof_at: string | null; trophy_given_at: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null;
 };
@@ -75,8 +76,8 @@ function Prizes({ id }: { id: string }) {
   }, [id, setError]);
   useEffect(() => { if (staff.status === "staff") queueMicrotask(load); }, [staff.status, load]);
 
-  const saveRule = async (division: string, pool: string, place: number, cash: number, trophy: boolean) => {
-    const ok = await action.run(() => staffDb()!.rpc("gt_staff_set_prize_rule_v2", { p_division: division, p_pool: pool, p_place: place, p_cash: Math.max(0, Math.round(cash || 0)), p_trophy: trophy }));
+  const saveRule = async (division: string, pool: string, place: number, cash: number, item: string) => {
+    const ok = await action.run(() => staffDb()!.rpc("gt_staff_set_prize_rule_v3", { p_division: division, p_pool: pool, p_place: place, p_cash: Math.max(0, Math.round(cash || 0)), p_item: item }));
     if (ok) await load();
   };
   const toggleOpen = async () => {
@@ -116,6 +117,7 @@ function Prizes({ id }: { id: string }) {
         <Link href={`/organizer/${id}`} className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← {title || "กลับหน้ารายการ"}</Link>
         <h1 className="mt-1 text-xl font-bold">🏆 รางวัล · ถ้วย ใบประกาศ เงินรางวัล</h1>
         <p className="text-sm text-[var(--gt-muted)]">รายชื่อขึ้น<b>ทันทีเมื่อรุ่น/สายนั้นลงผลครบทุกรอบ</b> ตามอันดับที่ตั้งเงิน/ถ้วยไว้ (ได้ถึง 6 อันดับต่อรุ่น/สาย) · นักกีฬาจะเห็นการ์ดเงินรางวัลของตัวเองหลังแอดมินยืนยันผล (หน้าใบประกาศ ข้อ 2) · รุ่นเฟรนชิพได้เหรียญและใบประกาศตามจำนวนชนะ ไม่มีเงินรางวัล</p>
+        <Link href={`/tournaments/${id}/prizes`} target="_blank" className="mt-2 inline-block rounded-lg border border-[var(--gt-brand)] px-3 py-1.5 text-sm font-semibold text-[var(--gt-brand)]">ดูหน้ารางวัลสาธารณะ (ที่นักกีฬา/ผู้ปกครองเห็น) ↗</Link>
       </div>
 
       <section className={`rounded-2xl border-2 p-4 ${setup.open ? "border-[var(--gt-ok)] bg-[var(--gt-win-bg)]" : "border-[var(--gt-gold)] bg-[var(--gt-gold-soft)]"}`}>
@@ -151,9 +153,9 @@ function Prizes({ id }: { id: string }) {
                   {d.pools.length > 0 && <p className="text-sm font-semibold">ทุกสาย ({d.pools.map((p) => `สาย ${p}`).join(" / ")})</p>}
                   {PLACES.map((place) => {
                     const r = d.rules.find((x) => x.pool === "" && x.place === place);
-                    return <RuleRow key={`all${place}`} place={place} rule={r} busy={action.busy} onSave={(cash, trophy) => saveRule(d.id, "", place, cash, trophy)} />;
+                    return <RuleRow key={`all${place}`} place={place} rule={r} busy={action.busy} onSave={(cash, item) => saveRule(d.id, "", place, cash, item)} />;
                   })}
-                  <p className="text-xs text-[var(--gt-muted)]">เงิน 0 และไม่มีถ้วย = ไม่มีรางวัลอันดับนั้น · ระบบไม่เดาจำนวนเงิน อันดับที่ไม่ได้ตั้งจะไม่มีเงินรางวัล</p>
+                  <p className="text-xs text-[var(--gt-muted)]">เลือกของรางวัลของแต่ละอันดับ (ถ้วย / เหรียญ) และใส่เงินรางวัลแยกกัน · เงิน 0 + “ไม่มีของรางวัล” = อันดับนั้นไม่มีรางวัล · ระบบไม่เดาจำนวนเงิน</p>
                   {d.pools.length > 0 && (
                     <details className="rounded-xl border border-[var(--gt-line)] p-2" open={d.rules.some((x) => x.pool !== "")}>
                       <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[var(--gt-cta)]">ตั้งเงินแยกตามสาย (ถ้าแต่ละสายไม่เท่ากัน)</summary>
@@ -162,7 +164,7 @@ function Prizes({ id }: { id: string }) {
                           <p className="text-sm font-semibold">สาย {pool} <span className="font-normal text-[var(--gt-muted)]">· ตั้งไว้จะใช้แทนค่า “ทุกสาย” ของอันดับนั้น</span></p>
                           {PLACES.map((place) => {
                             const r = d.rules.find((x) => x.pool === pool && x.place === place);
-                            return <RuleRow key={`${pool}${place}`} place={place} rule={r} busy={action.busy} onSave={(cash, trophy) => saveRule(d.id, pool, place, cash, trophy)} />;
+                            return <RuleRow key={`${pool}${place}`} place={place} rule={r} busy={action.busy} onSave={(cash, item) => saveRule(d.id, pool, place, cash, item)} />;
                           })}
                         </div>
                       ))}
@@ -194,7 +196,7 @@ function Prizes({ id }: { id: string }) {
                     {w.confirmed === false
                       ? <p className="mt-0.5 inline-block rounded-full border border-[var(--gt-warn)]/50 bg-[var(--gt-warn-soft)] px-2 text-xs font-semibold text-[var(--gt-warn)]">ผลครบแล้ว · รอยืนยันผล (นักกีฬายังไม่เห็นการ์ด)</p>
                       : <p className="mt-0.5 inline-block rounded-full border border-[var(--gt-ok)]/50 bg-[var(--gt-win-bg)] px-2 text-xs font-semibold text-[var(--gt-win-ink)]">✓ ยืนยันผลแล้ว</p>}
-                    <p className="text-sm">{w.trophy ? "🏆 ถ้วย · " : ""}📜 ใบประกาศ{w.cash > 0 ? <> · 💰 <b>{baht(w.cash)}</b></> : ""}</p>
+                    <p className="text-sm">{prizeItemText(w.item ?? (w.trophy ? "trophy" : "none")) ? `${prizeItemText(w.item ?? "trophy")} · ` : ""}📜 ใบประกาศ{w.cash > 0 ? <> · 💰 <b>{baht(w.cash)}</b></> : ""}</p>
                   </div>
                 </div>
 
@@ -216,8 +218,8 @@ function Prizes({ id }: { id: string }) {
 
                 <div className="flex flex-wrap gap-2">
                   {w.trophy && (w.trophy_given_at
-                    ? <button type="button" onClick={() => mark(w, "trophy", false)} disabled={action.busy} className="min-h-11 rounded-xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] px-4 font-semibold">✓ ให้ถ้วยแล้ว · {when(w.trophy_given_at)}</button>
-                    : <button type="button" onClick={() => mark(w, "trophy", true)} disabled={action.busy} className="gt-outline-btn min-h-11 px-4 font-semibold">🏆 ให้ถ้วยแล้ว</button>)}
+                    ? <button type="button" onClick={() => mark(w, "trophy", false)} disabled={action.busy} className="min-h-11 rounded-xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] px-4 font-semibold">✓ มอบ{prizeItemText(w.item ?? "trophy").replace(/^\S+ /, "")}แล้ว · {when(w.trophy_given_at)}</button>
+                    : <button type="button" onClick={() => mark(w, "trophy", true)} disabled={action.busy} className="gt-outline-btn min-h-11 px-4 font-semibold">{prizeItemText(w.item ?? "trophy").split(" ")[0]} มอบ{prizeItemText(w.item ?? "trophy").replace(/^\S+ /, "")}แล้ว</button>)}
                   {w.cash > 0 && (w.paid_at
                     ? <span className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => mark(w, "paid", false)} disabled={action.busy} className="min-h-11 rounded-xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] px-4 font-semibold">✓ โอนแล้ว {baht(w.paid_amount ?? w.cash)} · {when(w.paid_at)}</button>{w.slip_path && <PrivateImage path={w.slip_path} label="สลิป" />}</span>
                     : <>
@@ -236,17 +238,24 @@ function Prizes({ id }: { id: string }) {
   );
 }
 
-function RuleRow({ place, rule, busy, onSave }: { place: number; rule?: Rule; busy: boolean; onSave: (cash: number, trophy: boolean) => void }) {
+function RuleRow({ place, rule, busy, onSave }: { place: number; rule?: Rule; busy: boolean; onSave: (cash: number, item: string) => void }) {
+  const saved = rule ? (rule.item ?? (rule.trophy ? "trophy" : "none")) : "none";
   const [cash, setCash] = useState(String(rule?.cash ?? 0));
-  const [trophy, setTrophy] = useState(rule?.trophy ?? place <= 3);
-  const changed = Number(cash || 0) !== (rule?.cash ?? 0) || trophy !== (rule?.trophy ?? place <= 3) || !rule;
+  const [item, setItem] = useState(saved);
+  const changed = Number(cash || 0) !== (rule?.cash ?? 0) || item !== saved;
+  const none = Number(cash || 0) === 0 && item === "none";
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--gt-line)] p-2">
       <span className="w-40 font-semibold">{placeText(place)}</span>
+      <label className="flex items-center gap-1 text-sm">ของรางวัล
+        <select value={item} onChange={(e) => setItem(e.target.value)} className="min-h-11 rounded-lg border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] px-2">
+          {PRIZE_ITEMS.map((x) => <option key={x.id} value={x.id}>{x.icon ? `${x.icon} ` : ""}{x.label}</option>)}
+        </select>
+      </label>
       <label className="flex items-center gap-1 text-sm">เงิน <input inputMode="numeric" value={cash} onChange={(e) => setCash(e.target.value.replace(/[^0-9]/g, ""))} className="min-h-11 w-28 rounded-lg border-2 border-[var(--gt-line)] px-2 text-right" /> บาท</label>
-      <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={trophy} onChange={(e) => setTrophy(e.target.checked)} className="h-5 w-5" /> ถ้วย</label>
-      <button type="button" disabled={busy || !changed} onClick={() => onSave(Number(cash || 0), trophy)} className="gt-cta-btn min-h-11 px-4 font-semibold disabled:opacity-40">{rule ? "บันทึก" : "ตั้งรางวัล"}</button>
-      {rule && <span className="text-xs text-[var(--gt-ok)]">✓ {rule.cash ? baht(rule.cash) : "ไม่มีเงิน"}{rule.trophy ? " + ถ้วย" : ""}</span>}
+      <button type="button" disabled={busy || !changed} onClick={() => onSave(Number(cash || 0), item)} className="gt-cta-btn min-h-11 px-4 font-semibold disabled:opacity-40">{rule ? (none ? "ลบรางวัลอันดับนี้" : "บันทึก") : "ตั้งรางวัล"}</button>
+      {rule ? <span className="text-xs text-[var(--gt-ok)]">✓ {[prizeItemText(saved), rule.cash ? baht(rule.cash) : "ไม่มีเงิน"].filter(Boolean).join(" + ")}</span>
+        : <span className="text-xs text-[var(--gt-muted)]">ยังไม่มีรางวัล</span>}
     </div>
   );
 }
