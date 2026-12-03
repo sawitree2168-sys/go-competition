@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
+import { prizeItemText } from "@/lib/certificate.mjs";
 
 type Prize = { tournament_id: string; title: string; event_date: string | null; division_id: string; division: string; pool: string | null; place: number;
-  cash: number; trophy: boolean; proof_path: string | null; trophy_given_at: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null };
+  cash: number; trophy: boolean; item?: string; proof_path: string | null; trophy_given_at: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null };
 type Payout = { bank_name: string | null; account_name: string | null; account_no: string | null; promptpay: string | null; qr_path: string | null; updated_at: string } | null;
 type Mine = { athlete: { id: string; name: string } | null; prizes: Prize[]; payout: Payout };
 
@@ -110,10 +111,10 @@ export default function MyPrizes() {
           <div>
             <p className="text-sm text-[var(--gt-muted)]">{p.title}{p.event_date ? ` · ${thaiDate(p.event_date)}` : ""}</p>
             <p className="text-lg font-bold">{placeText(p.place)} · {divisionLabel(p.division)}{p.pool ? ` สาย ${p.pool}` : ""}</p>
-            <p>{p.trophy ? "🏆 ถ้วย · " : ""}📜 ใบประกาศ{p.cash > 0 ? <> · 💰 <b>{baht(p.cash)}</b></> : ""}</p>
+            <p>{p.trophy ? `${prizeItemText(p.item ?? "trophy")} · ` : ""}📜 ใบประกาศ{p.cash > 0 ? <> · 💰 <b>{baht(p.cash)}</b></> : ""}</p>
           </div>
           <ul className="space-y-1 text-sm">
-            {p.trophy && <li>{p.trophy_given_at ? "✓ รับถ้วยแล้ว" : "⏳ รอรับถ้วยจากผู้จัด"}</li>}
+            {p.trophy && <li>{p.trophy_given_at ? `✓ ได้รับ${prizeItemText(p.item ?? "trophy").replace(/^\S+ /, "")}แล้ว` : `⏳ รอรับ${prizeItemText(p.item ?? "trophy").replace(/^\S+ /, "")}จากผู้จัด`}</li>}
             {p.cash > 0 && <li className="flex flex-wrap items-center gap-2">{p.paid_at ? <>✓ ผู้จัดโอนแล้ว {baht(p.paid_amount ?? p.cash)} · {thaiDate(p.paid_at.slice(0, 10))}{p.slip_path && <Signed path={p.slip_path} label="สลิป" />}</> : hasAccount ? "⏳ รอผู้จัดโอนเงิน" : "⚠ กรอกบัญชีรับเงินด้านล่างก่อน ผู้จัดจึงโอนได้"}</li>}
             <li><Link href={`/athletes/${state.athlete!.id}`} className="font-semibold text-[var(--gt-cta)] underline">📜 ดาวน์โหลดใบประกาศ (ที่โปรไฟล์)</Link></li>
           </ul>
