@@ -1,7 +1,7 @@
 "use client";
 
 import { ALL_CATS, catLabel, statusLabel, type summarize } from "@/lib/finance.mjs";
-import type { EventInfo, Row } from "./page";
+import type { EventInfo, Row } from "./types";
 
 const safeName = (s: string) => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 120);
 const WIDTH = 794; // A4 at 96 dpi
