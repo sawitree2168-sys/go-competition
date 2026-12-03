@@ -3,6 +3,7 @@
 -- • รุ่นเฟรนชิพ (friendship_wins) แต่ละรุ่นแยกกัน: นับจำนวนกระดานที่ชนะ (รวมบาย ตามกติกาเดิมของเว็บ) ไม่ใช่อันดับ
 --     ชนะ ≥ ทอง (4) = เหรียญทอง · ≥ เงิน (3) = เหรียญเงิน · ≥ ทองแดง (2) = เหรียญทองแดง · 0–1 = เข้าร่วม
 -- • กลุ่ม = รุ่น + สาย · ผลครบ = ทุกโต๊ะยืนยันแล้ว และลงผลครบทุกรอบ (total_rounds) · แอดมินกด "ยืนยันผล" ทีละกลุ่ม → เก็บผลสรุปไว้ (snapshot)
+-- • อันดับเรียงตามคะแนน → SOS → SOSOS (gt_division_standings_v3) · ถ้าเท่ากันทั้งสามค่า อันดับเท่ากันและได้รางวัลเดียวกัน (ตารางเตือนก่อนยืนยัน)
 -- • ถ้าผลเปลี่ยนหลังยืนยัน (fingerprint ไม่ตรง) กลุ่มนั้นกลับเป็น "รอยืนยันผล" จนกว่าจะยืนยันใหม่
 -- • นักกีฬาในกลุ่มที่ยังไม่ยืนยัน: ใบประกาศขึ้น "รอยืนยันผล" (ไม่ออกเป็นแบบเข้าร่วม)
 -- • certificate_template.bg_participation = รูปแม่แบบ "เข้าร่วม" (ไม่มี = ใช้ bg เดียวกัน)
@@ -23,12 +24,14 @@ as $$
 $$;
 
 -- every athlete of one division with the award, per pool ('' = not split)
+drop function if exists gt_private.cert_rows_v2(uuid);
 create or replace function gt_private.cert_rows_v2(p_division uuid) returns table(pool text, athlete_id uuid, name text, institution text,
-  pos integer, wins integer, byes integer, withdrawn boolean, award jsonb)
+  pos integer, wins integer, byes integer, withdrawn boolean, award jsonb, score numeric, sos numeric, sosos numeric)
  language sql stable security definer set search_path = public, gt_private
 as $$
   select coalesce(s.pool_label, ''), s.athlete_id, s.display_name, s.institution, s.pos, s.wins, s.byes, s.withdrawn,
-    gt_private.cert_award_v2(d.award_scheme, s.pos, s.wins + s.byes, s.withdrawn, d.friendship_gold_min_wins, d.friendship_silver_min_wins, d.friendship_bronze_min_wins)
+    gt_private.cert_award_v2(d.award_scheme, s.pos, s.wins + s.byes, s.withdrawn, d.friendship_gold_min_wins, d.friendship_silver_min_wins, d.friendship_bronze_min_wins),
+    s.score, s.sos, s.sosos
   from gt_divisions d cross join lateral gt_division_standings_v3(d.id) s
   where d.id = p_division
 $$;
@@ -85,7 +88,8 @@ begin
                        left join gt_athletes a on a.claimed_by = u.id where u.id = c.confirmed_by limit 1),
       'changed', c.fingerprint is not null and c.fingerprint <> gt_private.cert_fingerprint_v2(d.id, grp.pool),
       'rows', (select coalesce(jsonb_agg(jsonb_build_object('athlete_id', r.athlete_id, 'name', r.name, 'institution', r.institution, 'pos', r.pos,
-                 'wins', r.wins, 'byes', r.byes, 'withdrawn', r.withdrawn) || r.award order by r.withdrawn, r.pos nulls last, r.wins + r.byes desc, r.name), '[]'::jsonb)
+                 'wins', r.wins, 'byes', r.byes, 'withdrawn', r.withdrawn,
+                 'score', r.score, 'sos', r.sos, 'sosos', r.sosos) || r.award order by r.withdrawn, r.pos nulls last, r.wins + r.byes desc, r.name), '[]'::jsonb)
                from gt_private.cert_rows_v2(d.id) r where r.pool = grp.pool)) g
     from gt_divisions d
     cross join lateral (select distinct coalesce(r.pool_label, '') pool from gt_registrations r
