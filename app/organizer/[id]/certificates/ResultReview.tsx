@@ -83,7 +83,7 @@ export function GroupCard({ id, g, hasPart, reload }: { id: string; g: Group; ha
     : { cls: "border-[var(--gt-cta)]/40 bg-[var(--gt-cta-soft)] text-[var(--gt-cta)]", text: "ผลครบแล้ว · รอแอดมินตรวจและยืนยัน" };
   const award = (r: Row) => (g.state.complete ? awardText(r) : "รอยืนยันผล");
   const tpl = (r: Row) => (!g.state.complete ? "—" : r.kind === "participation" ? (hasPart ? "เข้าร่วม" : "รางวัล (ยังไม่มีแม่แบบเข้าร่วม)") : "ได้รับรางวัล");
-  const wins = (r: Row) => `${r.wins + r.byes}${r.byes ? ` (บาย ${r.byes})` : ""}`;
+  const wins = (r: Row) => `${r.wins + r.byes}`; // a bye counts as a win (shown as one number)
 
   return (
     <article className="overflow-hidden rounded-2xl border-2 border-[var(--gt-line)]">
