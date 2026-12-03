@@ -80,13 +80,14 @@ export default async function PublicPrizes({ params }: { params: Promise<{ id: s
 
         {friendship.length > 0 && <section className="mt-6 rounded-xl border border-[#dbe4f0] bg-white p-4 shadow-sm">
           <h2 className="font-extrabold">รุ่นเฟรนชิพ ({friendship.map((d) => d.name.replace(/^เฟรนชิพ\s*/, "")).join(", ")})</h2>
-          <p className="mt-1 text-sm text-slate-600">ไม่จัดอันดับ ทุกคนได้เหรียญตามจำนวนเกมที่ชนะ (นับบายเป็นชนะ)</p>
-          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-4">
-            <li className="rounded-lg bg-[#fff6dc] px-3 py-2">🥇 ชนะ 4 เกมขึ้นไป · เหรียญทอง</li>
-            <li className="rounded-lg bg-slate-100 px-3 py-2">🥈 ชนะ 3 เกม · เหรียญเงิน</li>
-            <li className="rounded-lg bg-[#f6e7dc] px-3 py-2">🥉 ชนะ 2 เกม · เหรียญทองแดง</li>
-            <li className="rounded-lg bg-[#edf3fb] px-3 py-2">ชนะ 0–1 เกม · ใบประกาศเข้าร่วม</li>
+          <p className="mt-1 text-sm text-slate-600">แข่งระบบสวิส (Swiss System) และมีตารางอันดับเรียงตามคะแนน แล้วดู SOS และ SOSOS เหมือนรุ่นอื่น · แต่<b className="text-[#09244e]">เหรียญให้ตามจำนวนกระดานที่ชนะ ไม่ได้ให้ตามอันดับ</b> ใครชนะถึงเกณฑ์ได้เหรียญทุกคน (ได้บายนับเป็นชนะ 1 กระดาน)</p>
+          <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+            <li className="rounded-lg bg-[#fff6dc] px-3 py-2"><b>🥇 ชนะ 4 กระดานขึ้นไป</b><br />เหรียญทอง + ใบประกาศออนไลน์</li>
+            <li className="rounded-lg bg-slate-100 px-3 py-2"><b>🥈 ชนะ 3 กระดาน</b><br />เหรียญเงิน + ใบประกาศออนไลน์</li>
+            <li className="rounded-lg bg-[#f6e7dc] px-3 py-2"><b>🥉 ชนะ 2 กระดาน</b><br />เหรียญทองแดง + ใบประกาศออนไลน์</li>
+            <li className="rounded-lg bg-[#edf3fb] px-3 py-2"><b>ชนะ 0–1 กระดาน</b><br />ใบประกาศออนไลน์เข้าร่วม</li>
           </ul>
+          <Link href={`/tournaments/${id}/competition?tab=standings`} className="mt-3 inline-block text-sm font-bold text-[#0754bf] underline">ดูตารางอันดับรุ่นเฟรนชิพ</Link>
         </section>}
 
         <p className="mt-6 text-xs text-slate-500">อันดับเรียงตามคะแนน หากเท่ากันดู SOS แล้ว SOSOS · การโอนเงินรางวัลผู้จัดจะแจ้งกับนักกีฬาแต่ละคนในบัญชีของตนเอง</p>
