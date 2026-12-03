@@ -190,7 +190,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
           <div className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-3 text-[#17643a]">
             <p className="font-bold">ผู้จัดบันทึกว่าจ่ายแล้ว</p>
             <p className="text-sm">{thaiDate(it.paid_on)} · {formatBaht(it.paid_amount)} บาท · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
-            {it.transfer_proof_path && <div className="mt-2"><SignedFile path={it.transfer_proof_path} label="หลักฐานการโอน" /></div>}
+            {it.transfer_proof_path && <div className="mt-2"><SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /></div>}
           </div>
         )}
 

@@ -270,7 +270,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
       if (ready) zip.file(`ใบรับเงิน-${it.doc_no}-ฉบับยังไม่ลงนาม.pdf`, await receiptPdfBlob(it));
       await add(it.id_copy_path, "สำเนาบัตรประชาชน");
       await add(it.signed_receipt_path, "ใบรับเงิน-ลงนามแล้ว");
-      await add(it.transfer_proof_path, "หลักฐานการโอน");
+      await add(it.transfer_proof_path, "สลิปการโอน");
       const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `${it.doc_no} ${it.id_name ?? it.recipient_label}.zip`.replace(/[<>:"/\\|?*]/g, "-"); document.body.append(a); a.click(); a.remove();
@@ -352,8 +352,15 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
             <h3 className="font-bold">การจ่ายเงิน</h3>
             {it.pay_status === "paid" ? <>
               <p className="text-sm">บันทึกว่าจ่ายแล้ว · {thaiDate(it.paid_on)} · <b>{formatBaht(it.paid_amount)} บาท</b> · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
-              {it.transfer_proof_path && <SignedFile path={it.transfer_proof_path} label="หลักฐานการโอน" />}
-              <button type="button" onClick={() => { if (window.confirm("ยกเลิกการบันทึกว่าจ่ายแล้ว?")) void call("gt_staff_payout_paid_v1", { p_id: it.id, p_paid: false }, "ยกเลิกการบันทึกจ่ายแล้ว"); }} className="gt-outline-btn min-h-11 px-4 text-sm">ยกเลิกการบันทึก</button>
+              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /> : <p className="text-sm text-[#7a540c]">ยังไม่ได้แนบสลิป · ผู้รับจะเห็นสลิปในการ์ดของตัวเองเมื่อแนบแล้ว</p>}
+              <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-[#0b4f9e] bg-white px-4 text-center text-sm font-semibold text-[#0b3f86]">
+                {it.transfer_proof_path ? "🔄 เปลี่ยนสลิป / ใบเสร็จ" : "📎 แนบสลิปการโอน / ใบเสร็จ"}
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => {
+                  const p = await upload(e.target.files?.[0]); e.target.value = "";
+                  if (p) await call("gt_staff_payout_paid_v1", { p_id: it.id, p_paid: true, p_date: it.paid_on, p_amount: Number(it.paid_amount), p_method: it.paid_method, p_proof: p }, "แนบสลิปแล้ว · ผู้รับเห็นในการ์ดของตัวเอง");
+                }} />
+              </label>
+              <button type="button" onClick={() => { if (window.confirm("ยกเลิกการบันทึกว่าจ่ายแล้ว? (สลิปที่แนบจะถูกนำออกด้วย)")) void call("gt_staff_payout_paid_v1", { p_id: it.id, p_paid: false }, "ยกเลิกการบันทึกจ่ายแล้ว"); }} className="gt-outline-btn min-h-11 px-4 text-sm">ยกเลิกการบันทึก</button>
             </> : pay ? (
               <div className="space-y-2">
                 <div className="grid gap-2 sm:grid-cols-3">
@@ -362,7 +369,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
                   <label className="block text-sm font-semibold">วิธี<select className={input} value={pay.method} onChange={(e) => setPay({ ...pay, method: e.target.value as "cash" | "transfer" })}><option value="transfer">โอนเงิน</option><option value="cash">เงินสด</option></select></label>
                 </div>
                 <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border-2 border-[var(--gt-cta)] bg-white px-4 text-sm font-semibold">
-                  {pay.proof ? "✓ แนบหลักฐานการโอนแล้ว (เปลี่ยนไฟล์)" : "📎 แนบหลักฐานการโอน (ไม่บังคับ)"}
+                  {pay.proof ? "✓ แนบสลิปแล้ว (เปลี่ยนไฟล์)" : "📎 แนบสลิปการโอน / ใบเสร็จ (ผู้รับจะเห็น)"}
                   <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => { const p = await upload(e.target.files?.[0]); if (p) setPay({ ...pay, proof: p }); }} />
                 </label>
                 <p className="text-xs font-semibold text-[#7a540c]">ปุ่มนี้เป็นการบันทึกข้อมูลเท่านั้น ไม่ใช่คำสั่งโอนเงิน · ให้โอนผ่านธนาคารตามปกติก่อน · บันทึกแล้วการ์ดของผู้รับจะขึ้น “ได้รับแล้ว ✓”</p>
