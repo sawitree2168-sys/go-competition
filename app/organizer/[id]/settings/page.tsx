@@ -9,10 +9,11 @@ import { thaiDate } from "@/lib/division-display";
 import EventSettings from "../EventSettings";
 import ByeRuleSetting from "../ByeRuleSetting";
 import NameChangesAdmin from "../../_lib/NameChangesAdmin";
+import DivisionRuleSetting from "../DivisionRuleSetting";
 
 type Mode = "web" | "external" | "closed";
 const MODE_LABEL: Record<Mode, string> = { web: "รับสมัครผ่านเว็บนี้ (ผู้จัดอนุมัติ)", external: "ฟอร์มภายนอก เช่น Google Form", closed: "ปิดรับสมัคร" };
-type Ev = { title: string; event_date: string | null; registration_mode: Mode | null; registration_url: string | null; bye_sos_mode: string | null };
+type Ev = { title: string; event_date: string | null; registration_mode: Mode | null; registration_url: string | null; bye_sos_mode: string | null; division_check_rule: string | null };
 
 export default function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -23,7 +24,7 @@ function Settings({ id }: { id: string }) {
   const staff = useStaff();
   const [ev, setEv] = useState<Ev | null>(null);
   const load = useCallback(async () => {
-    const r = await staffDb()!.from("gt_tournaments").select("title,event_date,registration_mode,registration_url,bye_sos_mode").eq("id", id).maybeSingle();
+    const r = await staffDb()!.from("gt_tournaments").select("title,event_date,registration_mode,registration_url,bye_sos_mode,division_check_rule").eq("id", id).maybeSingle();
     setEv(r.data as Ev | null);
   }, [id]);
   useEffect(() => { if (staff.status === "staff") queueMicrotask(load); }, [staff.status, load]);
@@ -43,6 +44,7 @@ function Settings({ id }: { id: string }) {
       <section className="rounded-2xl border border-[#dbe3ef] bg-white p-4 shadow-sm">
         <h2 className="mb-3 font-['Kanit','Prompt',sans-serif] text-[20px] font-semibold text-[#0b2a5c]">กติกาการนับบาย (SOS)</h2>
         <ByeRuleSetting key={ev.bye_sos_mode ?? "none"} id={id} mode={ev.bye_sos_mode} onSaved={load} />
+        <DivisionRuleSetting key={ev.division_check_rule ?? "association"} id={id} rule={ev.division_check_rule} onSaved={load} />
         <NameChangesAdmin />
       </section>
       <Link href={`/tournaments/${id}`} className="inline-flex min-h-12 items-center rounded-xl border-2 border-[#0b3d91] bg-white px-4 font-['Prompt',sans-serif] text-base font-medium text-[#0b3d91]">◉ ดูหน้าสาธารณะของงาน</Link>

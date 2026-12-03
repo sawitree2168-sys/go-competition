@@ -351,7 +351,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
             </div>
             {div && effRank && fit === "out" && <Note tone="warn">ระดับ {effRank} ไม่อยู่ในช่วงของรุ่น {divisionLabel(div.name)} · ส่งได้ แต่ผู้จัดจะตรวจสอบก่อนอนุมัติ</Note>}
             {div && effRank && fit === "fit" && <Note tone="ok">ระดับ {effRank} ตรงกับรุ่นนี้</Note>}
-            <Note>ข้อมูลระดับฝีมือปรับตามเกณฑ์ที่ผู้จัดกำหนด</Note>
+            <Note>ข้อมูลระดับฝีมือปรับตามเกณฑ์ที่ผู้จัดกำหนด · ไม่แน่ใจรุ่น? <Link href="/kyu-check" target="_blank" className="font-semibold underline">เช็ครุ่นที่ควรแข่ง</Link></Note>
           </Section>
 
           <button type="button" onClick={next} className="gt-cta-btn flex min-h-14 w-full items-center justify-center gap-2 text-lg">
