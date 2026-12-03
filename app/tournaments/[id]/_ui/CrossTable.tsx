@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { crossTable } from "@/lib/competition-day.mjs";
+import { crossTable, standingRows } from "@/lib/competition-day.mjs";
 import { DEFAULT_AVATAR } from "./MatchCard";
 import FitZoom from "@/components/FitZoom";
 import PhotoCards from "@/components/PhotoCards";
@@ -71,7 +71,7 @@ export default function CrossTable({ title, rows, matches, byes, rounds = 5, lar
   /** athlete id -> photo URL; players without one get the default avatar */
   photos?: Record<string, string | null | undefined>;
 }) {
-  const table = crossTable(rows.filter((r) => r.athlete_id), matches, byes, rounds) as Row[];
+  const table = crossTable(standingRows(rows, matches, byes), matches, byes, rounds) as Row[];
   const roundCount = table[0]?.cells.length ?? rounds;
   const [view, setView] = useState<"cards" | "table" | "photos">("table");
   const [q, setQ] = useState("");
