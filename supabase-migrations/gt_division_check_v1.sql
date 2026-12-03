@@ -126,7 +126,7 @@ begin
     delete from gt_private.kyu_directory_stage_v1 where batch = v_batch;
     raise exception 'ทำเนียบคิวมีแค่ % คน — ไม่อัปเดต กันข้อมูลหาย', v_n;
   end if;
-  delete from gt_private.kyu_directory_v1;
+  delete from gt_private.kyu_directory_v1 where true; -- Supabase ห้าม DELETE ไม่มี WHERE
   insert into gt_private.kyu_directory_v1 (kyu_no, full_name, name_key, kyu_level, rec_level, rec_strength, updated_text, results)
   select s.kyu_no, x->>'full_name', gt_private.kyu_name_key_v1(x->>'full_name'), x->>'kyu_level', x->>'rec_level',
          nullif(x->>'rec_strength', '')::smallint, x->>'updated', coalesce(x->'results', '[]'::jsonb)
