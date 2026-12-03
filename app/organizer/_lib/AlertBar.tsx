@@ -56,7 +56,7 @@ export function buildAlerts(rows: DivisionStatus[], days: Map<string, DivisionDa
           key: `ceremony:${d.id}`, level: min <= 0 ? "red" : "amber", icon: "🏅",
           title: `มอบเหรียญ / ถ่ายรูป ${divisionLabel(d.name)} ${day.ceremony_at} (${countdownText(min)})`,
           detail: d.kind === "done" ? "แข่งครบแล้ว รายชื่อรับเหรียญพร้อม" : `ยังแข่งไม่ครบ (รอบ ${Math.max(...d.pools.map((p) => p.last))}/${d.rounds})`,
-          href: `/organizer/${eventId}#ceremony-${d.id}`, tab: "",
+          href: `/organizer/${eventId}/pairing#ceremony-${d.id}`, tab: "",
         });
       }
     }
@@ -130,7 +130,7 @@ export default function AlertBar() {
             <span aria-hidden="true">{open ? "▾" : "▴"}</span>
           </button>
         ) : (
-          <Link href={`/organizer/${day.eventId}#event-divisions`} className="gt-alertbar-main">✓ ไม่มีเรื่องรอ · ดูโต๊ะกรรมการ</Link>
+          <Link href={`/organizer/${day.eventId}/pairing#event-divisions`} className="gt-alertbar-main">✓ ไม่มีเรื่องรอ · ดูโต๊ะกรรมการ</Link>
         )}
         <button type="button" onClick={toggleSound} aria-pressed={sound} className="gt-alertbar-sound" title="เสียงแจ้งเตือน">{sound ? "🔔 เสียงเปิด" : "🔕 เปิดเสียง"}</button>
       </div>

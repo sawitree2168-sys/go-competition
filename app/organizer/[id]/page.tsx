@@ -1,295 +1,163 @@
 "use client";
 
-import EventSettings from "./EventSettings";
-import TestMode from "../_lib/TestMode";
 import Link from "next/link";
-import { use, useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { use, useCallback, useEffect, useState } from "react";
 import Gate from "../_lib/Gate";
-import { ErrorNote, staffDb, useAction, useStaff } from "../_lib/staff";
-import { divisionKey, divisionSortValue, thaiDate } from "@/lib/division-display";
-import { mapEntrantsToDivisions } from "@/lib/competition-day.mjs";
-import { OrganizerQueue } from "@/app/tournaments/[id]/_ui/RegisterPanel";
-import PaymentSettings from "./PaymentSettings";
-import { ChangePolicy, ChangeRequests } from "./ChangeRequests";
-import HelpDesk from "../_lib/HelpDesk";
-import IdentityMatches from "./IdentityMatches";
-import ByeRuleSetting from "./ByeRuleSetting";
-import DivisionBoard from "./DivisionBoard";
+import OrganizerShell, { AREA_MENU } from "../_lib/OrganizerShell";
+import { ErrorNote, staffDb, useStaff } from "../_lib/staff";
+import { useOrganizerLock } from "../_lib/lock";
+import { thaiDate } from "@/lib/division-display";
 
-type Division = { id: string; name: string };
-type Entrant = { source_row: number; full_name: string; institution: string; division_name: string };
-type ImportResult = { source_row: number; outcome: string };
-type Mode = "web" | "external" | "closed";
-
-const MODE_LABEL: Record<Mode, string> = { web: "รับสมัครผ่านเว็บนี้ (ผู้จัดอนุมัติ)", external: "ฟอร์มภายนอก เช่น Google Form", closed: "ปิดรับสมัคร" };
-
-type Notice = { id: string; title: string; body: string | null; created_at: string };
-
-function Announcements({ id }: { id: string }) {
-  const [list, setList] = useState<Notice[]>([]);
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const action = useAction();
-  const load = useCallback(async () => {
-    const { data } = await staffDb()!.from("gt_announcements").select("id,title,body,created_at").eq("tournament_id", id).order("created_at", { ascending: false }).limit(50);
-    setList((data ?? []) as Notice[]);
-  }, [id]);
-  useEffect(() => { queueMicrotask(load); }, [load]);
-  const post = async () => {
-    if (!title.trim()) return action.setError("กรุณาใส่หัวข้อประกาศ");
-    const res = await action.run(() => staffDb()!.rpc("gt_staff_post_announcement_v1", { p_tournament: id, p_title: title.trim(), p_body: body.trim() }));
-    if (res) { setTitle(""); setBody(""); await load(); }
-  };
-  const remove = async (n: Notice) => {
-    const res = await action.run(() => staffDb()!.rpc("gt_staff_delete_announcement_v1", { p_id: n.id }));
-    if (res) await load();
-  };
-  return (
-    <div className="space-y-3">
-      <label className="block text-sm font-semibold">หัวข้อ
-        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="เช่น เลื่อนเวลาเริ่มรอบที่ 3 เป็น 13:30 น." className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 font-normal" />
-      </label>
-      <label className="block text-sm font-semibold">รายละเอียด (ไม่บังคับ)
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} rows={3} className="mt-1 block w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 py-2 font-normal" />
-      </label>
-      <button type="button" onClick={post} disabled={action.busy} className="gt-gold-btn min-h-11 px-5 disabled:opacity-60">โพสต์ประกาศ</button>
-      <ErrorNote text={action.error} />
-      {list.length > 0 && (
-        <ul className="divide-y divide-[var(--gt-line)] rounded-xl border border-[var(--gt-line)]">
-          {list.map((n) => (
-            <li key={n.id} className="flex items-start gap-3 px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{n.title}</p>
-                {n.body && <p className="whitespace-pre-line text-sm text-[var(--gt-muted)]">{n.body}</p>}
-                <p className="text-xs text-[var(--gt-muted)]">{new Date(n.created_at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "short" })}</p>
-              </div>
-              <button type="button" onClick={() => remove(n)} disabled={action.busy} className="min-h-10 shrink-0 px-2 text-sm font-semibold text-[var(--gt-bad)] hover:underline">ลบ</button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-function VenueField({ id, venue, onSaved }: { id: string; venue: string | null; onSaved: () => void }) {
-  const [v, setV] = useState(venue ?? "");
-  const [saved, setSaved] = useState(false);
-  const action = useAction();
-  const save = async () => {
-    setSaved(false);
-    const res = await action.run(() => staffDb()!.rpc("gt_staff_set_venue_v1", { p_tournament: id, p_venue: v.trim() }));
-    if (res) { setSaved(true); onSaved(); }
-  };
-  return (
-    <div className="space-y-2">
-      <label className="block text-sm font-semibold">สถานที่แข่งขัน
-        <span className="mt-1 flex gap-2">
-          <input value={v} onChange={(e) => { setV(e.target.value); setSaved(false); }} maxLength={160} placeholder="เช่น ศูนย์การค้า … ชั้น 3" className="block min-h-11 min-w-0 flex-1 rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 font-normal" />
-          <button type="button" onClick={save} disabled={action.busy} className="gt-gold-btn min-h-11 shrink-0 px-4 disabled:opacity-60">บันทึก</button>
-        </span>
-      </label>
-      {saved && <p className="text-sm text-[var(--gt-ok)]">บันทึกแล้ว · แสดงในหน้ารวมการแข่งขันและหน้ารายละเอียดงาน</p>}
-      <ErrorNote text={action.error} />
-    </div>
-  );
-}
-
-function RegistrationSettings({ id, mode, url, onSaved }: { id: string; mode: Mode; url: string | null; onSaved: () => void }) {
-  const [m, setM] = useState<Mode>(mode);
-  const [u, setU] = useState(url ?? "");
-  const [saved, setSaved] = useState(false);
-  const action = useAction();
-  const save = async () => {
-    setSaved(false);
-    const res = await action.run(() => staffDb()!.rpc("gt_staff_set_registration_mode_v1", { p_tournament: id, p_mode: m, p_url: m === "closed" ? null : u.trim() }));
-    if (res) { setSaved(true); onSaved(); }
-  };
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {(Object.keys(MODE_LABEL) as Mode[]).map((k) => (
-          <label key={k} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm ${m === k ? "border-[var(--gt-brand)] font-semibold" : "border-[var(--gt-line)]"}`}>
-            <input type="radio" name="reg-mode" checked={m === k} onChange={() => { setM(k); setSaved(false); }} />{MODE_LABEL[k]}
-          </label>
-        ))}
-      </div>
-      {m !== "closed" && (
-        <label className="block text-sm">{m === "web" ? "ลิงก์ Google Form เพิ่มเติม (ไม่บังคับ) · ผู้สมัครเลือกได้ว่าจะสมัครในเว็บหรือในฟอร์ม" : "ลิงก์แบบฟอร์ม (ไม่บังคับ)"}
-          <input value={u} onChange={(e) => { setU(e.target.value); setSaved(false); }} placeholder="https://forms.gle/…" className="mt-1 block min-h-11 w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3" />
-        </label>
-      )}
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={save} disabled={action.busy} className="gt-gold-btn min-h-11 px-5 disabled:opacity-60">บันทึก</button>
-        {saved && <span className="text-sm text-[var(--gt-ok)]">บันทึกแล้ว · หน้าสาธารณะอัปเดตภายใน 30 วินาที</span>}
-      </div>
-      <ErrorNote text={action.error} />
-    </div>
-  );
-}
+type Ev = { title: string; event_date: string | null; venue: string | null };
 
 export default function OrganizerEvent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <Gate><EventConsole id={id} /></Gate>;
+  return <Gate><OrganizerShell eventId={id} active="overview"><Overview id={id} /></OrganizerShell></Gate>;
 }
 
-function EventConsole({ id }: { id: string }) {
+const ui = "font-['Prompt',sans-serif]";
+const head = "font-['Kanit','Prompt',sans-serif]";
+const body = "font-['Sarabun','Prompt',sans-serif]";
+
+function Overview({ id }: { id: string }) {
   const staff = useStaff();
-  const [event, setEvent] = useState<{ title: string; event_date: string | null; registration_mode: Mode | null; registration_url: string | null; venue: string | null; bye_sos_mode: string | null } | null>(null);
-  const [divisions, setDivisions] = useState<Division[]>([]);
-  const [entrants, setEntrants] = useState<Entrant[]>([]);
-  const [regCount, setRegCount] = useState<Map<string, number>>(new Map());
-  const [status, setStatus] = useState<Map<string, { last: number; pending: number; checked: number; seats: number }>>(new Map());
-  const [settingsOpen,setSettingsOpen]=useState(false);
-  const [rosterOpen,setRosterOpen]=useState(false);
-  const [rosterQuery,setRosterQuery]=useState("");
+  const router = useRouter();
+  const { lock } = useOrganizerLock();
+  const [ev, setEv] = useState<Ev | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [summary, setSummary] = useState<string>("");
-  const action = useAction();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     const db = staffDb()!;
-    const access=await db.rpc("gt_can_manage_tournament_v1",{p_tournament:id});
-    if(access.error||access.data!==true){setEvent(null);setLoaded(true);return;}
-    const [ev, dv, en, rg, mt] = await Promise.all([
-      db.from("gt_tournaments").select("title,event_date,registration_mode,registration_url,venue,bye_sos_mode").eq("id", id).maybeSingle(),
-      db.from("gt_divisions").select("id,name").eq("tournament_id", id),
-      db.from("gt_public_entrants").select("source_row,full_name,institution,division_name").eq("tournament_id", id).order("source_row").limit(2000),
-      db.from("gt_registrations").select("division_id").eq("tournament_id", id).eq("registration_status", "confirmed").limit(5000),
-      db.from("gt_matches").select("division_id,round_number,state,black_checkin_at,white_checkin_at").eq("tournament_id", id).neq("state", "void").limit(10000),
-    ]);
-    const st = new Map<string, { last: number; pending: number; checked: number; seats: number }>();
-    type M = { division_id: string; round_number: number; state: string; black_checkin_at: string | null; white_checkin_at: string | null };
-    for (const m of (mt.data ?? []) as M[]) {
-      const cur = st.get(m.division_id) ?? { last: 0, pending: 0, checked: 0, seats: 0 };
-      if (m.round_number > cur.last) Object.assign(cur, { last: m.round_number, checked: 0, seats: 0 });
-      if (m.round_number === cur.last) { cur.seats += 2; cur.checked += (m.black_checkin_at ? 1 : 0) + (m.white_checkin_at ? 1 : 0); }
-      if (m.state !== "verified") cur.pending += 1;
-      st.set(m.division_id, cur);
-    }
-    setStatus(st);
-    setEvent(ev.data);
-    setDivisions(((dv.data ?? []) as Division[]).sort((a, b) => divisionSortValue(a.name) - divisionSortValue(b.name)));
-    setEntrants((en.data ?? []) as Entrant[]);
-    const counts = new Map<string, number>();
-    for (const r of (rg.data ?? []) as { division_id: string }[]) counts.set(r.division_id, (counts.get(r.division_id) ?? 0) + 1);
-    setRegCount(counts);
+    const access = await db.rpc("gt_can_manage_tournament_v1", { p_tournament: id });
+    if (access.error || access.data !== true) { setEv(null); setLoaded(true); return; }
+    const r = await db.from("gt_tournaments").select("title,event_date,venue").eq("id", id).maybeSingle();
+    setEv(r.data as Ev | null);
     setLoaded(true);
   }, [id]);
-
   useEffect(() => { if (staff.status === "staff") queueMicrotask(load); }, [staff.status, load]);
 
-  const mapping = useMemo(() => mapEntrantsToDivisions(entrants, divisions, divisionKey), [entrants, divisions]);
-  const sheetCount = useMemo(() => {
-    const byDiv = new Map<string, number>();
-    for (const r of mapping.rows) byDiv.set(r.division_id, (byDiv.get(r.division_id) ?? 0) + 1);
-    return byDiv;
-  }, [mapping]);
-
-  const runImport = async () => {
-    if (!mapping.rows.length) return;
-    if (!window.confirm(`นำเข้ารายชื่อจากใบสมัคร ${mapping.rows.length} รายการเข้าสู่ทะเบียนนักกีฬาสำหรับจัดคู่จริง? ระบบจะพยายามเชื่อมกับประวัติเดิม และแจ้งรายการที่ต้องตรวจสอบชื่อซ้ำ ไม่ใช่การยืนยันผลการแข่งขัน`)) return;
-    setSummary("");
-    const res = await action.run<ImportResult[]>(() =>
-      staffDb()!.rpc("gt_staff_import_entrants_v1", { p_tournament: id, p_rows: mapping.rows }));
-    if (!res) return;
-    const result = res.data ?? [];
-    const tally = new Map<string, number>();
-    for (const r of result) { const k = r.outcome.startsWith("error") ? "error" : r.outcome; tally.set(k, (tally.get(k) ?? 0) + 1); }
-    const label: Record<string, string> = { created: "สร้างนักกีฬาใหม่", linked_existing: "ผูกกับนักกีฬาเดิม", needs_review: "ต้องตรวจสอบชื่อซ้ำ", entrant_not_found: "ไม่พบแถว", division_not_in_tournament: "รุ่นไม่ตรง", error: "ผิดพลาด" };
-    setSummary([...tally].map(([k, n]) => `${label[k] ?? k} ${n} คน`).join(" · "));
-    const problems = result.filter((r) => r.outcome !== "created" && r.outcome !== "linked_existing");
-    if (problems.length) action.setError(`มี ${problems.length} แถวที่นำเข้าไม่ได้ (แถวที่ ${problems.map((p) => p.source_row).join(", ")})`);
-    await load();
+  const doLock = async (then?: string) => {
+    if (busy) return;
+    setBusy(then ? "pairing" : "lock"); setError("");
+    try {
+      await lock(then ? "pairing" : "organizer-button");
+      if (then) router.push(then);
+    } catch (e) {
+      setError(`ล็อกไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`);
+      // หน้าจับคู่จะพยายามล็อกอีกครั้งเมื่อเปิด จึงไปต่อได้
+      if (then) router.push(then);
+    } finally { setBusy(""); }
   };
 
-  const readyToImport = mapping.rows.length > 0 && mapping.rows.some(r => (regCount.get(r.division_id) ?? 0) < (sheetCount.get(r.division_id) ?? 0));
-  const searchRoster = rosterQuery.trim().toLocaleLowerCase("th");
-  const rosterRows = entrants.filter(r => !searchRoster || [r.full_name,r.institution,r.division_name].some(x => (x||"").toLocaleLowerCase("th").includes(searchRoster)));
-  if (!loaded) return <p className="py-10 text-center text-[var(--gt-muted)]">กำลังโหลด…</p>;
-  if (!event) return <p className="py-10 text-center">ไม่พบรายการนี้</p>;
+  if (!loaded) return <p className="py-10 text-center text-slate-500">กำลังโหลด…</p>;
+  if (!ev) return <p className="py-10 text-center">ไม่พบรายการนี้ หรือบัญชีนี้ไม่มีสิทธิ์จัดการงานนี้</p>;
+  const pairing = `/organizer/${id}/pairing`;
+  const cards = AREA_MENU.filter((m) => m.key !== "overview");
 
   return (
     <div className="space-y-5">
-      <div>
-        <Link href="/organizer" className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← รายการทั้งหมด</Link>
-        <h1 className="mt-1 text-xl font-bold">{event.title}</h1>
-        <p className="text-sm text-[var(--gt-muted)]">{thaiDate(event.event_date)}</p>
-      </div>
-
-      <nav aria-label="ศูนย์ควบคุมรายการแข่งขัน" className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-2 shadow-sm sm:grid-cols-3 lg:grid-cols-5">
-        <a href="#help-desk" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[#c62828] bg-[#fdecec] px-2 text-center text-sm font-bold text-[#b71c1c]">🆘 แก้ปัญหาหน้างาน</a>
-        <a href="#event-divisions" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] bg-[var(--gt-cta)] px-2 text-center text-sm font-bold text-white">▦ จับคู่ / ลงผล</a>
-        <Link href={`/organizer/${id}/referees`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">✓ จัดการกรรมการ</Link>
-        <Link href={`/organizer/${id}/prizes`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-center text-sm font-bold">🏆 รางวัล / โอนเงิน</Link>
-        <Link href={`/organizer/payouts?event=${id}`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-center text-sm font-bold">💰 เอกสารการรับเงิน</Link>
-        <Link href={`/organizer/${id}/finance`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-center text-sm font-bold">📊 สรุปรายรับ–ค่าใช้จ่าย</Link>
-        <Link href={`/organizer/${id}/certificates`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-center text-sm font-bold">📜 ใบประกาศ</Link>
-        <Link href={`/tournaments/${id}`} className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">◉ หน้าสาธารณะ</Link>
-        <button type="button" aria-pressed={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)} className="min-h-16 rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-2 text-sm font-bold">⚙ ตั้งค่างาน</button>
-      </nav>
-      <TestMode eventId={id} />
-      <HelpDesk eventId={id} />
-      {settingsOpen && <EventSettings id={id} onSaved={load}/>}
-      <section id="event-readiness" aria-label="ภาพรวมเตรียมแข่งขัน" className="rounded-2xl border-[3px] border-[#d4a63d] bg-[var(--gt-surface)] p-4 shadow-sm">
-        <div className="mb-3 rounded-xl bg-[linear-gradient(110deg,#0d67c9,#073e8e)] p-4 text-white">
-          <h2 className="text-xl font-bold">ศูนย์เตรียมการแข่งขัน · ข้อมูลจริง</h2>
-          <p className="mt-1 text-sm text-white/90">รายชื่อจากใบสมัคร กับรายชื่อที่ผูกทะเบียนนักกีฬาเพื่อจับคู่ เป็นข้อมูลคนละขั้นตอน</p>
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border-2 border-[#82afe2] p-3"><p className="text-xs text-[var(--gt-muted)]">รายชื่อในใบสมัคร</p><strong className="gt-num block text-3xl text-[var(--gt-cta)]">{entrants.length}</strong><small>รายการ · ยังไม่ใช่ยอดยืนยัน</small></div>
-          <div className="rounded-xl border-2 border-[#82afe2] p-3"><p className="text-xs text-[var(--gt-muted)]">จับคู่รุ่นได้</p><strong className="gt-num block text-3xl text-[var(--gt-cta)]">{mapping.rows.length}</strong><small>รายการพร้อมตรวจนำเข้า</small></div>
-          <div className="rounded-xl border-2 border-[#82afe2] p-3"><p className="text-xs text-[var(--gt-muted)]">นักกีฬายืนยันในระบบ</p><strong className="gt-num block text-3xl text-[var(--gt-cta)]">{[...regCount.values()].reduce((a,b)=>a+b,0)}</strong><small>ทะเบียนสำหรับจับคู่</small></div>
-          <div className="rounded-xl border-2 border-[#82afe2] p-3"><p className="text-xs text-[var(--gt-muted)]">โต๊ะรอผล</p><strong className="gt-num block text-3xl text-[var(--gt-cta)]">{[...status.values()].reduce((a,b)=>a+b.pending,0)}</strong><small>จากรอบที่ประกาศแล้ว</small></div>
-        </div>
-        {readyToImport && <div className="mt-3 rounded-xl border-2 border-[#e2b44e] bg-[#fff8df] p-3 text-[#533e12]">
-          <strong>มีรายชื่อใบสมัครที่ยังไม่ได้เข้าสู่ระบบจับคู่</strong>
-          <p className="mt-1 text-sm">ตรวจรายชื่อและระดับฝีมือก่อนนำเข้า · หลังนำเข้าอาจมีรายการชื่อซ้ำต้องตรวจอีกครั้ง และสามารถแก้ข้อมูลผู้สมัครก่อนออกคู่ได้</p>
-        </div>}
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" aria-expanded={rosterOpen} onClick={()=>setRosterOpen(v=>!v)} className="min-h-12 rounded-xl border-2 border-[#d4a63d] bg-[var(--gt-cta)] px-4 font-bold text-white">{rosterOpen?"ซ่อนใบสมัคร":"ตรวจรายชื่อจากใบสมัคร"}</button>
-          <button type="button" onClick={runImport} disabled={action.busy || mapping.rows.length===0} className="min-h-12 rounded-xl border-2 border-[#d4a63d] bg-[var(--gt-gold-soft)] px-4 font-bold disabled:opacity-50">{action.busy?"กำลังนำเข้า…":`ตรวจยืนยันและนำเข้า ${mapping.rows.length} รายการ`}</button>
-        </div>
-        <ErrorNote text={action.error}/>
-        {summary && <p role="status" className="mt-3 rounded-lg border border-[var(--gt-line)] p-3 text-sm">{summary}</p>}
-        {mapping.unmatched.length>0 && <p className="mt-2 text-sm text-[var(--gt-warn)]">จับคู่รุ่นไม่ได้ {mapping.unmatched.length} รายการ กรุณาตรวจชื่อรุ่นก่อนนำเข้า</p>}
-        {rosterOpen && <div className="mt-4 space-y-2">
-          <label className="block text-sm font-semibold">ค้นหารายชื่อ สถาบัน หรือรุ่น
-            <input value={rosterQuery} onChange={e=>setRosterQuery(e.target.value)} type="search" placeholder="พิมพ์ชื่อนักกีฬา / สถาบัน / รุ่น" className="mt-1 min-h-12 w-full rounded-xl border-2 border-[#87b3e6] bg-[var(--gt-surface)] px-3"/>
-          </label>
-          <p className="text-xs text-[var(--gt-muted)]">แสดง {rosterRows.length} จาก {entrants.length} รายการในใบสมัคร · ยังไม่ได้ใช้จับคู่</p>
-          <div className="max-h-[28rem] overflow-auto rounded-xl border-2 border-[#87b3e6]">
-            <table className="w-full min-w-[540px] border-collapse text-left text-sm">
-              <thead className="sticky top-0 bg-[#095ab6] text-white"><tr><th className="p-3">แถว</th><th className="p-3">นักกีฬา</th><th className="p-3">สถาบัน</th><th className="p-3">รุ่นที่สมัคร</th></tr></thead>
-              <tbody>{rosterRows.map((r,i)=><tr key={r.source_row} className={i%2?"bg-[var(--gt-surface-2)]":""}>
-                <td className="border-b border-[var(--gt-line)] p-3">{r.source_row}</td><td className="border-b border-[var(--gt-line)] p-3 font-semibold">{r.full_name}</td><td className="border-b border-[var(--gt-line)] p-3">{r.institution||"—"}</td><td className="border-b border-[var(--gt-line)] p-3">{r.division_name}</td>
-              </tr>)}</tbody>
-            </table>
+      {/* title + lock status */}
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+        <div className="min-w-0">
+          <nav aria-label="breadcrumb" className={`${ui} text-[15px] text-slate-600`}>
+            <Link href="/organizer" className="text-[#0b4fb3] hover:underline">ผู้จัดการแข่งขัน</Link> <span aria-hidden>/</span> ภาพรวม
+          </nav>
+          <h1 className={`${head} mt-1 text-[30px] font-semibold leading-tight sm:text-[38px]`}>จัดการการแข่งขัน</h1>
+          <p className={`${head} mt-1 border-l-[5px] border-[#d4a634] pl-3 text-[22px] font-semibold leading-snug text-[#0b2a5c] sm:text-[28px]`}>{ev.title}</p>
+          <div className={`${body} mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[17px] text-black`}>
+            <span className="inline-flex items-center gap-2">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" strokeLinecap="round" /></svg>
+              {ev.event_date ? thaiDate(ev.event_date) : "ยังไม่กำหนดวันที่"}
+            </span>
+            <span aria-hidden className="hidden h-5 w-px bg-slate-400 sm:block" />
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.4" /></svg>
+              <span className="break-words">{ev.venue || "ยังไม่ระบุสถานที่"}</span>
+            </span>
           </div>
-        </div>}
-      </section>
-      <section id="event-divisions" className="space-y-2">
-        <h2 className="text-lg font-bold">โต๊ะกรรมการ · ทุกรุ่น</h2>
-        <p className="text-sm text-[var(--gt-muted)]">รุ่นที่ลงผลครบแล้วขึ้นก่อน ระบบไม่จับคู่เอง แอดมินตรวจผลแล้วกดจับคู่ทีละรุ่น</p>
-        {settingsOpen && <ByeRuleSetting key={event.bye_sos_mode ?? "none"} id={id} mode={event.bye_sos_mode} onSaved={load} />}
-        <DivisionBoard sheet={sheetCount} />
-      </section>
-
-      {settingsOpen && <>
-      <section className="gt-card p-4">
-        <VenueField key={event.venue ?? ""} id={id} venue={event.venue} onSaved={load} />
-      </section>
-
-      <section className="gt-card flex flex-wrap items-center gap-3 p-4">
-        <div className="mr-auto min-w-0">
-          <h2 className="font-bold">3. กรรมการ</h2>
-          <p className="text-sm text-[var(--gt-muted)]">สร้างลิงก์ + รหัส 6 หลัก ให้กรรมการเช็คอินและลงผลจากมือถือ ไม่ต้องสมัครบัญชี</p>
         </div>
-        <Link href={`/organizer/${id}/referees`} className="gt-gold-btn inline-flex min-h-12 items-center px-5">จัดการกรรมการ</Link>
+        <div className={`${ui} grid shrink-0 grid-cols-2 gap-2 sm:flex`}>
+          <span className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#fbe9b7] px-4 text-[15px] font-medium text-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/organizer-ui/icon-lock.png" alt="" className="h-5 w-5 object-contain brightness-0" /> <span className="hidden sm:inline">ส่วนผู้จัด</span>ปลดล็อกแล้ว
+          </span>
+          <button type="button" onClick={() => doLock()} disabled={!!busy} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-[#0b3d91] bg-white px-4 text-[15px] font-medium text-[#0b3d91] hover:bg-[#f1f5fc] disabled:opacity-60">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/organizer-ui/icon-lock.png" alt="" className="h-5 w-5 object-contain" /> {busy === "lock" ? "กำลังล็อก…" : "ล็อกส่วนผู้จัด"}
+          </button>
+        </div>
+      </div>
+      <ErrorNote text={error} />
+
+      {/* pairing banner */}
+      <section className="relative overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#0a2f78,#0b3d91_55%,#1556c0)] text-white shadow-[0_6px_20px_rgba(11,42,92,0.25)]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/organizer-ui/gold-curve-left.png" alt="" aria-hidden="true" className="pointer-events-none absolute -left-8 -top-6 h-16 w-auto sm:h-20" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/organizer-ui/gold-curve-right.png" alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-5 -right-6 h-14 w-auto sm:h-20" />
+        <div className="relative grid gap-4 p-5 sm:p-6 md:grid-cols-[150px_minmax(0,1fr)_auto] md:items-center md:gap-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/organizer-ui/board-stones-light.png" alt="" aria-hidden="true" className="absolute right-3 top-3 h-20 w-20 object-contain md:static md:h-[140px] md:w-[140px]" />
+          <div className="min-w-0 pr-20 md:border-l-4 md:border-[#f1c75b] md:pl-5 md:pr-0">
+            <h2 className={`${head} border-l-4 border-[#f1c75b] pl-3 text-[24px] font-semibold leading-tight sm:text-[32px] md:border-0 md:pl-0`}>จับคู่ / ลงผลการแข่งขัน</h2>
+            <p className={`${head} mt-1 pl-4 text-[18px] font-medium text-white/95 sm:text-[22px] md:pl-0`}>สำหรับใช้งานหน้างาน</p>
+            <p className={`${body} mt-2 hidden items-center gap-2 text-[16px] text-white/90 md:flex`}>🔒 กลับหน้าผู้จัด ต้องยืนยันรหัสผ่าน</p>
+          </div>
+          <div>
+            <button type="button" onClick={() => doLock(pairing)} disabled={!!busy}
+              className={`${head} flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-[linear-gradient(180deg,#f7da86,#e0b245_55%,#c99a2e)] px-6 text-[22px] font-semibold text-[#111] shadow-[0_3px_0_#a37a1f] hover:brightness-105 disabled:opacity-70 sm:text-[24px]`}>
+              {busy === "pairing" ? "กำลังล็อกส่วนผู้จัด…" : <>เข้าสู่หน้าจับคู่ <span aria-hidden>→</span></>}
+            </button>
+            <p className={`${body} mt-3 flex items-center justify-center gap-2 text-[16px] text-white/90 md:hidden`}>🔒 กลับหน้าผู้จัด ต้องยืนยันรหัสผ่าน</p>
+          </div>
+        </div>
       </section>
 
+      {/* menu cards: 2 columns on phones, 3 on desktop */}
+      <section aria-labelledby="manage-title">
+        <h2 id="manage-title" className={`${head} mb-3 border-l-[5px] border-[#d4a634] pl-3 text-[26px] font-semibold leading-tight`}>จัดการงาน</h2>
+        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          {cards.map((m) => (
+            <li key={m.key}>
+              <Link href={m.href(id)} className="group flex h-full min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#dbe3ef] bg-white p-3 text-center shadow-[0_2px_8px_rgba(11,42,92,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(11,42,92,0.14)] sm:min-h-[132px] lg:flex-row lg:justify-start lg:gap-4 lg:p-5 lg:text-left">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={m.icon} alt="" className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14" />
+                <span className="min-w-0 lg:flex-1">
+                  <span className={`${head} block text-[18px] font-semibold leading-snug text-black sm:text-[21px]`}>{m.label}</span>
+                  <span className={`${body} mt-0.5 hidden text-[15px] text-slate-600 sm:block`}>{m.hint}</span>
+                </span>
+                <span aria-hidden className="hidden text-2xl text-slate-500 group-hover:text-[#0b3d91] lg:block">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-      </>}
+      {/* private area note */}
+      <section className="flex items-center gap-4 rounded-2xl border border-[#dbe3ef] bg-white p-4 shadow-[0_2px_8px_rgba(11,42,92,0.08)] sm:p-5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/organizer-ui/icon-shield.png" alt="" className="h-12 w-11 shrink-0 object-contain sm:h-14 sm:w-12" />
+        <span aria-hidden className="h-12 w-[3px] shrink-0 rounded bg-[#d4a634]" />
+        <div className="min-w-0 sm:flex sm:items-baseline sm:gap-4">
+          <p className={`${head} text-[20px] font-semibold leading-snug sm:text-[24px]`}>พื้นที่ส่วนตัวของผู้จัด</p>
+          <p className={`${body} text-[16px] text-slate-600`}>การตั้งค่าและการเงินเข้าถึงได้หลังยืนยันรหัสผ่าน</p>
+        </div>
+      </section>
+
+      {/* user + sign out (phones; desktop has them in the top bar) */}
+      <div className={`${ui} flex items-center justify-between gap-3 border-t border-[#c9d4e5] pt-4 lg:hidden`}>
+        <span className="flex min-w-0 items-center gap-2 text-[17px] text-black">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0b3d91" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" /></svg>
+          <span className="truncate">{staff.status === "staff" ? staff.email : ""}</span>
+        </span>
+        <button type="button" onClick={() => staffDb()?.auth.signOut()} className="inline-flex min-h-12 shrink-0 items-center gap-2 px-2 text-[17px] font-medium text-[#0b3d91]">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" /><path d="M9 16l-4-4 4-4M5 12h11" /></svg>
+          ออกจากระบบ
+        </button>
+      </div>
     </div>
   );
 }

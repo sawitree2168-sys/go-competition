@@ -3,155 +3,262 @@
 import Link from "next/link";
 import { use, useCallback, useEffect, useState } from "react";
 import Gate from "../../_lib/Gate";
-import EventPeople from "./EventPeople";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
+import OrganizerShell from "../../_lib/OrganizerShell";
+import { KIND_LABEL } from "@/lib/easy-auth.mjs";
 
-type Referee = { id: string; referee_name: string; expires_at: string; revoked_at: string | null; last_used_at: string | null; created_at: string; locked: boolean };
+type Row = {
+  id: string; name: string; kind: "account" | "link"; user_id: string | null;
+  expires_at: string; revoked_at: string | null; last_used_at: string | null; created_at: string;
+  locked: boolean; active: boolean; match: { user_id: string; name: string } | null;
+};
+type Person = { user_id: string; name: string; kind?: string };
 type Created = { name: string; link: string; code: string; expires_at: string };
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—");
-
-/** End of the given day in Thailand (23:59 +07:00). */
 const endOfDayBangkok = (date: string) => new Date(`${date}T23:59:00+07:00`).toISOString();
 const todayBangkok = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
+const key = (s: string) => s.toLowerCase().replace(/[\s.\-_()]/g, "");
+
+const input = "min-h-12 w-full rounded-xl border border-[#c9d6ea] bg-white px-3 text-base text-black focus:border-[#0b3f86] focus:outline-none focus:ring-2 focus:ring-[#e3b23c]/50";
+const navyBtn = "inline-flex min-h-11 items-center justify-center rounded-xl bg-gradient-to-r from-[#0a2a63] to-[#1452b8] px-4 font-semibold text-white shadow-sm disabled:opacity-60";
+const outlineBtn = "inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-[#0b3f86] bg-white px-4 font-semibold text-[#0b3f86] disabled:opacity-60";
+const dangerBtn = "inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-[#c0392b] bg-white px-4 font-semibold text-[#c0392b] disabled:opacity-60";
 
 export default function RefereesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <Gate><Referees id={id} /></Gate>;
+  return <Gate><OrganizerShell eventId={id} active="referees"><Referees id={id} /></OrganizerShell></Gate>;
 }
 
 function Referees({ id }: { id: string }) {
   const staff = useStaff();
-  const [event, setEvent] = useState<{ title: string; event_date: string | null } | null>(null);
-  const [rows, setRows] = useState<Referee[] | null>(null);
-  const [name, setName] = useState("");
+  const [title, setTitle] = useState("");
+  const [eventDate, setEventDate] = useState<string | null>(null);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [pairing, setPairing] = useState<Person[]>([]);
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<Person[] | null>(null);
+  const [showLink, setShowLink] = useState(false);
   const [until, setUntil] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
   const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState("");
   const action = useAction();
   const { setError } = action;
 
   const load = useCallback(async () => {
     const db = staffDb()!;
-    const [ev, list] = await Promise.all([
+    const [ev, roster, people] = await Promise.all([
       db.from("gt_tournaments").select("title,event_date").eq("id", id).maybeSingle(),
-      db.rpc("gt_staff_list_referees_v1", { p_tournament: id }),
+      db.rpc("gt_staff_referee_roster_v1", { p_tournament: id }),
+      db.rpc("gt_staff_event_people_v1", { p_tournament: id }),
     ]);
-    setEvent(ev.data);
-    setRows((list.data ?? []) as Referee[]);
-    if (list.error) setError("โหลดรายชื่อกรรมการไม่ได้: " + list.error.message);
+    if (ev.data) { setTitle(ev.data.title); setEventDate(ev.data.event_date); }
+    if (roster.error) setError("โหลดรายชื่อกรรมการไม่ได้: " + roster.error.message);
+    setRows((roster.data ?? []) as Row[]);
+    setPairing(((people.data as { pairing?: Person[] } | null)?.pairing ?? []) as Person[]);
   }, [id, setError]);
 
   useEffect(() => { if (staff.status === "staff") queueMicrotask(load); }, [staff.status, load]);
 
-  const defaultUntil = () => {
-    const d = event?.event_date && event.event_date >= todayBangkok() ? event.event_date : todayBangkok();
-    return d;
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { queueMicrotask(() => setFound(null)); return; }
+    const t = setTimeout(async () => {
+      const { data } = await staffDb()!.rpc("gt_staff_people_search_v1", { p_tournament: id, p_query: term });
+      setFound((data ?? []) as Person[]);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q, id]);
+
+  const active = (rows ?? []).filter((r) => r.active);
+  const history = (rows ?? []).filter((r) => !r.active);
+  const isReferee = (uid: string) => active.some((r) => r.user_id === uid);
+  const isPairing = (uid: string) => pairing.some((p) => p.user_id === uid);
+  const exactAccount = found?.find((p) => key(p.name) === key(q.trim()));
+
+  const done = async (msg: string) => { setNotice(msg); await load(); };
+
+  const setRole = async (p: Person, role: "referee" | "pairing", on: boolean) => {
+    if (!on && !window.confirm(`ลบ ${p.name} ออกจาก${role === "referee" ? "กรรมการ" : "แอดมินจับคู่"}ของงานนี้?`)) return;
+    setNotice("");
+    const r = await action.run(() => staffDb()!.rpc("gt_staff_set_event_role_v1", { p_tournament: id, p_user: p.user_id, p_role: role, p_on: on }));
+    if (r) await done(on ? `เพิ่ม ${p.name} เป็น${role === "referee" ? "กรรมการ" : "แอดมินจับคู่"}แล้ว · ${role === "referee" ? "โหมดกรรมการขึ้นในหน้า “บัญชีของฉัน” ของคนนี้ทันที" : ""}` : `ลบ ${p.name} ออกแล้ว`);
   };
 
-  const create = async (e: React.FormEvent) => {
+  const remove = async (r: Row) => {
+    if (r.kind === "account" && r.user_id) return setRole({ user_id: r.user_id, name: r.name }, "referee", false);
+    if (!window.confirm(`ลบ ${r.name} ออกจากกรรมการ? ลิงก์และรหัสของคนนี้จะใช้ไม่ได้ทันที`)) return;
+    setNotice("");
+    const ok = await action.run(() => staffDb()!.rpc("gt_staff_revoke_referee_v1", { p_id: r.id }));
+    if (ok) await done(`ลบ ${r.name} ออกแล้ว`);
+  };
+
+  const linkAccount = async (r: Row) => {
+    if (!r.match) return;
+    setNotice("");
+    const ok = await action.run(() => staffDb()!.rpc("gt_staff_link_referee_account_v1", { p_id: r.id, p_user: r.match!.user_id }));
+    if (ok) await done(`ผูก ${r.match.name} กับบัญชีแล้ว · ลิงก์เดิมถูกยกเลิก · โหมดกรรมการขึ้นในหน้า “บัญชีของฉัน” ของคนนี้แล้ว`);
+  };
+
+  const defaultUntil = () => (eventDate && eventDate >= todayBangkok() ? eventDate : todayBangkok());
+
+  const createLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    setCreated(null); setCopied(false);
+    const name = q.trim();
+    if (!name) return;
+    if (exactAccount && !window.confirm(`${exactAccount.name} มีบัญชีแล้ว แนะนำให้กด “+ เพิ่มเป็นกรรมการ” แทน (โหมดกรรมการจะขึ้นในโปรไฟล์)\n\nยังต้องการสร้างลิงก์อยู่ไหม?`)) return;
+    setCreated(null); setCopied(false); setNotice("");
     const res = await action.run<{ id: string; token: string; code: string; expires_at: string }[]>(() =>
-      staffDb()!.rpc("gt_staff_create_referee_v1", { p_tournament: id, p_name: name.trim(), p_expires_at: endOfDayBangkok(until || defaultUntil()) }));
+      staffDb()!.rpc("gt_staff_create_referee_v1", { p_tournament: id, p_name: name, p_expires_at: endOfDayBangkok(until || defaultUntil()) }));
     const row = res?.data?.[0];
     if (!row) return;
-    setCreated({ name: name.trim(), link: `${window.location.origin}/referee/${row.token}`, code: row.code, expires_at: row.expires_at });
-    setName("");
+    setCreated({ name, link: `${window.location.origin}/referee/${row.token}`, code: row.code, expires_at: row.expires_at });
+    setQ(""); setShowLink(false);
     await load();
   };
 
-  const revoke = async (r: Referee) => {
-    if (!window.confirm(`ยกเลิกลิงก์ของ ${r.referee_name}? ลิงก์นี้จะใช้ไม่ได้ทันที`)) return;
-    const ok = await action.run(() => staffDb()!.rpc("gt_staff_revoke_referee_v1", { p_id: r.id }));
-    if (ok) await load();
-  };
-
   const shareText = created
-    ? `กรรมการ ${event?.title ?? ""}\nคุณ${created.name}\nเปิดลิงก์: ${created.link}\nรหัส 6 หลัก: ${created.code}\n(ใช้ได้ถึง ${when(created.expires_at)})`
+    ? `กรรมการ ${title}\nคุณ${created.name}\nเปิดลิงก์: ${created.link}\nรหัส 6 หลัก: ${created.code}\n(ใช้ได้ถึง ${when(created.expires_at)})`
     : "";
   const copy = async () => {
     try { await navigator.clipboard.writeText(shareText); setCopied(true); } catch { setCopied(false); }
   };
 
-  const statusOf = (r: Referee) => r.revoked_at ? ["ยกเลิกแล้ว", "text-[var(--gt-muted)]"]
-    : new Date(r.expires_at) <= new Date() ? ["หมดอายุ", "text-[var(--gt-muted)]"]
-    : r.locked ? ["ถูกล็อก (ใส่รหัสผิดหลายครั้ง)", "text-[var(--gt-bad)]"]
-    : ["ใช้งานได้", "text-[var(--gt-ok)]"];
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-10 font-['Sarabun','Prompt',sans-serif] text-black">
       <div>
-        <Link href={`/organizer/${id}`} className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← {event?.title ?? "กลับ"}</Link>
-        <h1 className="mt-1 text-xl font-bold">กรรมการ</h1>
-        <p className="text-sm text-[var(--gt-muted)]">กรรมการทำได้เฉพาะ <strong>เช็คอินที่โต๊ะ</strong> และ <strong>ลงผล</strong> ของงานนี้ ไม่เห็นข้อมูลส่วนตัว ไม่จับคู่ และไม่ตัดชื่อ ทุกผลที่ลงจะบันทึกชื่อกรรมการไว้</p>
+        <nav className="text-sm text-[#1452b8]"><Link href={`/organizer/${id}`} className="hover:underline">ภาพรวม</Link> / จัดการกรรมการ</nav>
+        <h1 className="mt-1 font-['Kanit','Prompt',sans-serif] text-2xl font-semibold text-[#0a1f4d] sm:text-3xl">จัดการกรรมการ</h1>
+        <p className="mt-1 text-base text-[#334]">{title}</p>
+        <p className="mt-1 text-sm text-[#556]">กรรมการทำได้เฉพาะ <b>เช็คอินที่โต๊ะ</b> และ <b>ลงผล</b> ของงานนี้ · การเพิ่มกรรมการไม่ได้ทำให้มีค่าตอบแทนเอง (ค่าตอบแทนตั้งที่เมนู “รางวัล / โอนเงิน”)</p>
       </div>
 
-      <EventPeople id={id} onChange={load} />
+      {/* เพิ่มกรรมการ */}
+      <section className="space-y-3 rounded-2xl border border-[#d6e0f0] bg-white p-4 shadow-sm sm:p-5">
+        <h2 className="border-l-4 border-[#e3b23c] pl-3 font-['Kanit','Prompt',sans-serif] text-xl font-semibold text-[#0a1f4d]">เพิ่มกรรมการ</h2>
+        <label className="block space-y-1">
+          <span className="text-sm font-semibold">ค้นชื่อ (อย่างน้อย 2 ตัวอักษร)</span>
+          <input value={q} onChange={(e) => { setQ(e.target.value); setNotice(""); }} placeholder="เช่น พีรวิชญ์" className={input} />
+        </label>
 
-      <form onSubmit={create} className="gt-card space-y-3 p-4">
-        <h2 className="font-bold">เพิ่มกรรมการแบบลิงก์ (ไม่มีบัญชี)</h2>
-        <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">ชื่อกรรมการ</span>
-            <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น ครูสมชาย"
-              className="min-h-12 w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface-2)] px-3 text-base" />
-          </label>
-          <label className="block space-y-1">
-            <span className="text-sm font-medium">ใช้ได้ถึงวันที่</span>
-            <input type="date" value={until || (event ? defaultUntil() : "")} min={todayBangkok()} onChange={(e) => setUntil(e.target.value)}
-              className="min-h-12 w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface-2)] px-3 text-base" />
-          </label>
-        </div>
+        {found && found.length > 0 && (
+          <ul className="space-y-2">
+            {found.map((p) => (
+              <li key={p.user_id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e0f0] bg-[#f6f9fe] p-3">
+                <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                  <b className="block break-words">{p.name}</b>
+                  <span className="text-sm text-[#556]">มีบัญชี · {(KIND_LABEL as Record<string, string>)[p.kind ?? ""] ?? ""}</span>
+                </span>
+                {isReferee(p.user_id)
+                  ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ เป็นกรรมการแล้ว</span>
+                  : <button type="button" onClick={() => setRole(p, "referee", true)} disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`}>+ เพิ่มเป็นกรรมการ</button>}
+                {isPairing(p.user_id)
+                  ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ แอดมินจับคู่</span>
+                  : <button type="button" onClick={() => setRole(p, "pairing", true)} disabled={action.busy} className={`${outlineBtn} font-['Prompt',sans-serif]`}>+ แอดมินจับคู่</button>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {found && found.length === 0 && <p className="rounded-xl bg-[#fff8e3] px-3 py-2 text-sm">ไม่พบบัญชีชื่อนี้ · ถ้าคนนี้ยังไม่มีบัญชี ใช้ “สร้างลิงก์ + รหัส” ด้านล่าง</p>}
+
+        {q.trim().length >= 2 && (
+          <div className="rounded-xl border border-dashed border-[#c9d6ea] p-3">
+            {!showLink ? (
+              <button type="button" onClick={() => setShowLink(true)} className="text-left text-sm font-semibold text-[#0b3f86] underline">
+                คนนี้ไม่มีบัญชี → สร้างลิงก์ + รหัสให้ “{q.trim()}”
+              </button>
+            ) : (
+              <form onSubmit={createLink} className="space-y-3">
+                <p className="text-sm">สร้างลิงก์ + รหัส 6 หลักให้ <b>{q.trim()}</b> (ใช้ได้กับงานนี้งานเดียว ไม่ต้องมีบัญชี)</p>
+                {exactAccount && <p className="rounded-lg bg-[#fff8e3] px-3 py-2 text-sm">ชื่อนี้มีบัญชีแล้ว แนะนำกด “+ เพิ่มเป็นกรรมการ” ด้านบนแทน</p>}
+                <label className="block max-w-xs space-y-1">
+                  <span className="text-sm font-semibold">ใช้ได้ถึงวันที่</span>
+                  <input type="date" value={until || defaultUntil()} min={todayBangkok()} onChange={(e) => setUntil(e.target.value)} className={input} />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`}>{action.busy ? "กำลังสร้าง…" : "สร้างลิงก์ + รหัส"}</button>
+                  <button type="button" onClick={() => setShowLink(false)} className={`${outlineBtn} font-['Prompt',sans-serif]`}>ยกเลิก</button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+        {notice && <p role="status" className="rounded-xl bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ {notice}</p>}
         <ErrorNote text={action.error} />
-        <button type="submit" disabled={action.busy || !name.trim()} className="gt-gold-btn min-h-12 w-full px-5 sm:w-auto disabled:opacity-60">
-          {action.busy ? "กำลังสร้าง…" : "สร้างลิงก์ + รหัส"}
-        </button>
-      </form>
+      </section>
 
       {created && (
-        <section className="gt-card space-y-3 border-[var(--gt-gold)] p-4" aria-live="polite">
-          <h2 className="font-bold">ส่งให้คุณ{created.name}</h2>
-          <p className="rounded-xl bg-[var(--gt-warn-soft)] px-3 py-2 text-sm"><strong>รหัสจะแสดงครั้งนี้ครั้งเดียว</strong> ถ้าลืม ให้ยกเลิกแล้วสร้างใหม่</p>
-          <div className="space-y-1">
-            <p className="text-sm text-[var(--gt-muted)]">ลิงก์</p>
-            <p className="break-all rounded-xl bg-[var(--gt-surface-2)] px-3 py-2 font-mono text-sm">{created.link}</p>
-          </div>
-          <div className="space-y-1">
-            <p className="text-sm text-[var(--gt-muted)]">รหัส 6 หลัก</p>
-            <p className="gt-num text-4xl font-bold tracking-[0.3em]">{created.code}</p>
-          </div>
+        <section className="space-y-3 rounded-2xl border-2 border-[#e3b23c] bg-white p-4" aria-live="polite">
+          <h2 className="font-['Kanit','Prompt',sans-serif] text-lg font-semibold">ส่งให้คุณ{created.name}</h2>
+          <p className="rounded-xl bg-[#fff8e3] px-3 py-2 text-sm"><b>รหัสจะแสดงครั้งนี้ครั้งเดียว</b> ถ้าลืม ให้ลบแล้วสร้างใหม่</p>
+          <p className="break-all rounded-xl bg-[#f6f9fe] px-3 py-2 font-mono text-sm">{created.link}</p>
+          <p className="text-4xl font-bold tracking-[0.3em]">{created.code}</p>
           <div className="flex flex-wrap gap-2">
             <a href={`https://line.me/R/share?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center rounded-xl bg-[#06c755] px-5 font-semibold text-white">ส่งทาง LINE</a>
-            <button type="button" onClick={copy} className="gt-outline-btn min-h-12 px-5">{copied ? "คัดลอกแล้ว ✓" : "คัดลอกข้อความ"}</button>
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#06c755] px-5 font-semibold text-white">ส่งทาง LINE</a>
+            <button type="button" onClick={copy} className={`${outlineBtn} font-['Prompt',sans-serif]`}>{copied ? "คัดลอกแล้ว ✓" : "คัดลอกข้อความ"}</button>
           </div>
         </section>
       )}
 
-      <section className="space-y-2">
-        <h2 className="font-bold">กรรมการของงานนี้</h2>
-        {rows === null && <p className="text-[var(--gt-muted)]">กำลังโหลด…</p>}
-        {rows?.length === 0 && <p className="gt-card p-4 text-sm text-[var(--gt-muted)]">ยังไม่มีกรรมการ</p>}
-        <ul className="space-y-2">
-          {rows?.map((r) => {
-            const [label, cls] = statusOf(r);
-            const usable = label === "ใช้งานได้" || r.locked;
-            return (
-              <li key={r.id} className="gt-card flex flex-wrap items-center gap-3 px-4 py-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{r.referee_name}</span>
-                  <span className="block text-xs text-[var(--gt-muted)]">ใช้ได้ถึง {when(r.expires_at)} · ใช้ล่าสุด {when(r.last_used_at)}</span>
+      {/* รายชื่อกรรมการ */}
+      <section className="space-y-3">
+        <h2 className="rounded-xl bg-gradient-to-r from-[#0a2a63] to-[#1452b8] px-4 py-2.5 font-['Kanit','Prompt',sans-serif] text-lg font-semibold text-white">
+          กรรมการของงานนี้ ({active.length})
+        </h2>
+        {rows === null && <p className="text-[#556]">กำลังโหลด…</p>}
+        {rows && active.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-[#556]">ยังไม่มีกรรมการ</p>}
+        <ul className="grid gap-2 lg:grid-cols-2">
+          {active.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e0f0] bg-white px-4 py-3 shadow-sm">
+              <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+                <b className="block break-words text-base">{r.name}</b>
+                <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${r.kind === "account" ? "bg-[#e8f0fd] text-[#0b3f86]" : "bg-[#fff3d6] text-[#7a540c]"}`}>
+                  {r.kind === "account" ? "มีบัญชี · เปิดจากโปรไฟล์" : r.locked ? "ลิงก์ + รหัส · ถูกล็อก (ใส่รหัสผิดหลายครั้ง)" : "ลิงก์ + รหัส"}
                 </span>
-                <span className={`text-sm font-semibold ${cls}`}>{label}</span>
-                {usable && !r.revoked_at && (
-                  <button type="button" onClick={() => revoke(r)} disabled={action.busy} className="min-h-11 rounded-xl border border-[var(--gt-bad)] px-3 text-sm text-[var(--gt-bad)]">ยกเลิกลิงก์</button>
+                <span className="block text-sm text-[#556]">ใช้ได้ถึง {when(r.expires_at)}{r.kind === "link" ? ` · ใช้ล่าสุด ${when(r.last_used_at)}` : ""}</span>
+              </span>
+              <span className="flex flex-wrap gap-2">
+                {r.kind === "link" && r.match && (
+                  <button type="button" onClick={() => linkAccount(r)} disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`} title={`ผูกกับบัญชี ${r.match.name}`}>ผูกกับบัญชี</button>
                 )}
-              </li>
-            );
-          })}
+                <button type="button" onClick={() => remove(r)} disabled={action.busy} className={`${dangerBtn} font-['Prompt',sans-serif]`}>ลบออก</button>
+              </span>
+            </li>
+          ))}
         </ul>
+        {active.some((r) => r.kind === "link" && r.match) && (
+          <p className="text-sm text-[#556]">ปุ่ม “ผูกกับบัญชี” ขึ้นเมื่อคนที่ได้ลิงก์สมัครบัญชีชื่อเดียวกันแล้ว · กดแล้วโหมดกรรมการจะขึ้นในโปรไฟล์ และลิงก์เดิมถูกยกเลิก</p>
+        )}
       </section>
+
+      {/* แอดมินจับคู่ */}
+      <section className="space-y-3">
+        <h2 className="border-l-4 border-[#e3b23c] pl-3 font-['Kanit','Prompt',sans-serif] text-lg font-semibold text-[#0a1f4d]">แอดมินจับคู่ ({pairing.length})</h2>
+        <p className="text-sm text-[#556]">จัดการงานนี้ได้เหมือนผู้จัดในหน้าจับคู่ (จับคู่ ลงผล ตัดชื่อ) · เพิ่มได้จากช่องค้นชื่อด้านบน</p>
+        {pairing.length === 0 ? <p className="rounded-xl bg-white p-4 text-sm text-[#556]">ยังไม่มี</p> : (
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {pairing.map((p) => (
+              <li key={p.user_id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e0f0] bg-white px-4 py-3">
+                <b className="min-w-0 basis-full break-words sm:basis-0 sm:flex-1">{p.name}</b>
+                <button type="button" onClick={() => setRole(p, "pairing", false)} disabled={action.busy} className={`${dangerBtn} font-['Prompt',sans-serif]`}>ลบออก</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {history.length > 0 && (
+        <details className="rounded-xl border border-[#d6e0f0] bg-white p-4">
+          <summary className="cursor-pointer font-semibold text-[#0a1f4d]">ลบแล้ว / หมดอายุ ({history.length})</summary>
+          <ul className="mt-2 space-y-1 text-sm text-[#556]">
+            {history.map((r) => (
+              <li key={r.id}>{r.name} · {r.kind === "account" ? "บัญชี" : "ลิงก์"} · {r.revoked_at ? `ลบเมื่อ ${when(r.revoked_at)}` : `หมดอายุ ${when(r.expires_at)}`}</li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }

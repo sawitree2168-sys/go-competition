@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import OrganizerShell from "../_lib/OrganizerShell";
+import { OrganizerArea } from "../_lib/lock";
 import Gate from "../_lib/Gate";
 import { staffDb } from "../_lib/staff";
 import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
@@ -18,7 +21,14 @@ const placeText = (p: number) => (p === 1 ? "ชนะเลิศ" : `รอง
 const todayIso = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export default function PayoutsPage() {
-  return <Gate><Payouts /></Gate>;
+  return <Gate><Suspense fallback={null}><PayoutsArea /></Suspense></Gate>;
+}
+
+/** ส่วนผู้จัด: มีงานที่เลือก → แสดงในเมนูของงานนั้น · ไม่มี → ตรวจล็อกอย่างเดียว */
+function PayoutsArea() {
+  const event = useSearchParams()?.get("event");
+  if (event && /^[0-9a-f-]{36}$/i.test(event)) return <OrganizerShell eventId={event} active="payouts"><Payouts /></OrganizerShell>;
+  return <OrganizerArea><Payouts /></OrganizerArea>;
 }
 
 function Payouts() {

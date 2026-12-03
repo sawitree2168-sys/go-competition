@@ -45,7 +45,7 @@ export default function TestMode({ eventId, compact = false }: { eventId: string
     if (!on) return null;
     return (
       <p role="status" className="rounded-xl border-2 border-[#e2b44e] bg-[#fff8df] px-3 py-2 text-sm font-semibold text-[#533e12]">
-        🧪 โหมดทดสอบ · คนทั่วไปไม่เห็นการจับคู่และผลของงานนี้ <Link href={`/organizer/${eventId}#test-mode`} className="underline">จัดการ</Link>
+        🧪 โหมดทดสอบ · คนทั่วไปไม่เห็นการจับคู่และผลของงานนี้ <Link href={`/organizer/${eventId}/pairing#test-mode`} className="underline">จัดการ</Link>
       </p>
     );
   }

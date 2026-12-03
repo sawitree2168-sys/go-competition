@@ -59,14 +59,14 @@ function Console({ eventId, divisionId }: { eventId: string; divisionId: string 
   return (
     <div className="space-y-4">
       <div>
-        <Link href={`/organizer/${eventId}`} className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← โต๊ะกรรมการ · ทุกรุ่น</Link>
+        <Link href={`/organizer/${eventId}/pairing`} className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← โต๊ะกรรมการ · ทุกรุ่น</Link>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <h1 className="mr-auto text-xl font-bold">{divisionLabel(data.division.name)}</h1>
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${live.offline ? "bg-[var(--gt-warn-soft)] text-[var(--gt-warn)]" : "bg-[var(--gt-win-bg)] text-[var(--gt-win-ink)]"}`}>
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${live.offline ? "bg-[var(--gt-warn)]" : "animate-pulse bg-[var(--gt-ok)]"}`} />
             {live.offline ? "ขาดการเชื่อมต่อ" : `สด · ตรวจล่าสุด ${clock(live.checkedAt)}`}
           </span>
-          <Link href={`/organizer/${eventId}#help-desk`} className="rounded-full border-2 border-[#c62828] bg-[#fdecec] px-3 py-1 text-sm font-bold text-[#b71c1c]">🆘 แก้ปัญหา</Link>
+          <Link href={`/organizer/${eventId}/pairing#help-desk`} className="rounded-full border-2 border-[#c62828] bg-[#fdecec] px-3 py-1 text-sm font-bold text-[#b71c1c]">🆘 แก้ปัญหา</Link>
           <a href={`/tournaments/${eventId}/divisions/${divisionId}?tab=pairs`} target="_blank" rel="noopener" className="text-sm text-[var(--gt-cta)] underline">ดูหน้าสาธารณะ ↗</a>
         </div>
       </div>
