@@ -101,7 +101,7 @@ revoke all on function gt_private.kyu_name_key_v1(text), gt_private.division_str
 
 -- ---------------------------------------------------------------- sync (Vercel cron)
 create table if not exists gt_private.kyu_directory_stage_v1 (
-  batch text not null, kyu_no text not null, row jsonb not null, primary key (batch, kyu_no)
+  batch text not null, kyu_no text not null, payload jsonb not null, primary key (batch, kyu_no)
 );
 revoke all on gt_private.kyu_directory_stage_v1 from public, anon, authenticated;
 
@@ -113,10 +113,10 @@ begin
   if not gt_private.sync_token_ok_v1(p_token) then raise exception 'not allowed'; end if;
   if coalesce(v_batch, '') = '' then raise exception 'batch required'; end if;
   delete from gt_private.kyu_directory_stage_v1 where batch <> v_batch and batch < to_char(now() - interval '1 day', 'YYYYMMDDHH24MISS');
-  insert into gt_private.kyu_directory_stage_v1 (batch, kyu_no, row)
+  insert into gt_private.kyu_directory_stage_v1 (batch, kyu_no, payload)
   select v_batch, x->>'kyu_no', x from jsonb_array_elements(coalesce(p->'rows', '[]'::jsonb)) x
   where coalesce(x->>'kyu_no', '') <> '' and coalesce(x->>'full_name', '') <> ''
-  on conflict (batch, kyu_no) do update set row = excluded.row;
+  on conflict (batch, kyu_no) do update set payload = excluded.payload;
   if not coalesce((p->>'final')::boolean, false) then
     return jsonb_build_object('ok', true, 'staged', (select count(*) from gt_private.kyu_directory_stage_v1 where batch = v_batch));
   end if;
@@ -130,7 +130,7 @@ begin
   insert into gt_private.kyu_directory_v1 (kyu_no, full_name, name_key, kyu_level, rec_level, rec_strength, updated_text, results)
   select s.kyu_no, x->>'full_name', gt_private.kyu_name_key_v1(x->>'full_name'), x->>'kyu_level', x->>'rec_level',
          nullif(x->>'rec_strength', '')::smallint, x->>'updated', coalesce(x->'results', '[]'::jsonb)
-  from gt_private.kyu_directory_stage_v1 s cross join lateral (select s.row x) z where s.batch = v_batch;
+  from gt_private.kyu_directory_stage_v1 s cross join lateral (select s.payload x) z where s.batch = v_batch;
   delete from gt_private.kyu_directory_stage_v1 where batch = v_batch;
   insert into gt_private.kyu_sync_log_v1 (ok, people) values (true, v_n);
   return jsonb_build_object('ok', true, 'people', v_n);
