@@ -7,6 +7,8 @@ import Gate from "../../_lib/Gate";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import { thaiDate } from "@/lib/division-display";
 import { DEFAULT_TEMPLATE, drawCertificate, type Cert, type Template } from "@/app/athletes/[id]/certificate-draw";
+import { pdfFirstPageToJpeg } from "./pdf-to-image";
+import ResultReview from "./ResultReview";
 
 type Signer = { name: string; title: string };
 type Event = {
@@ -15,10 +17,11 @@ type Event = {
 };
 
 const SAMPLES = [
-  { key: "1", label: "ชนะเลิศ", kind: "placement", pos: 1 },
-  { key: "2", label: "รองฯ 1", kind: "placement", pos: 2 },
-  { key: "3", label: "รองฯ 2", kind: "placement", pos: 3 },
-  { key: "p", label: "เข้าร่วม", kind: "participation", pos: null },
+  { key: "1", label: "ชนะเลิศ", kind: "placement", pos: 1, medal: null, pool: null },
+  { key: "2", label: "รองฯ 1 · สาย A", kind: "placement", pos: 2, medal: null, pool: "A" },
+  { key: "6", label: "รองฯ 5", kind: "placement", pos: 6, medal: null, pool: null },
+  { key: "g", label: "เหรียญทอง", kind: "medal", pos: null, medal: "gold", pool: null },
+  { key: "p", label: "เข้าร่วม", kind: "participation", pos: null, medal: null, pool: null },
 ] as const;
 const COLORS = ["#0b2a5b", "#111111", "#7a4f00", "#9b1c1c", "#ffffff"];
 
@@ -56,11 +59,15 @@ function Certificates({ id }: { id: string }) {
         <p className="text-sm text-[var(--gt-muted)]">{thaiDate(event.event_date)}</p>
       </div>
       <section className="space-y-3 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-4">
-        <h2 className="text-lg font-bold">1. รูปใบประกาศของงานนี้</h2>
+        <h2 className="text-lg font-bold">1. แม่แบบใบประกาศของงานนี้</h2>
         <TemplateEditor id={id} event={event} division={divisions[0] ?? "รุ่นทั่วไป"} onSaved={load} />
       </section>
+      <section className="space-y-3 rounded-2xl border-2 border-[var(--gt-cta)] bg-[var(--gt-surface)] p-4">
+        <h2 className="text-lg font-bold">2. ตรวจผลและยืนยันก่อนเผยแพร่</h2>
+        <ResultReview id={id} hasParticipationTemplate={Boolean(event.certificate_template?.bg_participation)} />
+      </section>
       <section className="space-y-3 rounded-2xl border border-[var(--gt-line)] bg-[var(--gt-surface)] p-4">
-        <h2 className="text-lg font-bold">2. เปิดให้นักกีฬาดาวน์โหลด</h2>
+        <h2 className="text-lg font-bold">3. เปิดให้นักกีฬาดาวน์โหลด</h2>
         <OpenSettings id={id} open={event.certificates_open} signers={event.certificate_signers ?? []} hasTemplate={Boolean(event.certificate_template)} pending={pending} onSaved={load} />
       </section>
     </div>
@@ -84,7 +91,7 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
     let live = true;
     const c: Cert = {
       tournament_id: id, title: event.title, event_date: event.event_date, venue: event.venue, organizer: null, division_id: "", division,
-      open: true, kind: sample.kind, pos: sample.pos, medal: null, number: "GT-1A2B3C4D", signers: [], template: t,
+      open: true, kind: sample.kind, pos: sample.pos, medal: sample.medal, pool: sample.pool, number: "GT-1A2B3C4D", signers: [], template: t,
     };
     const cv = document.createElement("canvas");
     const timer = setTimeout(() => drawCertificate(cv, c, "ชื่อ นามสกุล ตัวอย่าง", "", 0.5).then(() => { if (live) setSrc(cv.toDataURL("image/jpeg", 0.85)); }), 120);
@@ -93,17 +100,31 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
 
   const set = <K extends keyof Template>(k: K, v: Template[K]) => { setNote(""); setT((x) => (x ? { ...x, [k]: v } : x)); };
 
-  const upload = async (f: File) => {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 8 * 1024 * 1024) return action.setError("รูปต้องเป็น JPG / PNG / WEBP ไม่เกิน 8 MB");
+  const [slot, setSlot] = useState<"bg" | "bg_participation">("bg");
+  const upload = async (picked: File, which: "bg" | "bg_participation") => {
+    let f = picked;
+    action.setError(""); setNote("");
+    if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
+      if (f.size > 20 * 1024 * 1024) return action.setError("ไฟล์ PDF ต้องไม่เกิน 20 MB");
+      setUploading(true);
+      try { f = await pdfFirstPageToJpeg(f); } catch { setUploading(false); return action.setError("เปิดไฟล์ PDF ไม่ได้ ลองส่งออกเป็นรูป JPG/PNG แทน"); }
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(f.type) || f.size > 8 * 1024 * 1024) { setUploading(false); return action.setError("ไฟล์ต้องเป็น PDF หรือรูป JPG / PNG / WEBP ไม่เกิน 8 MB"); }
     const db = staffDb()!;
-    setUploading(true); action.setError(""); setNote("");
+    setUploading(true);
     const ext = f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
     const path = `certificate-bg/${id}/${crypto.randomUUID()}.${ext}`;
     const up = await db.storage.from("gt-site-assets").upload(path, f, { contentType: f.type, upsert: false });
     setUploading(false);
     if (up.error) return action.setError("อัปโหลดรูปไม่สำเร็จ");
-    const bg = db.storage.from("gt-site-assets").getPublicUrl(path).data.publicUrl;
-    setT((x) => ({ ...DEFAULT_TEMPLATE, ...(x ?? {}), bg }));
+    const url = db.storage.from("gt-site-assets").getPublicUrl(path).data.publicUrl;
+    if (which === "bg_participation") {
+      setT((x) => (x ? { ...x, bg_participation: url } : { ...DEFAULT_TEMPLATE, bg: url, bg_participation: url }));
+      setSample(SAMPLES[SAMPLES.length - 1]);
+    } else {
+      setT((x) => ({ ...DEFAULT_TEMPLATE, ...(x ?? {}), bg: url }));
+      setSample(SAMPLES[0]);
+    }
   };
 
   const save = async (next: Template | null) => {
@@ -119,11 +140,19 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
   const range = "mt-1 block h-8 w-full accent-[var(--gt-cta)]";
   return (
     <div className="space-y-3">
-      <p className="text-sm text-[var(--gt-muted)]">อัปโหลดรูปใบประกาศที่ออกแบบไว้ (เว้นที่ว่างสำหรับชื่อ) ระบบจะเขียน <b>ชื่อนักกีฬา</b> และ <b>รางวัล</b> ให้เองจากผลแข่ง: อันดับ 1–3 = “ได้รับรางวัล ชนะเลิศ / รองชนะเลิศอันดับ 1 / 2” · คนอื่น = “เข้าร่วมการแข่งขัน”</p>
-      <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
-      <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} className="gt-cta-btn min-h-12 w-full px-5 disabled:opacity-60 sm:w-auto">
-        {uploading ? "กำลังอัปโหลด…" : t ? "เปลี่ยนรูปใบประกาศ" : "＋ อัปโหลดรูปใบประกาศ"}
-      </button>
+      <p className="text-sm text-[var(--gt-muted)]">อัปโหลดแม่แบบที่ออกแบบไว้ (PDF หรือรูป · เว้นที่ว่างสำหรับชื่อ) ระบบเขียน <b>ชื่อ–นามสกุล รางวัล และรุ่น/สาย</b> ให้เองจากผลที่ยืนยันแล้ว
+        · อันดับ 1–6 = ชนะเลิศ / รองชนะเลิศอันดับ 1–5 · เฟรนชิพ = เหรียญตามจำนวนกระดานที่ชนะ · คนอื่นใช้ <b>แม่แบบเข้าร่วม</b> (ข้อความของแม่แบบนั้นคงไว้ทั้งหมด)</p>
+      <input ref={fileRef} type="file" accept="application/pdf,image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f, slot); e.target.value = ""; }} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {([["bg", "🏆 แม่แบบได้รับรางวัล", t?.bg], ["bg_participation", "🎖 แม่แบบเข้าร่วม", t?.bg_participation]] as const).map(([k, label, has]) => (
+          <div key={k} className={`rounded-xl border-2 p-3 ${has ? "border-[var(--gt-ok)]/50 bg-[var(--gt-win-bg)]" : "border-dashed border-[var(--gt-line)]"}`}>
+            <p className="font-semibold">{label}</p>
+            <p className="text-xs text-[var(--gt-muted)]">{has ? (k === "bg_participation" && t?.bg_participation === t?.bg ? "ยังใช้ไฟล์เดียวกับแม่แบบรางวัล" : "✓ อัปโหลดแล้ว") : k === "bg" ? "ยังไม่มี (ใช้แบบมาตรฐานของเว็บ)" : "ยังไม่มี (ผู้เข้าร่วมจะใช้แม่แบบรางวัล)"}</p>
+            <button type="button" disabled={uploading || (k === "bg_participation" && !t)} onClick={() => { setSlot(k); fileRef.current?.click(); }}
+              className="gt-cta-btn mt-2 min-h-11 w-full px-4 text-sm disabled:opacity-50">{uploading && slot === k ? "กำลังอัปโหลด…" : has ? "เปลี่ยนไฟล์" : "＋ อัปโหลด PDF / รูป"}</button>
+          </div>
+        ))}
+      </div>
 
       {t && (
         <>
@@ -184,7 +213,7 @@ function OpenSettings({ id, open, signers, hasTemplate, pending, onSaved }: { id
         สถานะ: {open ? <span className="rounded-full bg-[var(--gt-win-bg)] px-3 py-0.5 font-semibold text-[var(--gt-win-ink)]">เปิดให้ดาวน์โหลดแล้ว</span>
           : <span className="rounded-full bg-[var(--gt-surface-2)] px-3 py-0.5 text-[var(--gt-muted)]">ยังไม่เปิด (นักกีฬาเห็น “รอออกใบประกาศ”)</span>}
       </p>
-      <p className="text-sm text-[var(--gt-muted)]">นักกีฬาดาวน์โหลด PDF / PNG ได้ที่หน้าโปรไฟล์ของตัวเอง · อันดับคิดจากผลขณะดาวน์โหลด</p>
+      <p className="text-sm text-[var(--gt-muted)]">นักกีฬาดาวน์โหลด PDF / PNG ได้ที่หน้าโปรไฟล์ของตัวเอง · ออกได้เฉพาะกลุ่มที่ยืนยันผลแล้ว (ข้อ 2) กลุ่มอื่นขึ้น “รอยืนยันผล”</p>
       {!hasTemplate && (
         <fieldset className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-1 text-sm font-semibold">ผู้ลงนาม (ใช้กับแบบมาตรฐานของเว็บเท่านั้น · ไม่บังคับ)</legend>

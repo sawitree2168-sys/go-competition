@@ -1,16 +1,18 @@
 // Draws one certificate on a canvas (A4 landscape, 2000 × 1414 at full size). Text uses the site font (Prompt).
-import { awardOf, jpegToPdf, fileName } from "@/lib/certificate.mjs";
+import { awardOf, groupLabel, jpegToPdf, fileName } from "@/lib/certificate.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
 
 export type Cert = {
   tournament_id: string; title: string; event_date: string | null; venue: string | null; organizer: string | null;
   division_id: string; division: string; open: boolean; kind: "placement" | "medal" | "participation" | null;
   pos: number | null; medal: "gold" | "silver" | "bronze" | null; number: string | null; signers: { name: string; title: string }[];
-  template?: Template | null;
+  template?: Template | null; pool?: string | null; pending?: boolean;
 };
 /** The event's own certificate picture; the site only writes the name and award on it. y values are fractions of the page height. */
-export type Template = { bg: string; name_y: number; award_y: number; size: number; color: string; division: boolean; number: boolean };
-export const DEFAULT_TEMPLATE: Omit<Template, "bg"> = { name_y: 0.45, award_y: 0.56, size: 104, color: "#0b2a5b", division: true, number: false };
+export type Template = { bg: string; bg_participation?: string | null; name_y: number; award_y: number; size: number; color: string; division: boolean; number: boolean };
+/** "รุ่น 7-8 คิว สาย A" (pool only for split divisions). */
+export const certDivision = (c: Pick<Cert, "division" | "pool">) => groupLabel(divisionLabel(c.division), c.pool ?? null);
+export const DEFAULT_TEMPLATE: Omit<Template, "bg"> = { name_y: 0.428, award_y: 0.495, size: 104, color: "#0b2a5b", division: true, number: false };
 
 export const W = 2000, H = 1414;
 const NAVY = "#0b2a5b", BLUE = "#1f4ea3", SOFT = "#cfe0fb", MUTED = "#5a6e8f";
@@ -88,7 +90,8 @@ export function templateAward(c: Cert) {
 }
 
 async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, personName: string, scale: number) {
-  const img = await loadImage(t.bg);
+  // winners → the event's award design · everyone else → its own participation design (with that design's own wording)
+  const img = await loadImage(awardOf(c).template === "participation" && t.bg_participation ? t.bg_participation : t.bg);
   const portrait = img.naturalHeight > img.naturalWidth;
   const PW = portrait ? H : W, PH = portrait ? W : H;
   canvas.width = Math.round(PW * scale); canvas.height = Math.round(PH * scale);
@@ -115,7 +118,7 @@ async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, p
   } else {
     text(aw.award, ay, 500, asz, t.color);
   }
-  if (t.division) text(divisionLabel(c.division), ay + asz * 1.35, 500, Math.round(size * 0.48), t.color);
+  if (t.division) text(certDivision(c), ay + asz * 1.35, 500, Math.round(size * 0.48), t.color);
   if (t.number && c.number) { ctx.font = `400 ${Math.round(PW * 0.013)}px Prompt, sans-serif`; ctx.fillStyle = t.color; ctx.textAlign = "left"; ctx.fillText(`เลขที่ ${c.number}`, PW * 0.055, PH * 0.955); }
 }
 
@@ -158,7 +161,7 @@ export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, person
   } else {
     center(ctx, a.line, 760, 500, 62, NAVY);
   }
-  center(ctx, divisionLabel(c.division), 845, 500, 52, NAVY);
+  center(ctx, certDivision(c), 845, 500, 52, NAVY);
   center(ctx, `ในการแข่งขัน ${c.title}`, 925, 400, 46, NAVY, 1500);
   const when = [c.event_date ? `เมื่อวันที่ ${thaiDate(c.event_date)}` : "", c.venue ? `ณ ${c.venue}` : ""].filter(Boolean).join(" ");
   if (when) center(ctx, when, 990, 400, 38, MUTED, 1500);

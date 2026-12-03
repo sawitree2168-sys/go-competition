@@ -4,9 +4,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { awardOf } from "@/lib/certificate.mjs";
-import { divisionLabel, thaiDate } from "@/lib/division-display";
+import { thaiDate } from "@/lib/division-display";
 import { thaiYear } from "@/lib/event-list.mjs";
-import { drawCertificate, downloadCertificate, type Cert } from "./certificate-draw";
+import { certDivision, drawCertificate, downloadCertificate, type Cert } from "./certificate-draw";
 
 const keyOf = (c: Cert) => `${c.tournament_id}|${c.division_id}`;
 const CHIP: Record<string, string> = {
@@ -114,7 +114,7 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 sm:text-lg">
                 <dt className="font-medium">รายการแข่งขัน</dt><dd>{featured.title}</dd>
                 <dt className="font-medium">วันที่</dt><dd>{thaiDate(featured.event_date) ?? "—"}</dd>
-                <dt className="font-medium">รุ่นแข่งขัน</dt><dd>{divisionLabel(featured.division)}</dd>
+                <dt className="font-medium">รุ่นแข่งขัน</dt><dd>{certDivision(featured)}</dd>
                 <dt className="font-medium">ประเภทใบประกาศ</dt>
                 <dd className="flex flex-wrap items-center gap-2"><span className={a.award ? "hidden sm:inline" : ""}>{a.type}</span>{a.award && <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-sm font-semibold ${CHIP[a.tone]}`}><Trophy />{a.award}</span>}</dd>
                 <dt className="font-medium">สถานะ</dt><dd><Status ready /></dd>
@@ -135,7 +135,7 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
                   <DocIcon className="hidden h-10 w-10 sm:block" />
                   <div className="min-w-0">
                     <p className="text-lg font-semibold leading-snug">{c.title}</p>
-                    <p className="text-sm text-[var(--gt-muted)]">{[thaiDate(c.event_date), divisionLabel(c.division)].filter(Boolean).join("  |  ")}</p>
+                    <p className="text-sm text-[var(--gt-muted)]">{[thaiDate(c.event_date), certDivision(c)].filter(Boolean).join("  |  ")}</p>
                   </div>
                 </div>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm lg:border-l lg:border-[var(--gt-line)] lg:pl-4">
@@ -179,7 +179,7 @@ function Preview({ c, name, verify, onClose, onDownload, busy }: { c: Cert; name
     <div role="dialog" aria-modal="true" aria-label={`ใบประกาศ ${c.title}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" onClick={onClose}>
       <div className="w-full max-w-5xl space-y-3 rounded-2xl bg-[var(--gt-surface)] p-3 shadow-2xl sm:p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3">
-          <p className="mr-auto min-w-0 truncate font-semibold">{c.title} · {divisionLabel(c.division)}</p>
+          <p className="mr-auto min-w-0 truncate font-semibold">{c.title} · {certDivision(c)}</p>
           <button type="button" onClick={onClose} aria-label="ปิด" className="grid h-11 w-11 place-items-center rounded-full border border-[var(--gt-line)] text-xl">×</button>
         </div>
         <div className="overflow-hidden rounded-lg border border-[var(--gt-line)] bg-white">

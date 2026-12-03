@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { assignPools } from "@/lib/pool-assignment.mjs";
+import { assignPools, poolSizes } from "@/lib/pool-assignment.mjs";
 import { ErrorNote, staffDb, useAction } from "../staff";
 import { isWithdrawn, nameOf, poolKey, schoolOf, type DivisionData } from "./types";
 import CompetitionPanel from "@/components/CompetitionPanel";
@@ -53,7 +53,8 @@ export default function PoolsPanel({ data, reload }: { data: DivisionData; reloa
   return (
     <div className="space-y-4">
       <div className="gt-card space-y-3 p-4">
-        <p className="text-sm">ผู้เล่น <strong className="gt-num">{regs.length}</strong> คน · สุ่มสายโดยแยกคนสถาบันเดียวกันให้อยู่คนละสายเท่าที่ทำได้ ขนาดสายต่างกันไม่เกิน 1 คน</p>
+        <p className="text-sm">ผู้เล่น <strong className="gt-num">{regs.length}</strong> คน · สุ่มสายโดยแยกคนสถาบันเดียวกันให้อยู่คนละสายเท่าที่ทำได้ · แบ่งจำนวนคนเท่ากัน ถ้าเศษให้สาย A ก่อน · สายที่มีคนคี่จะมีบาย</p>
+        {!locked && count > 1 && <p className="text-sm font-semibold">{poolSizes(regs.length, count).map((n, i) => `สาย ${LABELS[i]} ${n} คน (${Math.floor(n / 2)} คู่${n % 2 ? " + บาย" : ""})`).join(" · ")}</p>}
         {locked ? (
           <p className="rounded-xl bg-[var(--gt-surface-2)] px-4 py-2 text-sm">ออกคู่ไปแล้ว สายถูกล็อก (ถ้าจำเป็นต้องเปลี่ยน ให้ยกเลิกรอบที่ 1 ก่อน)</p>
         ) : (
