@@ -24,7 +24,6 @@ function Bar() {
   return (
     <header className="gt-sitebar sticky top-0 z-20 overflow-hidden border-b-[3px] border-[#d4a634] bg-[linear-gradient(100deg,#0a2f78,#0b3d91_55%,#0d47a8)] print:hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/organizer-ui/gold-curve-right.png" alt="" aria-hidden="true" className="pointer-events-none absolute -bottom-3 left-[42%] hidden h-[56px] w-auto opacity-70 xl:block" />
       <div className="relative mx-auto flex max-w-[1400px] items-center gap-3 px-4 py-2.5">
         <Link href="/organizer" className="flex min-w-0 items-center gap-3" aria-label="GO TOURNAMENT ผู้จัดการแข่งขัน">
           {/* eslint-disable-next-line @next/next/no-img-element */}
