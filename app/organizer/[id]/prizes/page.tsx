@@ -117,6 +117,7 @@ function Prizes({ id }: { id: string }) {
         <Link href={`/organizer/${id}`} className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← {title || "กลับหน้ารายการ"}</Link>
         <h1 className="mt-1 text-xl font-bold">🏆 รางวัล · ถ้วย ใบประกาศ เงินรางวัล</h1>
         <p className="text-sm text-[var(--gt-muted)]">รายชื่อขึ้น<b>ทันทีเมื่อรุ่น/สายนั้นลงผลครบทุกรอบ</b> ตามอันดับที่ตั้งเงิน/ถ้วยไว้ (ได้ถึง 6 อันดับต่อรุ่น/สาย) · นักกีฬาจะเห็นการ์ดเงินรางวัลของตัวเองหลังแอดมินยืนยันผล (หน้าใบประกาศ ข้อ 2) · รุ่นเฟรนชิพได้เหรียญและใบประกาศตามจำนวนชนะ ไม่มีเงินรางวัล</p>
+        <Link href={`/tournaments/${id}/prizes`} target="_blank" className="mt-2 inline-block rounded-lg border border-[var(--gt-brand)] px-3 py-1.5 text-sm font-semibold text-[var(--gt-brand)]">ดูหน้ารางวัลสาธารณะ (ที่นักกีฬา/ผู้ปกครองเห็น) ↗</Link>
       </div>
 
       <section className={`rounded-2xl border-2 p-4 ${setup.open ? "border-[var(--gt-ok)] bg-[var(--gt-win-bg)]" : "border-[var(--gt-gold)] bg-[var(--gt-gold-soft)]"}`}>
