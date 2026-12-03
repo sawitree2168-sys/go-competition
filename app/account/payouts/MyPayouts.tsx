@@ -43,6 +43,7 @@ export default function MyPayouts() {
         <p className="mt-1 text-base text-[#dbe8ff]">ค่าตอบแทนกรรมการ และเงินรางวัลนักกีฬา · ผู้จัดกำหนดรายการ คุณกรอกข้อมูลผู้รับและแนบเอกสาร</p>
         <p className="mt-3 rounded-xl border-2 border-[#e3b23c] bg-[#fff8e3] p-3 text-sm font-semibold text-[#5c430c]">🔒 {PRIVACY_NOTE} · เห็นได้เฉพาะคุณและผู้จัดของงานนั้น</p>
       </section>
+      <HowTo />
       {state.items.length === 0 ? (
         <p className="gt-card p-6 text-center text-[var(--gt-muted)]">ยังไม่มีรายการรับเงิน · เมื่อผู้จัดเพิ่มรายการให้คุณ จะขึ้นที่หน้านี้</p>
       ) : state.items.map((it) => <PayoutCard key={it.id} it={it} uid={state.uid} prefill={state.prefill} reload={load} />)}
@@ -262,7 +263,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
                   </div>
                   <ol start={2} className="list-decimal space-y-1 pl-5 text-sm text-[#3d2a04]">
                     <li>เขียน <b>“สำเนาถูกต้อง”</b> ลงลายมือชื่อ และวันที่ <b>ด้วยตัวเอง</b> (ระบบไม่ลงชื่อแทน)</li>
-                    <li>ถ่ายรูปหรือสแกนเป็น PDF แล้วแนบ (ไม่เกิน 10 MB)</li>
+                    <li>ถ่ายรูป แคปหน้าจอ หรือสแกนเป็น PDF แล้วแนบ (ไม่เกิน 10 MB)</li>
                   </ol>
                   {form.id_copy_path ? (
                     <div className="space-y-2">
@@ -274,7 +275,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
                     </div>
                   ) : (
                     <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-white px-4 font-bold text-[#0b3f86]">
-                      {busy === "id" ? "กำลังอัปโหลด…" : "📎 เลือกรูปหรือ PDF สำเนาบัตร"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickId(e.target.files?.[0])} />
+                      {busy === "id" ? "กำลังอัปโหลด…" : "📎 เลือกรูป แคปหน้าจอ หรือ PDF สำเนาบัตร"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickId(e.target.files?.[0])} />
                     </label>
                   )}
                 </section>
@@ -292,7 +293,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
           <h3 className="text-lg font-bold text-[#0b3f86]">🧾 ใบรับเงิน A4 · {it.doc_no}</h3>
           {rMissing.length > 0
             ? <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e3] p-2 text-sm text-[#5c430c]">ต้องกรอกและบันทึกก่อน: <b>{missingText(rMissing)}</b></p>
-            : <p className="text-sm">ข้อมูลครบแล้ว · ดาวน์โหลดหรือพิมพ์ แล้ว <b>ลงลายมือชื่อด้วยตัวเอง</b> · เลขที่เอกสารเดิมทุกครั้งที่พิมพ์ซ้ำ</p>}
+            : <p className="text-sm">ข้อมูลครบแล้ว · ดาวน์โหลดหรือพิมพ์ แล้ว <b>ลงลายมือชื่อด้วยตัวเอง</b> → ถ่ายรูป หรือแคปหน้าจอ แล้วแนบด้านล่าง · เลขที่เอกสารเดิมทุกครั้งที่พิมพ์ซ้ำ</p>}
           <div className="grid gap-2 sm:grid-cols-2">
             <button type="button" disabled={!!busy} onClick={() => void receipt("preview")} className="gt-outline-btn min-h-12 bg-white font-bold disabled:opacity-60">👁 ดูตัวอย่างใบรับเงิน</button>
             <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-cta-btn min-h-12 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ ดาวน์โหลด / พิมพ์ PDF A4"}</button>
@@ -305,7 +306,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
             {it.receipt_status === "approved" ? <p className="text-sm font-semibold text-[#17643a]">✓ ผู้จัดตรวจใบรับเงินแล้ว</p>
               : rMissing.length > 0 ? <p className="text-sm text-[var(--gt-muted)]">แนบได้หลังกรอกข้อมูลผู้รับครบ</p> : (
               <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-[#eef4ff] px-4 text-center font-bold text-[#0b3f86]">
-                {busy === "receipt" ? "กำลังอัปโหลด…" : it.signed_receipt_path ? "🔄 เปลี่ยนไฟล์ใบรับเงินที่ลงนาม" : "📎 แนบใบรับเงินที่ลงนามแล้ว (รูปหรือ PDF)"}
+                {busy === "receipt" ? "กำลังอัปโหลด…" : it.signed_receipt_path ? "🔄 เปลี่ยนไฟล์ใบรับเงินที่ลงนาม" : "📎 แนบใบรับเงินที่ลงนามแล้ว (รูป แคปหน้าจอ หรือ PDF)"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickReceipt(e.target.files?.[0])} />
               </label>
             )}
@@ -315,5 +316,30 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
       </div>}
       {preview && <ReceiptPreview it={preview} onClose={() => setPreview(null)} />}
     </article>
+  );
+}
+
+const STEPS: [string, string][] = [
+  ["กรอกข้อมูลผู้รับ", "ชื่อ–นามสกุลตามบัตร ที่อยู่ เบอร์โทร และวิธีรับเงิน (เงินสด / โอน)"],
+  ["สำเนาบัตรประชาชน", "เขียนข้อความที่ระบบให้ + “สำเนาถูกต้อง” ลงชื่อ วันที่ → ถ่ายรูป หรือแคปหน้าจอ แล้วแนบ"],
+  ["ใบรับเงิน", "กดดาวน์โหลด → เซ็นชื่อ → ถ่ายรูป หรือแคปหน้าจอ แล้วแนบกลับ"],
+  ["ส่งให้ผู้จัดตรวจ", "ถ้าต้องแก้ จะมีกรอบแดงบอกช่องที่ต้องแก้"],
+  ["รอรับเงิน", "เมื่อผู้จัดจ่ายแล้ว จะเห็นสลิปการโอนในหน้านี้"],
+];
+
+function HowTo() {
+  return (
+    <section aria-labelledby="payout-howto" className="space-y-3 rounded-[22px] border-[3px] border-[#e3b23c] bg-[#fffaf0] p-4">
+      <h2 id="payout-howto" className="text-lg font-bold text-[#5c430c]">ทำตามนี้ 5 ขั้น · ใช้ทั้งนักกีฬาและกรรมการ</h2>
+      <ol className="space-y-2">
+        {STEPS.map(([t, d], i) => (
+          <li key={t} className="flex gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b3f86] font-bold text-white">{i + 1}</span>
+            <span className="min-w-0"><b className="text-[#14213d]">{t}</b><span className="block text-sm text-[#3d2a04]">{d}</span></span>
+          </li>
+        ))}
+      </ol>
+      <p className="rounded-xl border-2 border-[#0b4f9e] bg-white p-3 text-sm text-[#14213d]">👨‍👩‍👧 <b>นักกีฬาเด็ก:</b> ติ๊ก “ผู้ปกครองรับเงินแทน” แล้วใช้<b>บัตรประชาชนของผู้ปกครอง</b> และให้ผู้ปกครองเซ็นใบรับเงิน</p>
+    </section>
   );
 }
