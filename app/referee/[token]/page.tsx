@@ -178,6 +178,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [offset, setOffset] = useState(0);
+  const [openAt, setOpenAt] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!divisionId) return;
@@ -186,6 +187,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
     if (!data?.ok) { if (data?.error?.startsWith("LINK") || data?.error === "WRONG_CODE") onExpired(ERRORS[data.error]); else setError(ERRORS[data?.error] ?? "โหลดไม่สำเร็จ"); return; }
     setError("");
     if (data.now) setOffset(new Date(data.now).getTime() - Date.now());
+    setOpenAt(data.results_open_at && data.now && new Date(data.results_open_at) > new Date(data.now) ? data.results_open_at : null);
     setTables(data.tables as Table[]);
   }, [token, code, divisionId, onExpired]);
 
@@ -343,6 +345,11 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
 
       {all.length > 0 && <RoundClocks tables={all} offset={offset} onStart={(pool, round) => call("gt_referee_start_clock_v1", { p_division: divisionId, p_pool: pool, p_round: round })} />}
 
+      {openAt && (
+        <p role="status" className="rounded-xl border-2 border-[#e2b44e] bg-[#fff8df] px-4 py-3 text-base font-semibold text-[#533e12]">
+          🔒 ยังไม่เปิดลงผล · ดูคู่ได้อย่างเดียว · เปิดให้ลงผล {new Date(openAt).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} น.
+        </p>
+      )}
       {error && <p role="alert" className="rounded-xl border border-[var(--gt-bad)] bg-[var(--gt-surface)] px-4 py-3 text-sm text-[var(--gt-bad)]">{error}</p>}
       {tables === null && <p className="py-10 text-center text-[var(--gt-muted)]" role="status">กำลังโหลด…</p>}
       {tables?.length === 0 && <p className="gt-card p-5 text-center">รุ่นนี้ยังไม่ประกาศคู่</p>}
