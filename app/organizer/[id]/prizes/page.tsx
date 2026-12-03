@@ -12,7 +12,7 @@ type Rule = { pool: string; place: number; cash: number; trophy: boolean };
 type Setup = { open: boolean; divisions: { id: string; name: string; friendship: boolean; pools: string[]; rules: Rule[] }[] };
 const PLACES = [1, 2, 3, 4, 5, 6];
 type Winner = {
-  division_id: string; division: string; pool: string | null; place: number; athlete_id: string; name: string; institution: string | null;
+  division_id: string; division: string; pool: string | null; place: number; confirmed?: boolean; athlete_id: string; name: string; institution: string | null;
   photo: string | null; go_id: string | null; cash: number; trophy: boolean; has_account: boolean;
   payout: { bank: string | null; account_name: string | null; account_no: string | null; promptpay: string | null; qr_path: string | null } | null;
   proof_path: string | null; proof_at: string | null; trophy_given_at: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null;
@@ -115,7 +115,7 @@ function Prizes({ id }: { id: string }) {
       <div>
         <Link href={`/organizer/${id}`} className="text-sm text-[var(--gt-muted)] underline-offset-2 hover:underline">← {title || "กลับหน้ารายการ"}</Link>
         <h1 className="mt-1 text-xl font-bold">🏆 รางวัล · ถ้วย ใบประกาศ เงินรางวัล</h1>
-        <p className="text-sm text-[var(--gt-muted)]">รายชื่อผู้ได้รางวัลมาจาก<b>ผลที่ยืนยันแล้ว</b> (หน้าใบประกาศ ข้อ 2) ตามอันดับที่ตั้งเงิน/ถ้วยไว้ (อันดับ 1–6 ของแต่ละรุ่น/สาย) · กลุ่มที่ยังไม่ยืนยันผลจะยังไม่ขึ้น · รุ่นเฟรนชิพได้เหรียญและใบประกาศตามจำนวนชนะ ไม่มีเงินรางวัล</p>
+        <p className="text-sm text-[var(--gt-muted)]">รายชื่อขึ้น<b>ทันทีเมื่อรุ่น/สายนั้นลงผลครบทุกรอบ</b> ตามอันดับที่ตั้งเงิน/ถ้วยไว้ (ได้ถึง 6 อันดับต่อรุ่น/สาย) · นักกีฬาจะเห็นการ์ดเงินรางวัลของตัวเองหลังแอดมินยืนยันผล (หน้าใบประกาศ ข้อ 2) · รุ่นเฟรนชิพได้เหรียญและใบประกาศตามจำนวนชนะ ไม่มีเงินรางวัล</p>
       </div>
 
       <section className={`rounded-2xl border-2 p-4 ${setup.open ? "border-[var(--gt-ok)] bg-[var(--gt-win-bg)]" : "border-[var(--gt-gold)] bg-[var(--gt-gold-soft)]"}`}>
@@ -179,7 +179,7 @@ function Prizes({ id }: { id: string }) {
             <button type="button" aria-pressed={filter === "todo"} onClick={() => setFilter("todo")} className="gt-outline-btn min-h-11 px-4 font-semibold">ยังไม่เสร็จ ({(board ?? []).filter((w) => (w.cash > 0 && !w.paid_at) || (w.trophy && !w.trophy_given_at)).length})</button>
             <button type="button" aria-pressed={filter === "all"} onClick={() => setFilter("all")} className="gt-outline-btn min-h-11 px-4 font-semibold">ทั้งหมด ({board.length})</button>
           </div>
-          {!board.length && <p className="gt-card p-6 text-center text-[var(--gt-muted)]">ยังไม่มีผู้ได้รางวัล · ตั้งรางวัลแต่ละรุ่น แล้วยืนยันผลที่หน้าใบประกาศ (ข้อ 2) รายชื่อจะขึ้นเอง</p>}
+          {!board.length && <p className="gt-card p-6 text-center text-[var(--gt-muted)]">ยังไม่มีผู้ได้รางวัล · ตั้งรางวัลแต่ละรุ่นไว้ แล้วรายชื่อจะขึ้นเองทันทีที่รุ่นนั้นลงผลครบทุกรอบ</p>}
           {board.length > 0 && !shown.length && <p className="gt-card p-6 text-center text-[var(--gt-ok)]">✓ มอบรางวัลและโอนเงินครบทุกคนแล้ว</p>}
           {shown.map((w) => {
             const acc = w.payout;
@@ -191,6 +191,9 @@ function Prizes({ id }: { id: string }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-lg font-bold">{w.name}</p>
                     <p className="text-sm text-[var(--gt-muted)]">{divisionLabel(w.division)}{w.pool ? ` · สาย ${w.pool}` : ""} · <b className="text-[var(--gt-text)]">{placeText(w.place)}</b></p>
+                    {w.confirmed === false
+                      ? <p className="mt-0.5 inline-block rounded-full border border-[var(--gt-warn)]/50 bg-[var(--gt-warn-soft)] px-2 text-xs font-semibold text-[var(--gt-warn)]">ผลครบแล้ว · รอยืนยันผล (นักกีฬายังไม่เห็นการ์ด)</p>
+                      : <p className="mt-0.5 inline-block rounded-full border border-[var(--gt-ok)]/50 bg-[var(--gt-win-bg)] px-2 text-xs font-semibold text-[var(--gt-win-ink)]">✓ ยืนยันผลแล้ว</p>}
                     <p className="text-sm">{w.trophy ? "🏆 ถ้วย · " : ""}📜 ใบประกาศ{w.cash > 0 ? <> · 💰 <b>{baht(w.cash)}</b></> : ""}</p>
                   </div>
                 </div>
