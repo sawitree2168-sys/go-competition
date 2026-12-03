@@ -69,6 +69,8 @@ begin
     from jsonb_array_elements(p_rows) x
     where (x->>'dan_number') ~ '^[0-9]+$' and nullif(x->>'announced_on', '') is not null
       and nullif(btrim(x->>'full_name'), '') is not null
+      -- หาเลขดั้งผู้สอบเฉพาะคนใหม่ (ทุกคน 77×3 ครั้ง เกินเวลาที่ฐานข้อมูลให้)
+      and not exists (select 1 from gt_private.dan_announcements_v1 n where n.dan_number = (x->>'dan_number')::int)
     on conflict (dan_number) do nothing
     returning dan_number)
   select array_agg(dan_number order by dan_number) into v_new from ins;
