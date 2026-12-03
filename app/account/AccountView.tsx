@@ -11,6 +11,7 @@ import { KIND_LABEL } from "@/lib/easy-auth.mjs";
 import Welcome from "@/app/login/_ui/Welcome";
 import { RefereeEvents, type RefEvent } from "./RefereeEvents";
 import { RefereePayCards } from "./RefereePayCards";
+import { PrizeMoneyCards } from "./PrizeMoneyCards";
 import type { HistoryStats } from "@/lib/central-history";
 import { modesFromAccess } from "@/lib/modes.mjs";
 
@@ -120,6 +121,8 @@ export default function AccountView() {
       {needsAthleteHelp && <AthleteProfileHelp signedIn />}
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}
       {athleteMode && <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e6] p-3 text-sm text-[#5c430c]">บัญชีนี้มีหลายบทบาท · กำลังอยู่ใน<b>โหมดนักกีฬา</b> · สลับไปหน้าสถาบัน กรรมการ หรือผู้จัดได้ที่ปุ่ม “โหมดปัจจุบัน” ด้านบน ไม่ต้องเข้าสู่ระบบใหม่</p>}
+      {/* ประวัติเงินรางวัลนักกีฬา (own account only) — separate from ค่าตอบแทนกรรมการ below */}
+      {me.athlete && <PrizeMoneyCards />}
       {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}
       {/* ค่าตอบแทนกรรมการ (own account only) — shown in the referee part, also for past events no longer in the list above */}
       {(!athleteMode || (typeof window !== "undefined" && window.location.hash === "#referee")) && <RefereePayCards />}
