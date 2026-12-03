@@ -10,8 +10,10 @@ import { KIND_LABEL } from "@/lib/easy-auth.mjs";
 type Row = {
   id: string; name: string; kind: "account" | "link"; user_id: string | null;
   expires_at: string; revoked_at: string | null; last_used_at: string | null; created_at: string;
-  locked: boolean; active: boolean; match: { user_id: string; name: string } | null;
+  locked: boolean; active: boolean; pay_type: PayType; match: { user_id: string; name: string } | null;
 };
+type PayType = "paid" | "volunteer";
+const PAY_LABEL: Record<PayType, string> = { paid: "ได้ค่าตอบแทน", volunteer: "จิตอาสา" };
 type Person = { user_id: string; name: string; kind?: string };
 type Created = { name: string; link: string; code: string; expires_at: string };
 
@@ -43,6 +45,7 @@ function Referees({ id }: { id: string }) {
   const [created, setCreated] = useState<Created | null>(null);
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
+  const [payType, setPayType] = useState<PayType>("paid");
   const action = useAction();
   const { setError } = action;
 
@@ -83,7 +86,12 @@ function Referees({ id }: { id: string }) {
     if (!on && !window.confirm(`ลบ ${p.name} ออกจาก${role === "referee" ? "กรรมการ" : "แอดมินจับคู่"}ของงานนี้?`)) return;
     setNotice("");
     const r = await action.run(() => staffDb()!.rpc("gt_staff_set_event_role_v1", { p_tournament: id, p_user: p.user_id, p_role: role, p_on: on }));
-    if (r) await done(on ? `เพิ่ม ${p.name} เป็น${role === "referee" ? "กรรมการ" : "แอดมินจับคู่"}แล้ว · ${role === "referee" ? "โหมดกรรมการขึ้นในหน้า “บัญชีของฉัน” ของคนนี้ทันที" : ""}` : `ลบ ${p.name} ออกแล้ว`);
+    if (r && on && role === "referee" && payType === "volunteer") {
+      const { data } = await staffDb()!.rpc("gt_staff_referee_roster_v1", { p_tournament: id });
+      const row = ((data ?? []) as Row[]).find((x) => x.user_id === p.user_id && x.active);
+      if (row) await action.run(() => staffDb()!.rpc("gt_staff_set_referee_pay_type_v1", { p_id: row.id, p_type: "volunteer" }));
+    }
+    if (r) await done(on ? `เพิ่ม ${p.name} เป็น${role === "referee" ? `กรรมการ (${PAY_LABEL[payType]})` : "แอดมินจับคู่"}แล้ว · ${role === "referee" ? "โหมดกรรมการขึ้นในหน้า “บัญชีของฉัน” ของคนนี้ทันที" : ""}` : `ลบ ${p.name} ออกแล้ว`);
   };
 
   const remove = async (r: Row) => {
@@ -92,6 +100,14 @@ function Referees({ id }: { id: string }) {
     setNotice("");
     const ok = await action.run(() => staffDb()!.rpc("gt_staff_revoke_referee_v1", { p_id: r.id }));
     if (ok) await done(`ลบ ${r.name} ออกแล้ว`);
+  };
+
+  const togglePay = async (r: Row) => {
+    const next: PayType = r.pay_type === "volunteer" ? "paid" : "volunteer";
+    if (!window.confirm(`เปลี่ยน ${r.name} เป็นกรรมการ “${PAY_LABEL[next]}”?${next === "volunteer" ? "\n\nจิตอาสาจะไม่ขึ้นในรายชื่อจ่ายค่าตอบแทน และไม่มีใบรับเงิน" : "\n\nหลังเปลี่ยน เพิ่มรายการค่าตอบแทนได้ที่เมนู “เอกสารการรับเงิน”"}`)) return;
+    setNotice("");
+    const ok = await action.run(() => staffDb()!.rpc("gt_staff_set_referee_pay_type_v1", { p_id: r.id, p_type: next }));
+    if (ok) await done(`${r.name} เป็นกรรมการ${PAY_LABEL[next]}แล้ว`);
   };
 
   const linkAccount = async (r: Row) => {
@@ -113,6 +129,7 @@ function Referees({ id }: { id: string }) {
       staffDb()!.rpc("gt_staff_create_referee_v1", { p_tournament: id, p_name: name, p_expires_at: endOfDayBangkok(until || defaultUntil()) }));
     const row = res?.data?.[0];
     if (!row) return;
+    if (payType === "volunteer") await action.run(() => staffDb()!.rpc("gt_staff_set_referee_pay_type_v1", { p_id: row.id, p_type: "volunteer" }));
     setCreated({ name, link: `${window.location.origin}/referee/${row.token}`, code: row.code, expires_at: row.expires_at });
     setQ(""); setShowLink(false);
     await load();
@@ -131,12 +148,24 @@ function Referees({ id }: { id: string }) {
         <nav className="text-sm text-[#1452b8]"><Link href={`/organizer/${id}`} className="hover:underline">ภาพรวม</Link> / จัดการกรรมการ</nav>
         <h1 className="mt-1 font-['Kanit','Prompt',sans-serif] text-2xl font-semibold text-[#0a1f4d] sm:text-3xl">จัดการกรรมการ</h1>
         <p className="mt-1 text-base text-[#334]">{title}</p>
-        <p className="mt-1 text-sm text-[#556]">กรรมการทำได้เฉพาะ <b>เช็คอินที่โต๊ะ</b> และ <b>ลงผล</b> ของงานนี้ · การเพิ่มกรรมการไม่ได้ทำให้มีค่าตอบแทนเอง (ค่าตอบแทนตั้งที่เมนู “รางวัล / โอนเงิน”)</p>
+        <p className="mt-1 text-sm text-[#556]">กรรมการทำได้เฉพาะ <b>เช็คอินที่โต๊ะ</b> และ <b>ลงผล</b> ของงานนี้ · กรรมการมี 2 แบบ: <b>ได้ค่าตอบแทน</b> (เพิ่มรายการจ่ายได้ที่เมนู “เอกสารการรับเงิน”) และ <b>จิตอาสา</b> (ไม่มีค่าตอบแทน)</p>
       </div>
 
       {/* เพิ่มกรรมการ */}
       <section className="space-y-3 rounded-2xl border border-[#d6e0f0] bg-white p-4 shadow-sm sm:p-5">
         <h2 className="border-l-4 border-[#e3b23c] pl-3 font-['Kanit','Prompt',sans-serif] text-xl font-semibold text-[#0a1f4d]">เพิ่มกรรมการ</h2>
+        <fieldset className="space-y-1">
+          <legend className="text-sm font-semibold">ประเภทกรรมการที่จะเพิ่ม</legend>
+          <div className="grid grid-cols-2 gap-2 sm:inline-grid sm:w-auto">
+            {(["paid", "volunteer"] as const).map((t) => (
+              <label key={t} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-4 text-center font-semibold font-['Prompt',sans-serif] ${payType === t ? "border-[#0b3f86] bg-[#0b3f86] text-white" : "border-[#c9d6ea] bg-white text-[#0a1f4d]"}`}>
+                <input type="radio" name="pay-type" value={t} checked={payType === t} onChange={() => setPayType(t)} className="sr-only" />
+                {t === "paid" ? "💰 ได้ค่าตอบแทน" : "🤝 จิตอาสา"}
+              </label>
+            ))}
+          </div>
+          <p className="text-sm text-[#556]">{payType === "paid" ? "ขึ้นในรายชื่อที่เลือกจ่ายค่าตอบแทน (เมนู “เอกสารการรับเงิน”)" : "ไม่มีค่าตอบแทน · ไม่ขึ้นในรายชื่อจ่ายเงิน และไม่มีใบรับเงิน"}</p>
+        </fieldset>
         <label className="block space-y-1">
           <span className="text-sm font-semibold">ค้นชื่อ (อย่างน้อย 2 ตัวอักษร)</span>
           <input value={q} onChange={(e) => { setQ(e.target.value); setNotice(""); }} placeholder="เช่น พีรวิชญ์" className={input} />
@@ -152,7 +181,7 @@ function Referees({ id }: { id: string }) {
                 </span>
                 {isReferee(p.user_id)
                   ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ เป็นกรรมการแล้ว</span>
-                  : <button type="button" onClick={() => setRole(p, "referee", true)} disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`}>+ เพิ่มเป็นกรรมการ</button>}
+                  : <button type="button" onClick={() => setRole(p, "referee", true)} disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`}>+ เพิ่มเป็นกรรมการ{payType === "volunteer" ? " (จิตอาสา)" : ""}</button>}
                 {isPairing(p.user_id)
                   ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ แอดมินจับคู่</span>
                   : <button type="button" onClick={() => setRole(p, "pairing", true)} disabled={action.busy} className={`${outlineBtn} font-['Prompt',sans-serif]`}>+ แอดมินจับคู่</button>}
@@ -207,6 +236,9 @@ function Referees({ id }: { id: string }) {
         <h2 className="rounded-xl bg-gradient-to-r from-[#0a2a63] to-[#1452b8] px-4 py-2.5 font-['Kanit','Prompt',sans-serif] text-lg font-semibold text-white">
           กรรมการของงานนี้ ({active.length})
         </h2>
+        {active.length > 0 && (
+          <p className="text-sm text-[#334]">💰 ได้ค่าตอบแทน <b>{active.filter((r) => r.pay_type !== "volunteer").length}</b> คน · 🤝 จิตอาสา <b>{active.filter((r) => r.pay_type === "volunteer").length}</b> คน</p>
+        )}
         {rows === null && <p className="text-[#556]">กำลังโหลด…</p>}
         {rows && active.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-[#556]">ยังไม่มีกรรมการ</p>}
         <ul className="grid gap-2 lg:grid-cols-2">
@@ -217,12 +249,18 @@ function Referees({ id }: { id: string }) {
                 <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${r.kind === "account" ? "bg-[#e8f0fd] text-[#0b3f86]" : "bg-[#fff3d6] text-[#7a540c]"}`}>
                   {r.kind === "account" ? "มีบัญชี · เปิดจากโปรไฟล์" : r.locked ? "ลิงก์ + รหัส · ถูกล็อก (ใส่รหัสผิดหลายครั้ง)" : "ลิงก์ + รหัส"}
                 </span>
+                <span className={`ml-1 mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${r.pay_type === "volunteer" ? "bg-[#e7f6ec] text-[#1e7b3c]" : "bg-[#fff3d6] text-[#7a540c]"}`}>
+                  {r.pay_type === "volunteer" ? "🤝 จิตอาสา" : "💰 ได้ค่าตอบแทน"}
+                </span>
                 <span className="block text-sm text-[#556]">ใช้ได้ถึง {when(r.expires_at)}{r.kind === "link" ? ` · ใช้ล่าสุด ${when(r.last_used_at)}` : ""}</span>
               </span>
               <span className="flex flex-wrap gap-2">
                 {r.kind === "link" && r.match && (
                   <button type="button" onClick={() => linkAccount(r)} disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`} title={`ผูกกับบัญชี ${r.match.name}`}>ผูกกับบัญชี</button>
                 )}
+                <button type="button" onClick={() => togglePay(r)} disabled={action.busy} className={`${outlineBtn} font-['Prompt',sans-serif]`}>
+                  {r.pay_type === "volunteer" ? "เปลี่ยนเป็นได้ค่าตอบแทน" : "เปลี่ยนเป็นจิตอาสา"}
+                </button>
                 <button type="button" onClick={() => remove(r)} disabled={action.busy} className={`${dangerBtn} font-['Prompt',sans-serif]`}>ลบออก</button>
               </span>
             </li>
