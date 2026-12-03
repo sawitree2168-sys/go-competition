@@ -1,5 +1,20 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["syd1"],
-  "crons": [{ "path": "/api/sync/association", "schedule": "17 20 * * *" }, { "path": "/api/sync/kyu", "schedule": "41 20 * * *" }]
+  "regions": [
+    "syd1"
+  ],
+  "crons": [
+    {
+      "path": "/api/sync/association",
+      "schedule": "17 20 * * *"
+    },
+    {
+      "path": "/api/sync/kyu",
+      "schedule": "41 20 * * *"
+    },
+    {
+      "path": "/api/sync/dan-announcements",
+      "schedule": "29 20 * * *"
+    }
+  ]
 }

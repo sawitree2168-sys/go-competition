@@ -158,7 +158,8 @@ export function parseCompetitionTabs(tabs: Tab[], registry: RegistryPerson[], ba
       for (const [place, a] of players) {
         for (const [c, rnd] of roundcols) {
           const token = String(a.r[c] ?? "").trim();
-          if (!token) continue;
+          // "free" / "bye" / "บาย" = ได้บาย (ไม่มีคู่แข่ง ไม่ใช่เกม) ไม่ต้องขึ้นให้ตรวจ
+          if (!token || /^(free|bye|บาย)$/i.test(token)) continue;
           const key = `${event}:wall:${hi + 1}:${rnd}:${place}`;
           const m = /^(\d+)\s*([+\-=])$/.exec(token);
           if (!m) { review(key, "round_token_review", { token, row: a.row }); continue; }
