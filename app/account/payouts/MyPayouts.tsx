@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
-import { downloadReceipt, printReceipt } from "@/components/payout/receipt";
+import ReceiptPreview from "@/components/payout/ReceiptPreview";
+import { downloadReceipt, type ReceiptItem } from "@/components/payout/receipt";
 import { BUCKET, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PRIVACY_NOTE, evidenceText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
+import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
 
 type Prefill = Partial<Pick<PayoutItem, "id_name" | "address" | "phone" | "method" | "bank_name" | "account_name" | "account_no" | "guardian" | "guardian_name" | "guardian_relation">>;
 type Loaded = { uid: string; prefill: Prefill; items: PayoutItem[] };
@@ -66,7 +68,10 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
-  const locked = it.doc_status === "approved";
+  const [preview, setPreview] = useState<ReceiptItem | null>(null);
+  const cancelled = !!it.cancelled_at;
+  const rMissing: string[] = it.receipt_missing ?? receiptMissing(it);
+  const locked = it.doc_status === "approved" || it.receipt_status === "approved" || cancelled;
   const fromProfile = !it.submitted_at && !it.id_name && Object.keys(prefill).length > 0;
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const flag = (f: string) => it.doc_status === "fix" && it.fix_fields.includes(f) || missing.includes(f);
@@ -82,18 +87,41 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
     return path;
   };
 
-  const save = async (submit: boolean, override?: Partial<Form>) => {
+  const save = async (submit: boolean, override?: Partial<Form>, quiet = false) => {
     setBusy(submit ? "submit" : "save"); setMsg(null);
     const data = { ...form, ...override };
     const { data: res, error } = await staffDb()!.rpc("gt_my_payout_save_v1", { p_item: it.id, p_data: data, p_submit: submit });
     setBusy("");
     if (error || !res?.ok) {
-      if (res?.error === "MISSING") { setMissing(res.missing ?? []); setMsg({ text: `ยังขาด: ${(res.missing as string[]).map((m) => FIELD_LABEL[m as keyof typeof FIELD_LABEL] ?? m).join(" · ")}`, bad: true }); return; }
-      setMsg({ text: payoutError(res?.error), bad: true }); return;
+      if (res?.error === "MISSING") { setMissing(res.missing ?? []); setMsg({ text: `ยังขาด: ${missingText(res.missing ?? [])}`, bad: true }); return false; }
+      setMsg({ text: payoutError(res?.error, error?.message), bad: true }); return false;
     }
-    setMissing(submit ? [] : (res.missing ?? []));
-    setMsg({ text: submit ? "ส่งให้ผู้จัดตรวจแล้ว" : "บันทึกร่างแล้ว" });
+    setMissing(submit ? [] : (res.receipt_missing ?? []));
+    if (!quiet) setMsg({ text: submit ? "ส่งให้ผู้จัดตรวจแล้ว" : (res.receipt_missing ?? []).length
+      ? `บันทึกแล้ว · ใบรับเงินยังต้องกรอก: ${missingText(res.receipt_missing)}` : "บันทึกแล้ว · ดูตัวอย่างหรือดาวน์โหลดใบรับเงินได้เลย" });
     await reload();
+    return true;
+  };
+  const norm = (v: unknown) => (typeof v === "string" ? v.trim() || null : v ?? null);
+  const transfer = form.method === "transfer";
+  const dirty = !locked && ([
+    [form.id_name, it.id_name], [form.address, it.address], [form.phone.replace(/[^0-9+]/g, ""), it.phone], [form.method, it.method],
+    [transfer ? form.bank_name : null, it.bank_name], [transfer ? form.account_name : null, it.account_name],
+    [transfer ? form.account_no.replace(/[^0-9-]/g, "") : null, it.account_no], [form.guardian, it.guardian],
+    [form.guardian ? form.guardian_name : null, it.guardian_name], [form.guardian ? form.guardian_relation : null, it.guardian_relation],
+  ] as const).some(([a, b]) => norm(a) !== norm(b));
+  /** Receipt from the saved data (unsaved edits are saved first, so the PDF always matches what is stored). */
+  const receiptFor = async (): Promise<ReceiptItem | null> => {
+    let src: ReceiptItem = it;
+    if (dirty) {
+      if (!(await save(false, undefined, true))) return null;
+      src = { ...it, ...form, method: form.method || null, phone: form.phone.replace(/[^0-9+]/g, ""),
+        bank_name: form.method === "transfer" ? form.bank_name : null, account_name: form.method === "transfer" ? form.account_name : null,
+        account_no: form.method === "transfer" ? form.account_no.replace(/[^0-9-]/g, "") : null };
+    }
+    const miss = receiptMissing(src);
+    if (miss.length) { setMissing(miss); setOpen(true); setMsg({ text: `กรอกให้ครบก่อนสร้างใบรับเงิน: ${missingText(miss)}`, bad: true }); return null; }
+    return src;
   };
 
   const pickId = async (file: File | undefined) => {
@@ -109,7 +137,8 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
     try {
       const path = await upload(file, "receipt");
       const { data, error } = await staffDb()!.rpc("gt_my_payout_receipt_v1", { p_item: it.id, p_path: path });
-      if (error || !data?.ok) throw new Error(payoutError(data?.error));
+      if (data?.error === "MISSING") { setMissing(data.missing ?? []); throw new Error(`กรอกให้ครบก่อนแนบใบรับเงิน: ${missingText(data.missing ?? [])}`); }
+      if (error || !data?.ok) throw new Error(payoutError(data?.error, error?.message));
       setMsg({ text: "แนบใบรับเงินที่ลงนามแล้ว · รอผู้จัดตรวจ" }); await reload();
     } catch (e) { setMsg({ text: e instanceof Error ? e.message : "อัปโหลดไม่สำเร็จ", bad: true }); }
     setBusy("");
@@ -117,9 +146,13 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
   const copy = async () => {
     try { await navigator.clipboard.writeText(evidenceText(it.kind, it.title)); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* not allowed */ }
   };
-  const receipt = async (how: "pdf" | "print") => {
-    setBusy(how);
-    try { if (how === "pdf") await downloadReceipt(it); else await printReceipt(it); } catch { setMsg({ text: "สร้างใบรับเงินไม่สำเร็จ ลองใหม่อีกครั้ง", bad: true }); }
+  const receipt = async (how: "pdf" | "preview") => {
+    setMsg(null);
+    const src = await receiptFor();
+    if (!src) return;
+    if (how === "preview") { setPreview(src); return; }
+    setBusy("pdf");
+    try { await downloadReceipt(src); } catch { setMsg({ text: "สร้างใบรับเงินไม่สำเร็จ ลองใหม่อีกครั้ง", bad: true }); }
     setBusy("");
   };
 
@@ -133,11 +166,19 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
         <h2 className="text-xl font-bold text-[#0b3f86]">{it.title}</h2>
         {it.detail && <p className="text-base text-[#14213d]">{it.detail}</p>}
         <p className="text-2xl font-bold text-[#14213d]">{formatBaht(it.amount)} <span className="text-base font-semibold">บาท</span></p>
-        <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>
-        <p className="text-xs text-[var(--gt-muted)]">ชื่องาน รายละเอียด และจำนวนเงิน ผู้จัดเป็นผู้กำหนด · ถ้าไม่ถูกต้องให้แจ้งผู้จัด</p>
+        <dl className="grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-xl border-2 border-[#e3b23c] bg-[#fffaf0] px-3 py-2"><dt className="text-[#7a540c]">วันที่รับเงิน</dt><dd className="text-base font-bold text-[#3d2a04]">{it.receive_date ? thaiLongDate(it.receive_date) : "ผู้จัดยังไม่กำหนด"}</dd></div>
+          <div className="rounded-xl border-2 border-[#d5e2f3] bg-white px-3 py-2"><dt className="text-[var(--gt-muted)]">{it.kind === "referee" ? "วันที่ปฏิบัติงาน" : "วันที่แข่งขัน"}</dt><dd className="text-base font-semibold">{it.work_date ? thaiLongDate(it.work_date) : "—"}</dd></div>
+        </dl>
+        {it.payer_name && <p className="text-sm text-[var(--gt-muted)]">ผู้จ่ายเงิน: <b className="text-[#14213d]">{it.payer_name}</b></p>}
+        {cancelled ? <p className="inline-flex min-h-8 items-center rounded-full border-2 border-[#e6a3a3] bg-[#fff1f1] px-3 text-sm font-bold text-[#a1251b]">ยกเลิกรายการแล้ว</p>
+          : <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>}
+        <p className="text-xs text-[var(--gt-muted)]">ชื่องาน รายละเอียด จำนวนเงิน และวันที่รับเงิน ผู้จัดเป็นผู้กำหนด · ถ้าไม่ถูกต้องให้แจ้งผู้จัด</p>
       </header>
 
-      <div className="space-y-4 p-4">
+      {cancelled ? (
+        <div className="p-4"><p role="status" className="rounded-xl border-2 border-[#e6a3a3] bg-[#fff1f1] p-3 text-[#7d1d15]">ผู้จัดยกเลิกรายการนี้แล้ว{it.cancel_reason ? `: “${it.cancel_reason}”` : ""} · ไม่ต้องกรอกหรือแนบเอกสาร</p></div>
+      ) : <div className="space-y-4 p-4">
         {it.doc_status === "fix" && (
           <div role="alert" className="rounded-xl border-2 border-[#e6a3a3] bg-[#fff1f1] p-3 text-[#7d1d15]">
             <p className="font-bold">ผู้จัดส่งกลับให้แก้ไข</p>
@@ -149,13 +190,13 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
           <div className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-3 text-[#17643a]">
             <p className="font-bold">ผู้จัดบันทึกว่าจ่ายแล้ว</p>
             <p className="text-sm">{thaiDate(it.paid_on)} · {formatBaht(it.paid_amount)} บาท · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
-            {it.transfer_proof_path && <div className="mt-2"><SignedFile path={it.transfer_proof_path} label="หลักฐานการโอน" /></div>}
+            {it.transfer_proof_path && <div className="mt-2"><SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /></div>}
           </div>
         )}
 
         {locked ? (
           <details className="rounded-xl border-2 border-[#d5e2f3] px-3">
-            <summary className="min-h-12 cursor-pointer py-3 font-semibold">ข้อมูลผู้รับที่ส่งแล้ว (ผ่านการตรวจ)</summary>
+            <summary className="min-h-12 cursor-pointer py-3 font-semibold">ข้อมูลผู้รับ (ผ่านการตรวจแล้ว แก้ไขไม่ได้)</summary>
             <dl className="space-y-1 pb-3 text-sm">
               <div><dt className="inline text-[var(--gt-muted)]">ชื่อตามบัตร: </dt><dd className="inline">{it.id_name}</dd></div>
               <div><dt className="inline text-[var(--gt-muted)]">ที่อยู่: </dt><dd className="inline">{it.address}</dd></div>
@@ -210,7 +251,8 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
                 </div>
 
                 <section className={`space-y-3 rounded-2xl border-2 border-[#e3b23c] bg-[#fffaf0] p-3 ${flag("id_copy") ? "ring-2 ring-[#e6a3a3]" : ""}`}>
-                  <h3 className="font-bold text-[#5c430c]">แนบสำเนาบัตรประชาชนที่ลงนามแล้ว{form.guardian ? " (ของผู้ปกครองที่รับแทน)" : ""}</h3>
+                  <h3 className="font-bold text-[#5c430c]">🪪 สำเนาบัตรประชาชนที่ลงนาม{form.guardian ? " (ของผู้ปกครองที่รับแทน)" : ""}</h3>
+                  <p className="text-xs text-[#7a540c]">แยกจากใบรับเงิน · ใช้ให้ผู้จัดตรวจเอกสาร (ไม่ต้องรอตรวจก็ดาวน์โหลดใบรับเงินได้)</p>
                   <ol className="list-decimal space-y-1 pl-5 text-sm text-[#3d2a04]">
                     <li>เขียนข้อความนี้บนสำเนาบัตร:</li>
                   </ol>
@@ -238,7 +280,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
                 </section>
 
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <button type="button" disabled={!!busy} onClick={() => void save(false)} className="gt-outline-btn min-h-12 font-semibold disabled:opacity-60">{busy === "save" ? "กำลังบันทึก…" : "บันทึกร่าง"}</button>
+                  <button type="button" disabled={!!busy} onClick={() => void save(false)} className="gt-outline-btn min-h-12 font-semibold disabled:opacity-60">{busy === "save" ? "กำลังบันทึก…" : "💾 บันทึกข้อมูล"}</button>
                   <button type="button" disabled={!!busy} onClick={() => void save(true)} className="gt-cta-btn min-h-12 font-bold disabled:opacity-60">{busy === "submit" ? "กำลังส่ง…" : "ส่งให้ผู้จัดตรวจ"}</button>
                 </div>
               </div>
@@ -246,26 +288,32 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
           </>
         )}
 
-        <section className="space-y-3 rounded-2xl border-2 border-[#d5e2f3] p-3">
-          <h3 className="font-bold text-[#0b3f86]">ใบรับเงิน</h3>
-          {!locked ? <p className="text-sm text-[var(--gt-muted)]">ดาวน์โหลดใบรับเงินได้หลังผู้จัดตรวจเอกสารผ่าน</p> : <>
-            <p className="text-sm">ดาวน์โหลดหรือพิมพ์ แล้ว <b>ลงลายมือชื่อและวันที่รับเงินจริงด้วยตัวเอง</b> จากนั้นถ่ายรูป/สแกนแนบกลับ · การดาวน์โหลดไม่ใช่การยืนยันว่าได้รับเงินแล้ว</p>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-cta-btn min-h-12 font-semibold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ ดาวน์โหลด PDF"}</button>
-              <button type="button" disabled={!!busy} onClick={() => void receipt("print")} className="gt-outline-btn min-h-12 font-semibold disabled:opacity-60">🖨 พิมพ์</button>
-            </div>
-            {it.receipt_note && it.receipt_status === "none" && <p role="alert" className="rounded-xl border-2 border-[#e6a3a3] bg-[#fff1f1] p-3 text-sm text-[#7d1d15]">ผู้จัดส่งใบรับเงินกลับ: “{it.receipt_note}” · กรุณาแนบใหม่</p>}
-            {it.signed_receipt_path && <div className="space-y-1"><p className="text-sm font-semibold">ใบรับเงินที่แนบ{it.receipt_by_staff ? " (ผู้จัดแนบให้จากหน้างาน)" : ""}</p><SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" /></div>}
-            {it.receipt_status !== "approved" && (
-              <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-white px-4 font-bold text-[#0b3f86]">
-                {busy === "receipt" ? "กำลังอัปโหลด…" : it.signed_receipt_path ? "เปลี่ยนไฟล์ใบรับเงินที่ลงนาม" : "📎 แนบใบรับเงินที่ลงนามแล้ว"}
+        <section className="space-y-3 rounded-2xl border-[3px] border-[#0b3f86] bg-[#f6f9ff] p-3">
+          <h3 className="text-lg font-bold text-[#0b3f86]">🧾 ใบรับเงิน A4 · {it.doc_no}</h3>
+          {rMissing.length > 0
+            ? <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e3] p-2 text-sm text-[#5c430c]">ต้องกรอกและบันทึกก่อน: <b>{missingText(rMissing)}</b></p>
+            : <p className="text-sm">ข้อมูลครบแล้ว · ดาวน์โหลดหรือพิมพ์ แล้ว <b>ลงลายมือชื่อด้วยตัวเอง</b> · เลขที่เอกสารเดิมทุกครั้งที่พิมพ์ซ้ำ</p>}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button type="button" disabled={!!busy} onClick={() => void receipt("preview")} className="gt-outline-btn min-h-12 bg-white font-bold disabled:opacity-60">👁 ดูตัวอย่างใบรับเงิน</button>
+            <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-cta-btn min-h-12 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ ดาวน์โหลด / พิมพ์ PDF A4"}</button>
+          </div>
+          <p className="text-xs text-[var(--gt-muted)]">การดาวน์โหลด พิมพ์ หรือแนบใบรับเงิน ไม่ได้แปลว่าได้รับเงินแล้ว · ผู้จัดเป็นผู้บันทึกสถานะการจ่ายเงินแยกต่างหาก</p>
+          <div className="space-y-2 rounded-xl border-2 border-dashed border-[#0b4f9e] bg-white p-3">
+            <p className="font-bold text-[#0b3f86]">📎 ใบรับเงินที่ลงนามแล้ว <span className="text-sm font-normal text-[var(--gt-muted)]">(คนละไฟล์กับสำเนาบัตร)</span></p>
+            {it.receipt_note && it.receipt_status === "none" && <p role="alert" className="rounded-xl border-2 border-[#e6a3a3] bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">“{it.receipt_note}” · กรุณาแนบใหม่</p>}
+            {it.signed_receipt_path && <div className="space-y-1"><p className="text-sm font-semibold">ไฟล์ที่แนบ{it.receipt_by_staff ? " (ผู้จัดแนบให้จากหน้างาน)" : ""}</p><SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" big /></div>}
+            {it.receipt_status === "approved" ? <p className="text-sm font-semibold text-[#17643a]">✓ ผู้จัดตรวจใบรับเงินแล้ว</p>
+              : rMissing.length > 0 ? <p className="text-sm text-[var(--gt-muted)]">แนบได้หลังกรอกข้อมูลผู้รับครบ</p> : (
+              <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-[#eef4ff] px-4 text-center font-bold text-[#0b3f86]">
+                {busy === "receipt" ? "กำลังอัปโหลด…" : it.signed_receipt_path ? "🔄 เปลี่ยนไฟล์ใบรับเงินที่ลงนาม" : "📎 แนบใบรับเงินที่ลงนามแล้ว (รูปหรือ PDF)"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickReceipt(e.target.files?.[0])} />
               </label>
             )}
-          </>}
+          </div>
         </section>
         {msg && <p role={msg.bad ? "alert" : "status"} className={`rounded-xl p-3 text-sm font-semibold ${msg.bad ? "border-2 border-[#e6a3a3] bg-[#fff1f1] text-[#7d1d15]" : "bg-[#eefaf2] text-[#17643a]"}`}>{msg.text}</p>}
-      </div>
+      </div>}
+      {preview && <ReceiptPreview it={preview} onClose={() => setPreview(null)} />}
     </article>
   );
 }
