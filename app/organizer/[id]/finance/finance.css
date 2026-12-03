@@ -1,0 +1,16 @@
+/* สรุปรายรับ–ค่าใช้จ่าย: undo the site-wide table / tab skins so this page follows its own design. */
+.gt .gt-fin table { border-collapse: separate; border-spacing: 0; }
+.gt .gt-fin table th { background: #e7edf7; color: #000 !important; font-weight: 500; }
+.gt .gt-fin table :is(th, td) { border: 0; padding: 10px 12px; text-align: left; vertical-align: middle; }
+.gt .gt-fin table :is(th, td).text-right { text-align: right; }
+.gt .gt-fin table :is(th, td).text-center { text-align: center; }
+.gt .gt-fin table tr:nth-child(even) td { background: #f5f7fb; }
+.gt .gt-fin table th:first-child { border-radius: 10px 0 0 10px; }
+.gt .gt-fin table th:last-child { border-radius: 0 10px 10px 0; }
+.gt .gt-fin table td { font-size: 16px; }
+.gt .gt-fin [role=tablist] button { border-radius: 0; box-shadow: none; }
+.gt .gt-fin [role=tablist] button[aria-selected=true] { background: #0b3d91 !important; color: #fff !important; border: 0; box-shadow: none; }
+.gt .gt-fin [role=tablist] button[aria-selected=false] { background: #fff !important; color: #000 !important; }
+@media (max-width: 767px) { .gt .gt-fin table { font-size: 16px; } }
+.site-operations .gt-fin [role=tablist] { border: 1px solid #c9d4e5 !important; border-radius: 12px; padding: 0; background: #fff; }
+.site-operations .gt-fin [role=tablist] button[aria-selected=true] { border: 0; }
