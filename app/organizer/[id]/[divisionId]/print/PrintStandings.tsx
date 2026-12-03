@@ -1,6 +1,6 @@
 "use client";
 
-import { crossTable } from "@/lib/competition-day.mjs";
+import { crossTable, standingRows } from "@/lib/competition-day.mjs";
 import { TestStamp } from "@/components/CompetitionPanel";
 import type { CrossRow, CrossMatch, CrossBye } from "../../../../tournaments/[id]/_ui/CrossTable";
 
@@ -19,7 +19,7 @@ export default function PrintStandings({ title, subtitle, rows, matches, byes, r
   title: string; subtitle?: string; rows: CrossRow[]; matches: CrossMatch[]; byes: CrossBye[]; rounds: number;
   medals?: Record<string, string>;
 }) {
-  const table = crossTable(rows.filter((r) => r.athlete_id), matches, byes, rounds) as Row[];
+  const table = crossTable(standingRows(rows, matches, byes), matches, byes, rounds) as Row[];
   const roundCount = table[0]?.cells.length ?? rounds;
   const hasMedals = Boolean(medals && Object.keys(medals).length);
   // A4 = 297mm; about 250mm is left for rows after margins, title and header. Rows between 6mm and 13mm.
