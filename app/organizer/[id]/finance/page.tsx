@@ -11,9 +11,8 @@ import Gate from "../../_lib/Gate";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import { thaiDate } from "@/lib/division-display";
 import { ALL_CATS, EXPENSE_CATS, INCOME_CATS, baht, catLabel, catShort, shortThaiDate, statusLabel, summarize } from "@/lib/finance.mjs";
-import FinanceReport from "./FinanceReport";
 import EntryForm from "./EntryForm";
-import { exportExcel, exportPdf, exportPng } from "./export";
+import { exportExcel, exportPdf, exportPng, type ExportResult, type Scope } from "./export";
 import { F, today, type EventInfo, type Row, type Slip } from "./types";
 
 export type { EventInfo, Row, Slip } from "./types";
@@ -42,8 +41,7 @@ function Finance({ id }: { id: string }) {
   const [cat, setCat] = useState("");
   const [st, setSt] = useState<"" | "done" | "pending">("");
   const [page, setPage] = useState(1);
-  const [exporting, setExporting] = useState("");
-  const report = useRef<HTMLDivElement>(null);
+  const [exp, setExp] = useState<ExportState>({ phase: "idle" });
   const table = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
@@ -59,16 +57,10 @@ function Finance({ id }: { id: string }) {
     return () => document.removeEventListener("visibilitychange", f);
   }, [load, staff.status]);
 
-  const rows: Row[] = useMemo(() => {
-    if (!data) return [];
-    const manual = data.entries.map((e) => ({ ...e, key: e.id!, linked: false, qty: num(e.qty), unit_price: num(e.unit_price), amount: Number(e.amount) }));
-    const linked = data.linked.map((e) => ({ ...e, linked: true, entry_date: data.event.event_date, qty: num(e.qty), unit_price: num(e.unit_price), amount: Number(e.amount) }));
-    return [...linked, ...manual] as Row[];
-  }, [data]);
+  const rows: Row[] = useMemo(() => (data ? toRows(data) : []), [data]);
   const sum = useMemo(() => summarize(rows), [rows]);
-  const base = rows.filter((r) => (!cat || r.category === cat) && (!st || r.status === st)
-    && (!q || `${r.title} ${r.party ?? ""} ${r.note ?? ""} ${catLabel(r.category)}`.toLowerCase().includes(q.trim().toLowerCase())));
-  const shown = base.filter((r) => !dir || r.direction === dir);
+  const base = filterRows(rows, { cat, st, q });
+  const shown = filterRows(rows, { dir, cat, st, q });
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const cur = Math.min(page, pages);
   const pageRows = shown.slice((cur - 1) * PAGE, cur * PAGE);
@@ -97,15 +89,30 @@ function Finance({ id }: { id: string }) {
     if (error || !u) { w?.close(); setError("เปิดไฟล์แนบไม่ได้"); return; }
     if (w) w.location.replace(u.signedUrl); else window.location.assign(u.signedUrl);
   };
-  const doExport = async (kind: "pdf" | "png" | "xlsx") => {
-    if (!data || exporting) return;
-    setExporting(kind);
+  const filterLabel = [dir === "income" ? "รายรับ" : dir === "expense" ? "รายจ่าย" : "รายรับและรายจ่าย", cat && `หมวด ${catLabel(cat)}`,
+    st && (st === "done" ? "รับแล้ว/จ่ายแล้ว" : "รอรับ/รอจ่าย"), q.trim() && `ค้นหา “${q.trim()}”`].filter(Boolean).join(" · ");
+  const doExport = async (kind: ExportKind, all: boolean) => {
+    if (!data || exp.phase === "busy") return;
+    // Every row in scope, before table paging — never only the 10 rows on screen.
+    let what = `${KIND_LABEL[kind]} · ${all ? "ทั้งหมด" : "ตามตัวกรอง"}`;
+    setExp({ phase: "busy", message: `กำลังสร้างไฟล์ ${what}…` });
     try {
-      const name = `สรุปรายรับรายจ่าย-${data.event.title}`;
-      if (kind === "xlsx") await exportExcel(name, data.event, rows, sum);
-      else if (report.current) await (kind === "pdf" ? exportPdf : exportPng)(report.current, name);
-    } catch (e) { setError("ส่งออกไฟล์ไม่สำเร็จ: " + (e instanceof Error ? e.message : String(e))); }
-    setExporting("");
+      // Load the whole event again first (one call, not paged), so linked amounts — fees, prizes, referee pay — are current,
+      // then take every row in scope before table paging, never only the 10 rows on screen.
+      const fresh = await staffDb()!.rpc("gt_staff_finance_v1", { p_tournament: id });
+      if (fresh.error) throw new Error("โหลดข้อมูลล่าสุดไม่ได้: " + fresh.error.message);
+      const freshRows = toRows(fresh.data as Data);
+      const scope: Scope = all ? { rows: freshRows, label: "ไม่ใช้ตัวกรอง", all: true } : { rows: filterRows(freshRows, { dir, cat, st, q }), label: filterLabel, all: false };
+      what += ` ${scope.rows.length} รายการ`;
+      setExp({ phase: "busy", message: `กำลังสร้างไฟล์ ${what}…` });
+      const base = `สรุปรายรับรายจ่าย-${data.event.title}${all ? "" : "-ตามตัวกรอง"}`;
+      const run = kind === "pdf" ? exportPdf : kind === "png" ? exportPng : exportExcel;
+      const out: ExportResult = await run(data.event, scope, base);
+      setExp({ phase: "ok", message: `ดาวน์โหลด ${out.file} แล้ว · ${out.rows} รายการ${out.pages ? ` · ${out.pages} หน้า` : ""}` });
+      if (JSON.stringify(fresh.data) !== JSON.stringify(data)) setData(fresh.data as Data);
+    } catch (e) {
+      setExp({ phase: "error", message: `สร้างไฟล์ ${what} ไม่สำเร็จ: ${e instanceof Error ? e.message : String(e)}`, retry: () => doExport(kind, all) });
+    }
   };
 
   if (denied) return <div className={`mx-auto max-w-xl ${card} p-6 text-center text-black`}>
@@ -130,13 +137,14 @@ function Finance({ id }: { id: string }) {
             <p className={`${F.body} mt-1 text-base text-slate-600`}>{data.event.title} • {thaiDate(data.event.event_date)}</p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <ExportMenu busy={exporting} onPick={doExport} />
+            <ExportMenu busy={exp.phase === "busy"} filtered={shown.length} total={rows.length} onPick={doExport} />
             <button type="button" onClick={() => setEditing("new")} className={`${F.ui} inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#0b3d91] px-5 text-base font-medium text-white shadow-sm hover:bg-[#0a3278]`}>
               <span aria-hidden className="text-xl leading-none">＋</span> เพิ่มรายการ
             </button>
           </div>
         </header>
         <ErrorNote text={action.error} />
+        <ExportStatus s={exp} onClose={() => setExp({ phase: "idle" })} />
 
         {/* 4 summary cards */}
         <section aria-label="สรุปยอด" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
@@ -264,12 +272,21 @@ function Finance({ id }: { id: string }) {
         setEditing(null);
       }} />}
 
-      {/* report drawn off-screen for PDF / PNG */}
-      <div aria-hidden="true" style={{ position: "fixed", left: -20000, top: 0, pointerEvents: "none" }}>
-        <FinanceReport ref={report} event={data.event} rows={rows} sum={sum} />
-      </div>
     </div>
   );
+}
+
+function toRows(d: Data): Row[] {
+  const manual = d.entries.map((e) => ({ ...e, key: e.id!, linked: false, qty: num(e.qty), unit_price: num(e.unit_price), amount: Number(e.amount) }));
+  const linked = d.linked.map((e) => ({ ...e, linked: true, entry_date: d.event.event_date, qty: num(e.qty), unit_price: num(e.unit_price), amount: Number(e.amount) }));
+  return [...linked, ...manual] as Row[];
+}
+
+/** Same filter the table uses (tab, category, status, search); applied before paging. */
+function filterRows(rows: Row[], f: { dir?: "" | "income" | "expense"; cat?: string; st?: "" | "done" | "pending"; q?: string }) {
+  const needle = (f.q ?? "").trim().toLowerCase();
+  return rows.filter((r) => (!f.dir || r.direction === f.dir) && (!f.cat || r.category === f.cat) && (!f.st || r.status === f.st)
+    && (!needle || `${r.title} ${r.party ?? ""} ${r.note ?? ""} ${catLabel(r.category)}`.toLowerCase().includes(needle)));
 }
 
 function payloadOf(r: Partial<Row> & { slip_path?: string | null }) {
@@ -341,28 +358,53 @@ function ExpenseCats({ sum, cat, onPick }: { sum: Sum; cat: string; onPick: (c: 
   );
 }
 
-function ExportMenu({ busy, onPick }: { busy: string; onPick: (k: "pdf" | "png" | "xlsx") => void }) {
+type ExportKind = "pdf" | "png" | "xlsx";
+type ExportState = { phase: "idle" } | { phase: "busy"; message: string } | { phase: "ok"; message: string } | { phase: "error"; message: string; retry: () => void };
+const KIND_LABEL: Record<ExportKind, string> = { pdf: "PDF", png: "PNG", xlsx: "Excel" };
+
+function ExportStatus({ s, onClose }: { s: ExportState; onClose: () => void }) {
+  if (s.phase === "idle") return null;
+  const tone = s.phase === "error" ? "border-[#e5a29b] bg-[#fdecea] text-[#8a1c12]" : s.phase === "ok" ? "border-[#9fd5b0] bg-[#e8f6ec] text-[#14532d]" : "border-[#bcd0ee] bg-[#eef4fd] text-[#0b2a5c]";
+  return (
+    <div role={s.phase === "error" ? "alert" : "status"} aria-live="polite" className={`${F.body} flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 text-base ${tone}`}>
+      {s.phase === "busy" && <span aria-hidden className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+      <span className="min-w-0 flex-1 break-words">{s.phase === "ok" ? "✓ " : s.phase === "error" ? "⚠ " : ""}{s.message}</span>
+      {s.phase === "error" && <button type="button" onClick={s.retry} className={`${F.ui} min-h-11 rounded-lg bg-[#0b3d91] px-4 font-medium text-white`}>ลองใหม่</button>}
+      {s.phase !== "busy" && <button type="button" onClick={onClose} aria-label="ปิดข้อความ" className="grid h-11 w-11 place-items-center rounded-lg text-lg">✕</button>}
+    </div>
+  );
+}
+
+function ExportMenu({ busy, filtered, total, onPick }: { busy: boolean; filtered: number; total: number; onPick: (k: ExportKind, all: boolean) => void }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", close); document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
+    const close = (e: PointerEvent | KeyboardEvent) => { if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", close); document.addEventListener("keydown", close);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", close); };
   }, [open]);
-  const items = [["pdf", "PDF", "สรุปพิมพ์ A4"], ["png", "PNG", "รูปภาพสรุป"], ["xlsx", "Excel", "ตารางทุกรายการ"]] as const;
+  const kinds: [ExportKind, string][] = [["pdf", "รายงาน A4 หลายหน้า"], ["png", "รูปภาพ (หลายหน้า = ZIP)"], ["xlsx", "ตารางคำนวณต่อได้"]];
+  const group = (all: boolean, title: string, n: number) => (
+    <div className="py-1" role="group" aria-label={title}>
+      <p className={`${F.ui} px-4 pb-1 pt-2 text-[15px] font-medium text-[#0b2a5c]`}>{title} <span className="font-normal text-slate-600">· {n} รายการ</span></p>
+      {kinds.map(([k, hint]) => (
+        <button key={k} type="button" role="menuitem" data-export={`${k}-${all ? "all" : "filtered"}`} onClick={() => { setOpen(false); onPick(k, all); }}
+          className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-[#f1f5fc] focus:bg-[#f1f5fc]">
+          <span className={`${F.ui} text-base font-medium text-black`}>{KIND_LABEL[k]}</span><span className={`${F.body} text-[15px] text-slate-600`}>{hint}</span>
+        </button>
+      ))}
+    </div>
+  );
   return (
     <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} disabled={!!busy} onClick={() => setOpen((v) => !v)}
-        className={`${F.ui} inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0b3d91] bg-white px-5 text-base font-medium text-[#0b3d91] hover:bg-[#f1f5fc] disabled:opacity-60`}>
-        <Icon name="download" /> {busy ? "กำลังสร้าง…" : "ส่งออก"} <span aria-hidden className="text-sm">▾</span>
+      <button type="button" aria-haspopup="menu" aria-expanded={open} disabled={busy} onClick={() => setOpen((v) => !v)}
+        className={`${F.ui} inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-[#0b3d91] bg-white px-5 text-base font-medium text-[#0b3d91] hover:bg-[#f1f5fc] disabled:cursor-wait disabled:opacity-70`}>
+        <Icon name="download" /> {busy ? "กำลังสร้างไฟล์…" : "ส่งออก"} {!busy && <span aria-hidden className="text-sm">▾</span>}
       </button>
-      {open && <div role="menu" className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-xl border border-[#dbe3ef] bg-white shadow-lg">
-        {items.map(([k, label, hint]) => (
-          <button key={k} type="button" role="menuitem" onClick={() => { setOpen(false); onPick(k); }} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#f1f5fc]">
-            <span className={`${F.ui} text-base font-medium text-black`}>{label}</span><span className={`${F.body} text-sm text-slate-500`}>{hint}</span>
-          </button>
-        ))}
+      {open && <div role="menu" className="absolute left-0 z-[60] mt-2 w-[min(20rem,calc(100vw-1.5rem))] divide-y divide-[#e3e8f0] overflow-hidden rounded-xl border border-[#dbe3ef] bg-white shadow-lg sm:left-auto sm:right-0">
+        {group(false, "ตามแท็บและตัวกรองปัจจุบัน", filtered)}
+        {group(true, "ส่งออกทั้งหมด (ไม่ใช้ตัวกรอง)", total)}
       </div>}
     </div>
   );
