@@ -14,6 +14,7 @@ import { ALL_CATS, EXPENSE_CATS, INCOME_CATS, baht, catLabel, catShort, shortTha
 import EntryForm from "./EntryForm";
 import { exportExcel, exportPdf, exportPng, type ExportResult, type Scope } from "./export";
 import { F, today, type EventInfo, type Row, type Slip } from "./types";
+import OrganizerShell from "../../_lib/OrganizerShell";
 
 export type { EventInfo, Row, Slip } from "./types";
 type Data = { event: EventInfo; entries: Omit<Row, "key" | "linked">[]; linked: Omit<Row, "linked" | "entry_date">[] };
@@ -25,7 +26,7 @@ const card = "rounded-2xl border border-[#dbe3ef] bg-white shadow-[0_1px_3px_rgb
 
 export default function FinancePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <Gate><Finance id={id} /></Gate>;
+  return <Gate><OrganizerShell eventId={id} active="finance"><Finance id={id} /></OrganizerShell></Gate>;
 }
 
 function Finance({ id }: { id: string }) {
@@ -123,7 +124,7 @@ function Finance({ id }: { id: string }) {
   if (staff.status !== "staff" || !data) return <><ErrorNote text={action.error} /><p className={`${F.body} py-10 text-center text-slate-500`}>กำลังโหลด…</p></>;
 
   return (
-    <div className="gt-fin -mx-3 min-h-screen bg-[#f3f6fb] px-3 pb-28 pt-2 text-black sm:-mx-4 sm:px-4">
+    <div className="gt-fin pb-10 text-black">
       <div className="mx-auto max-w-6xl space-y-4">
         {/* breadcrumb + title */}
         <nav aria-label="breadcrumb" className={`${F.ui} flex flex-wrap items-center gap-1.5 text-sm text-slate-600`}>

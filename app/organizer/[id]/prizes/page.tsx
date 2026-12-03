@@ -8,6 +8,7 @@ import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import { divisionLabel } from "@/lib/division-display";
 import AthleteAvatar from "@/components/AthleteAvatar";
 import { PRIZE_ITEMS, prizeItemText } from "@/lib/certificate.mjs";
+import OrganizerShell from "../../_lib/OrganizerShell";
 
 type Rule = { pool: string; place: number; cash: number; trophy: boolean; item?: string };
 type Setup = { open: boolean; divisions: { id: string; name: string; friendship: boolean; pools: string[]; rules: Rule[] }[] };
@@ -26,7 +27,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("th-TH"
 
 export default function PrizesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <Gate><Prizes id={id} /></Gate>;
+  return <Gate><OrganizerShell eventId={id} active="prizes"><Prizes id={id} /></OrganizerShell></Gate>;
 }
 
 /** Private file (QR, proof photo, slip) shown through a short-lived signed link. */

@@ -9,6 +9,7 @@ import { thaiDate } from "@/lib/division-display";
 import { DEFAULT_TEMPLATE, drawCertificate, type Cert, type Template } from "@/app/athletes/[id]/certificate-draw";
 import { pdfFirstPageToJpeg } from "./pdf-to-image";
 import ResultReview from "./ResultReview";
+import OrganizerShell from "../../_lib/OrganizerShell";
 
 type Signer = { name: string; title: string };
 type Event = {
@@ -27,7 +28,7 @@ const COLORS = ["#0b2a5b", "#111111", "#7a4f00", "#9b1c1c", "#ffffff"];
 
 export default function CertificatesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <Gate><Certificates id={id} /></Gate>;
+  return <Gate><OrganizerShell eventId={id} active="certificates"><Certificates id={id} /></OrganizerShell></Gate>;
 }
 
 function Certificates({ id }: { id: string }) {

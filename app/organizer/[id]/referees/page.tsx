@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Gate from "../../_lib/Gate";
 import EventPeople from "./EventPeople";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
+import OrganizerShell from "../../_lib/OrganizerShell";
 
 type Referee = { id: string; referee_name: string; expires_at: string; revoked_at: string | null; last_used_at: string | null; created_at: string; locked: boolean };
 type Created = { name: string; link: string; code: string; expires_at: string };
@@ -17,7 +18,7 @@ const todayBangkok = () => new Date(Date.now() + 7 * 3600_000).toISOString().sli
 
 export default function RefereesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <Gate><Referees id={id} /></Gate>;
+  return <Gate><OrganizerShell eventId={id} active="referees"><Referees id={id} /></OrganizerShell></Gate>;
 }
 
 function Referees({ id }: { id: string }) {
