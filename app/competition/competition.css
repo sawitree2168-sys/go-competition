@@ -178,3 +178,12 @@
 .cd-footer-compact .cd-footer-identity p{font-size:12px}
 .cd-footer-compact a.cd-footer-all-events{width:100%;font-size:14px}
 }
+
+/* "ดูเต็มหน้า" บนมือถือ (fitSheet): ทั้งแผ่นพอดีจอเหมือนรูป แตะเพื่อขยาย */
+.cd-fit-off{display:contents}
+.cd-fit-reader{background:#eef3fa}
+.cd-fit-sizer{position:relative;margin:4px auto;overflow:hidden;cursor:zoom-in;background:white;box-shadow:0 1px 6px #0b2a5522}
+.cd-fit-scaler{position:absolute;top:0;left:0;transform-origin:0 0}
+.cd-fit-scaler .sticky{position:static}
+.cd-fit-hint{flex-shrink:0;margin:0;padding:5px 10px;font-size:12px;text-align:center;color:#21446d;background:#fff6d6;border-bottom:1px solid #ecd58a}
+.cd-exporting.cd-export-content{transform:none}
