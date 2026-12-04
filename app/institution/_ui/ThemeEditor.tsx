@@ -64,7 +64,7 @@ export default function ThemeEditor({academyId,theme,onSaved}:{academyId:string;
  }
  const areaDefs:[Area,string,string][]=[
    ["section","แบนเนอร์ “สถาบันของฉัน”","ภาพพื้นหลังของหัวข้อด้านบน"],
-   ["hero","แบนเนอร์สถาบัน","บริเวณชื่อและโลโก้ GO MASTER"],
+   ["hero","แบนเนอร์สถาบัน","บริเวณชื่อและโลโก้สถาบัน"],
    ["background","ภาพพื้นหลังหน้าเว็บ","ลายหมากล้อมด้านหลังกรอบข้อมูล"]
  ];
  return <section className="inst-theme-editor space-y-5 rounded-[20px] border-2 border-[#bbd1e9] bg-white p-3 sm:p-5" aria-label="ปรับแต่งสีและภาพหน้าสถาบัน">

@@ -22,7 +22,7 @@ const menu:{id:PageKey;label:string;icon:MenuIconName}[]=[
  {id:"settings",label:"ข้อมูลสถาบัน / โลโก้",icon:"school"},
 ];
 const athletes=[
- {name:"นักกีฬาตัวอย่าง A",rank:"3 คิว",event:"ZEER GO KYU WAR 2026",wins:3,games:4,status:"กำลังแข่งขัน"},
+ {name:"นักกีฬาตัวอย่าง A",rank:"3 คิว",event:"รายการแข่งขันตัวอย่าง",wins:3,games:4,status:"กำลังแข่งขัน"},
  {name:"นักกีฬาตัวอย่าง B",rank:"1 ดั้ง",event:"รายการแข่งขันตัวอย่าง",wins:4,games:5,status:"จบการแข่งขัน"},
  {name:"นักกีฬาตัวอย่าง C",rank:"8 คิว",event:"รายการแข่งขันตัวอย่าง",wins:2,games:4,status:"กำลังแข่งขัน"},
  {name:"นักกีฬาตัวอย่าง D",rank:"2 ดั้ง",event:"รายการแข่งขันตัวอย่าง",wins:3,games:5,status:"จบการแข่งขัน"},
@@ -35,7 +35,7 @@ export default function InstitutionPreview() {
  const [shape,setShape]=useState<"circle"|"square">("circle");
  const [logoScale,setLogoScale]=useState(100);
  const [logoFile,setLogoFile]=useState<string|null>(null);
- const [institute,setInstitute]=useState("GO MASTER");
+ const [institute,setInstitute]=useState("สถาบันตัวอย่าง");
  const [mobileMenu,setMobileMenu]=useState(false);
  const open=(id:PageKey)=>{setPage(id);setMobileMenu(false);};
  const isPeople=page==="students"||page==="teachers"||page==="stats";
@@ -59,7 +59,7 @@ export default function InstitutionPreview() {
    </div>
    <InstitutionHeader onEditName={role==="owner"?()=>open("settings"):undefined} name={institute||"ชื่อสถาบัน"} status="ตัวอย่าง · เจ้าของสถาบัน" description="สถาบันหมากล้อม · ระบบติดตามนักกีฬาและการแข่งขัน"
     logo={<button type="button" aria-label="แก้ไขโลโก้สถาบัน" onClick={()=>open("settings")} className={`preview-logo ${shape==="circle"?"rounded-full":"rounded-xl"}`}>
-      {logoFile?<img src={logoFile} alt="ตัวอย่างโลโก้สถาบัน" style={{transform:`scale(${logoScale/100})`}} className="h-full w-full object-cover"/>:<span>GO<br/>MASTER</span>}
+      {logoFile?<img src={logoFile} alt="ตัวอย่างโลโก้สถาบัน" style={{transform:`scale(${logoScale/100})`}} className="h-full w-full object-cover"/>:<span>GO<br/>SCHOOL</span>}
     </button>}
     actions={[
       {label:"จัดการนักกีฬา (สมาชิก)",icon:<MenuIcon name="entrants"/>,onClick:()=>open("students")},

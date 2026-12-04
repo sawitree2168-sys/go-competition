@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { callEasy } from "@/lib/easy-auth.mjs";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { staffDb, setRemember } from "@/app/organizer/_lib/staff";
 
 export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}){
@@ -10,6 +10,25 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
   const [visible,setVisible]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [institutes,setInstitutes]=useState<string[]>([]);
+  const [listOpen,setListOpen]=useState(false);
+  const [picked,setPicked]=useState("");
+  const passwordRef=useRef<HTMLInputElement>(null);
+  useEffect(()=>{
+    let alive=true;
+    const db=staffDb();
+    if(!db)return;
+    db.rpc("gt_institution_login_list_v1").then(({data})=>{
+      if(alive&&Array.isArray(data))setInstitutes(data.map((r:{name:string})=>r.name).filter(Boolean));
+    });
+    return()=>{alive=false;};
+  },[]);
+  const norm=(t:string)=>t.toLowerCase().replace(/[\s.\-_()]/g,"");
+  const shown=useMemo(()=>{
+    const q=norm(picked?"":user);
+    return q?institutes.filter(n=>norm(n).includes(q)):institutes;
+  },[institutes,user,picked]);
+  const pick=(name:string)=>{setUser(name);setPicked(name);setListOpen(false);setError("");setTimeout(()=>passwordRef.current?.focus(),0);};
   const submit=async(e:React.FormEvent)=>{
     e.preventDefault();
     if(busy)return;
@@ -63,20 +82,37 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
         <p className="mt-1">มีบัญชีแล้ว ใช้ชื่อผู้ใช้หรืออีเมลของตัวเองกับรหัสผ่านได้เลย ครูไม่ต้องใช้บัญชีของเจ้าของสถาบัน</p>
         <p className="mt-1">ยังไม่มีบัญชี? เลือก “ยังไม่มีบัญชี” ด้านล่าง แล้วเลือกสถาบันที่สังกัดเพื่อส่งคำขอเข้าร่วม</p>
       </div>
-      <label className="block text-base font-semibold">ชื่อผู้ใช้
-        <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={user} onChange={e=>setUser(e.target.value)}
-          placeholder="ชื่อสถาบัน เช่น GO MASTER" className="mt-2 min-h-14 w-full rounded-xl border-2 border-[#acc5e7] bg-white px-4 text-lg text-[#133b70] focus:border-[#1e72d4]" />
-      </label>
+      <div className="relative">
+        <label htmlFor="institute-user" className="block text-base font-semibold">สถาบัน / ชื่อผู้ใช้</label>
+        <div className="mt-2 flex overflow-hidden rounded-xl border-2 border-[#acc5e7] bg-white focus-within:border-[#1e72d4]">
+          <input id="institute-user" role="combobox" aria-expanded={listOpen} aria-controls="institute-list" aria-autocomplete="list"
+            autoComplete="username" autoCapitalize="none" spellCheck={false} value={user}
+            onChange={e=>{setUser(e.target.value);setPicked("");setListOpen(true);}}
+            onFocus={()=>setListOpen(true)} onBlur={()=>setTimeout(()=>setListOpen(false),150)}
+            placeholder="แตะเพื่อเลือกสถาบัน หรือพิมพ์ชื่อผู้ใช้" className="min-h-14 min-w-0 flex-1 px-4 text-lg text-[#133b70]" />
+          <button type="button" aria-label="เปิดรายชื่อสถาบัน" onMouseDown={e=>e.preventDefault()} onClick={()=>setListOpen(v=>!v)}
+            className="min-w-14 border-l-2 border-[#d4e2f3] px-3 text-xl text-[#155eae]">{listOpen?"▲":"▼"}</button>
+        </div>
+        {listOpen&&institutes.length>0&&<div id="institute-list" role="listbox" aria-label="รายชื่อสถาบัน"
+          className="absolute left-0 right-0 z-20 mt-1 max-h-72 overflow-auto rounded-xl border-2 border-[#b8cde8] bg-white shadow-lg">
+          <p className="sticky top-0 border-b border-[#d9e5f4] bg-[#edf5ff] px-4 py-2 text-sm font-bold text-[#284d7b]">เลือกสถาบันของคุณ ({shown.length} แห่ง)</p>
+          {shown.length?shown.map(n=><button key={n} type="button" role="option" aria-selected={picked===n}
+            onMouseDown={e=>e.preventDefault()} onClick={()=>pick(n)}
+            className={`flex min-h-12 w-full items-center gap-3 border-b border-[#eef3fa] px-4 py-2 text-left text-base text-[#133b70] hover:bg-[#edf5ff] ${picked===n?"bg-[#fff6dc] font-bold":""}`}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#0a62cf] text-sm font-bold text-white">{n.slice(0,1).toUpperCase()}</span>{n}</button>)
+          :<p className="px-4 py-3 text-sm text-[#4e6282]">ไม่พบชื่อสถาบันนี้ · ถ้าเป็นครู พิมพ์ชื่อผู้ใช้หรืออีเมลของตัวเองต่อได้เลย</p>}
+        </div>}
+        <p className="mt-2 text-sm text-[#4e6282]">{picked?`เลือกแล้ว: ${picked} · กรอกรหัสผ่านด้านล่าง`:"เจ้าของสถาบัน: เลือกชื่อสถาบันจากรายการ · ครู: พิมพ์ชื่อผู้ใช้หรืออีเมลของตัวเอง"}</p>
+      </div>
       <label className="block text-base font-semibold">รหัสผ่าน
         <span className="mt-2 flex overflow-hidden rounded-xl border-2 border-[#acc5e7] bg-white focus-within:border-[#1e72d4]">
-          <input type={visible?"text":"password"} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}
+          <input ref={passwordRef} type={visible?"text":"password"} autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}
             className="min-h-14 min-w-0 flex-1 px-4 text-lg text-[#133b70]" placeholder="กรอกรหัสผ่าน" />
           <button type="button" onClick={()=>setVisible(v=>!v)} className="min-w-20 px-3 text-sm text-[#155eae]">{visible?"ซ่อน":"แสดง"}</button>
         </span>
       </label>
       {error&&<p role="alert" className="rounded-lg border border-[#f0a8a8] bg-[#fff0f0] p-3 text-sm text-[#a32121]">{error}</p>}
       <button type="submit" disabled={busy} className="min-h-14 w-full rounded-xl border-b-4 border-[#e6b651] bg-[#0a62cf] px-5 text-lg font-bold text-white disabled:opacity-60">{busy?"กำลังตรวจสอบ…":"เข้าสู่ระบบ"}</button>
-      <p className="text-center text-sm text-[#4e6282]">ใช้ชื่อสถาบัน ชื่อผู้ใช้ หรืออีเมลของบัญชีได้</p>
       <Link href="/institution/preview" className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[#dfb04d] bg-[#fff6dc] px-3 text-center font-bold text-[#69450d]">👁 ดูตัวอย่างหน้าสถาบันทันที (ไม่ต้องใช้รหัสผ่าน)</Link>
       <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[#d9e5f4] pt-4 text-sm">
         <Link href="/login/forgot" className="font-semibold text-[#145db5] underline">ลืมรหัสผ่าน?</Link>

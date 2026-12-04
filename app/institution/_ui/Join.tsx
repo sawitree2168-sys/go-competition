@@ -84,7 +84,7 @@ export default function Join({ onJoined, onCancel }: { admin: boolean; onJoined:
         <p className="text-xs text-[#4b6079]">หลังได้รับสิทธิ์แล้ว ใช้บัญชีของตนเองเข้าสู่ระบบเพื่อดูนักกีฬา ติดตามผล และสมัครแข่งขันได้ ไม่ต้องสมัครใหม่ทุกครั้ง</p>
       </section>
       <label htmlFor="institute-search" className="block font-bold">ชื่อสถาบัน
-       <input id="institute-search" type="search" value={q} onChange={e=>{setQ(e.target.value);setSelected("");setMessage("");}} className={`${inputCls} mt-2 border-2 border-[#b7cdeb]`} placeholder="พิมพ์ชื่อสถาบัน เช่น GO MASTER" autoComplete="off"/>
+       <input id="institute-search" type="search" value={q} onChange={e=>{setQ(e.target.value);setSelected("");setMessage("");}} className={`${inputCls} mt-2 border-2 border-[#b7cdeb]`} placeholder="พิมพ์ชื่อสถาบันที่สังกัด" autoComplete="off"/>
       </label>
       <div role="radiogroup" aria-label="เลือกสถาบัน" className="max-h-72 space-y-2 overflow-y-auto">
         {list===null?<p role="status" className="text-sm">กำลังค้นหารายชื่อ…</p>:<>
