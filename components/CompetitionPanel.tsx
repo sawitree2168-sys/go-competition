@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { PanelContext } from "./FitZoom";
 import "./CompetitionPanel.css";
 
@@ -9,9 +9,12 @@ import "./CompetitionPanel.css";
  * `onClose`: the panel opens straight in full screen (e.g. from a "ดูเต็มจอ" button) and closing calls it.
  * The photo switch hides athlete pictures on screen and in the PNG / PDF at the same time.
  */
-export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false }: {
+export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false, fitSheet = false }: {
   children: ReactNode; className?: string; title: string; context: string; onClose?: () => void;
   actionsAtTop?: boolean; exportWidth?: number; exportHeader?: ReactNode; disableDownload?: boolean;
+  /** "ดูเต็มหน้า" on a phone: lay the sheet out at the computer width (exportWidth) and shrink the WHOLE sheet
+   *  to fit the screen like a picture (nothing cut off, no sideways swiping). One tap enlarges to the screen
+   *  width, another tap goes back to the whole sheet. */ fitSheet?: boolean;
   /** โหมดทดลอง: a red stamp on screen and in every PNG / PDF */ test?: boolean;
 }) {
   const [includePhotos, setIncludePhotos] = useState(true);
@@ -21,6 +24,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
   const setExpanded = (v: boolean | ((x: boolean) => boolean)) => {
     const next = typeof v === "function" ? v(expanded) : v;
+    if (!next) setZoomed(false);
     if (!next && onClose) onClose(); else setOpen(next);
   };
   const [busy, setBusy] = useState<"png" | "pdf" | null>(null);
@@ -28,6 +32,28 @@ export default function CompetitionPanel({ children, className = "", title, cont
   const panel = useRef<HTMLElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const reader = useRef<HTMLDivElement>(null);
+  const phone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE).matches, () => false);
+  const [sheet, setSheet] = useState({ w: 0, h: 0, ch: 0 });
+  const [zoomState, setZoomed] = useState(false);
+  const fit = fitSheet && expanded && phone && !!exportWidth;
+  const zoomed = fit && zoomState;
+  useEffect(() => {
+    const r = reader.current, c = content.current;
+    if (!fit || !r || !c) return;
+    const measure = () => setSheet(p => {
+      const n = { w: r.clientWidth, h: r.clientHeight, ch: c.offsetHeight };
+      return n.w === p.w && n.h === p.h && n.ch === p.ch ? p : n;
+    });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(r); ro.observe(c);
+    return () => ro.disconnect();
+  }, [fit]);
+  const sheetWidth = exportWidth ?? 0;
+  const widthScale = fit && sheet.w ? Math.min(1, (sheet.w - 8) / sheetWidth) : 1;
+  const wholeScale = fit && sheet.ch ? Math.min(widthScale, (sheet.h - 8) / sheet.ch) : widthScale;
+  const sheetScale = zoomed ? widthScale : wholeScale;
   useEffect(() => {
     if (!expanded) return;
     const previous = document.body.style.overflow;
@@ -161,13 +187,28 @@ export default function CompetitionPanel({ children, className = "", title, cont
       </span>
     </div>
     {actionsAtTop && downloadActions}
-    <div className="cd-panel-reader"><div ref={content} className="cd-export-content">
-      {exportHeader ?? <p className="cd-export-context">{context}</p>}
-      {test && <TestStamp />}
-      <PanelContext.Provider value={{ expanded, expand: () => setExpanded(true) }}>{children}</PanelContext.Provider>
-    </div></div>
+    {fit && <p className="cd-fit-hint" data-export-ignore="true">{zoomed ? "แตะตารางเพื่อกลับไปดูทั้งแผ่น · ใช้สองนิ้วขยายได้" : "ทั้งแผ่นพอดีจอ · แตะตารางเพื่อขยาย"}</p>}
+    <div ref={reader} className={`cd-panel-reader ${fit ? "cd-fit-reader" : ""}`}>
+      <div className={fit ? "cd-fit-sizer" : "cd-fit-off"} style={fit ? { width: sheetWidth * sheetScale, height: sheet.ch * sheetScale } : undefined}
+        onClick={fit ? (e) => { if (!(e.target as HTMLElement).closest("button, a, input, select, label")) setZoomed(!zoomed); } : undefined}>
+        <div className={fit ? "cd-fit-scaler" : "cd-fit-off"} style={fit ? { width: sheetWidth, transform: `scale(${sheetScale})` } : undefined}>
+          <div ref={content} className="cd-export-content" style={fit ? { width: sheetWidth, maxWidth: "none" } : undefined}>
+            {exportHeader ?? <p className="cd-export-context">{context}</p>}
+            {test && <TestStamp />}
+            <PanelContext.Provider value={{ expanded, expand: () => setExpanded(true) }}>{children}</PanelContext.Provider>
+          </div>
+        </div>
+      </div>
+    </div>
     {!actionsAtTop && downloadActions}
   </section>;
+}
+
+const PHONE = "(max-width: 899px)";
+function subscribePhone(cb: () => void) {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
 }
 
 /** "ทดสอบระบบการแข่งขันเท่านั้น" — shown on test-mode results so a shared picture is never taken as real. */
