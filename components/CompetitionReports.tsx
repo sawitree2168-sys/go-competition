@@ -27,6 +27,12 @@ function Identity({person,id,colour,score}:{person:Person;id?:string|null;colour
   {score !== undefined && <span className="cr-score">คะแนนก่อนรอบ {fmt(score)}</span>}
  </div>;
 }
+/** แยกรายการตามสาย (A, B, …) — ถ้ามีสายเดียวคืนกลุ่มเดียวไม่มีหัวข้อ */
+function byPool<T>(items:T[],poolOf:(x:T)=>string|null|undefined):{pool:string;items:T[]}[]{
+ const keys=[...new Set(items.map(x=>poolOf(x)??''))].sort((a,b)=>(a===''?1:0)-(b===''?1:0)||a.localeCompare(b));
+ return keys.map(k=>({pool:k,items:items.filter(x=>(poolOf(x)??'')===k)}));
+}
+function PoolHeading({pool,detail}:{pool:string;detail:string}){return <div className="cr-pool-heading" data-export-break="true"><span className="cr-pool-tag">{pool?`สาย ${pool}`:'ไม่ระบุสาย'}</span><small>{detail}</small></div>;}
 const unknown: Person = {name:'รอรายชื่อจากผู้จัด',institution:''};
 export function MatchReport({row,mode,round,pool,search,compact=false,view='cards'}:{row:DashboardDivision;mode:Mode;round:number|'latest';pool:string;search:string;compact?:boolean;view?:'cards'|'table'}) {
  if(mode==='error')return <p className="cd-message" role="status">ยังโหลดคู่แข่งขันไม่ได้ กรุณากดรีเฟรชเพื่อลองอีกครั้ง</p>;
@@ -35,12 +41,17 @@ export function MatchReport({row,mode,round,pool,search,compact=false,view='card
  const matches=(chosen.matches as Match[]).filter(m=>`${data.people.get(m.black_athlete_id)?.name??''} ${data.people.get(m.white_athlete_id)?.name??''} ${data.people.get(m.black_athlete_id)?.institution??''} ${data.people.get(m.white_athlete_id)?.institution??''} ${m.board_number??''}`.toLowerCase().includes(search.toLowerCase()));
  const shown=compact?matches.slice(0,6):matches;
  const byes=(chosen.byes as Bye[]).filter(b=>`${data.people.get(b.athlete_id)?.name??''} ${data.people.get(b.athlete_id)?.institution??''}`.toLowerCase().includes(search.toLowerCase()));
+ const groups=byPool([...shown.map(m=>({pool:m.pool_label??'',m})),...byes.map(b=>({pool:b.pool_label??'',b}))],x=>x.pool).map(g=>({pool:g.pool,matches:g.items.flatMap(x=>'m' in x&&x.m?[x.m]:[]),byes:g.items.flatMap(x=>'b' in x&&x.b?[x.b]:[])}));
+ const split=groups.length>1;
  return <div className="cr-report">{mode==='demo'&&<p className="cr-demo">ตัวอย่างสำหรับเรียนรู้ · ใช้ชื่อและผลสมมติ เมื่อประกาศคู่จริง ระบบจะแสดงข้อมูลจริงแทน</p>}
- {view==='cards'?<div className="cr-match-grid">{shown.map(m=><article className="cr-match-card" key={m.id} data-export-break="true">
+ {groups.map(g=><section key={g.pool||'-'} className={split?'cr-pool-section':undefined} aria-label={split?(g.pool?`สาย ${g.pool}`:'ไม่ระบุสาย'):undefined}>
+ {split&&<PoolHeading pool={g.pool} detail={`${g.matches.length} โต๊ะ${g.byes.length?` · บาย ${g.byes.length} คน`:''}`}/>}
+ {view==='cards'?<div className="cr-match-grid">{g.matches.map(m=><article className="cr-match-card" key={m.id} data-export-break="true">
   <header><span><b className="cr-board">โต๊ะ {m.board_number??'–'}</b> รอบที่ {m.round_number}{m.pool_label?` · สาย ${m.pool_label}`:''}</span><strong className={m.state==='verified'?'cr-win':'cr-pending'}>{resultLabel(m)||'รอผลการแข่งขัน'}</strong></header>
   <div className="cr-versus"><Identity person={data.people.get(m.black_athlete_id)??unknown} id={m.black_athlete_id} colour="black" score={scoreBeforeRound(data.matches,data.byes,m.black_athlete_id,m.round_number,m.pool_label ?? "")}/><span className="cr-vs" aria-hidden="true">VS</span><Identity person={data.people.get(m.white_athlete_id)??unknown} id={m.white_athlete_id} colour="white" score={scoreBeforeRound(data.matches,data.byes,m.white_athlete_id,m.round_number,m.pool_label ?? "")}/></div>
- </article>)}</div>:<div className="cr-wall-scroll"><table className="cr-match-table"><thead><tr><th>โต๊ะ / รอบ</th><th>● ฝ่ายดำ</th><th>○ ฝ่ายขาว</th><th>ผลการแข่งขัน</th></tr></thead><tbody>{shown.map(m=><tr key={m.id}><td>โต๊ะ {m.board_number??'–'}<small>รอบ {m.round_number}{m.pool_label?` · สาย ${m.pool_label}`:''}</small></td>{[m.black_athlete_id,m.white_athlete_id].map(id=><td key={id}><div className="cr-table-player" data-athlete-id={id}><Portrait person={data.people.get(id)??unknown}/><span><strong>{data.people.get(id)?.name??unknown.name}</strong><small>{data.people.get(id)?.institution||'ไม่ระบุสถาบัน'}</small></span></div></td>)}<td className={m.state==='verified'?'cr-win':'cr-pending'}>{resultLabel(m)||'รอผลการแข่งขัน'}</td></tr>)}</tbody></table></div>}
- {byes.map(b=><div key={`${b.pool_label}-${b.round_number}-${b.athlete_id}`} className="cr-bye" data-export-break="true"><strong data-athlete-id={b.athlete_id}>{data.people.get(b.athlete_id)?.name??'นักกีฬา'}</strong> ได้บาย · รอบ {b.round_number}{b.pool_label?` · สาย ${b.pool_label}`:''}</div>)}
+ </article>)}</div>:<div className="cr-wall-scroll"><table className="cr-match-table"><thead><tr><th>โต๊ะ / รอบ</th><th>● ฝ่ายดำ</th><th>○ ฝ่ายขาว</th><th>ผลการแข่งขัน</th></tr></thead><tbody>{g.matches.map(m=><tr key={m.id}><td>โต๊ะ {m.board_number??'–'}<small>รอบ {m.round_number}{m.pool_label?` · สาย ${m.pool_label}`:''}</small></td>{[m.black_athlete_id,m.white_athlete_id].map(id=><td key={id}><div className="cr-table-player" data-athlete-id={id}><Portrait person={data.people.get(id)??unknown}/><span><strong>{data.people.get(id)?.name??unknown.name}</strong><small>{data.people.get(id)?.institution||'ไม่ระบุสถาบัน'}</small></span></div></td>)}<td className={m.state==='verified'?'cr-win':'cr-pending'}>{resultLabel(m)||'รอผลการแข่งขัน'}</td></tr>)}</tbody></table></div>}
+ {g.byes.map(b=><div key={`${b.pool_label}-${b.round_number}-${b.athlete_id}`} className="cr-bye" data-export-break="true"><strong data-athlete-id={b.athlete_id}>{data.people.get(b.athlete_id)?.name??'นักกีฬา'}</strong> ได้บาย · รอบ {b.round_number}{b.pool_label?` · สาย ${b.pool_label}`:''}</div>)}
+ </section>)}
  {!shown.length&&!byes.length&&<p className="cd-message">{search?'ไม่พบคู่แข่งขันที่ค้นหา':'ยังไม่มีคู่แข่งขันในรอบหรือสายที่เลือก'}</p>}
  </div>;
 }
@@ -54,14 +65,17 @@ export function StandingsReport({row,mode,search='',pool='*',compact=false,view=
  const person=(s:Standing):Person=>({name:s.display_name??'นักกีฬา',institution:s.institution??'',rank:s.current_rank,photo:data.people.get(s.athlete_id??'')?.photo});
  return <div className="cr-report">
  {demo?<p className="cr-demo">ตัวอย่างสำหรับเรียนรู้ · ชื่อและผลสมมติ ไม่ใช่ผลการแข่งขันจริง</p>:!recorded&&<p className="cr-demo">ยังไม่มีผลยืนยัน จึงยังไม่จัดอันดับการแข่งขัน</p>}
- {view==='cards'?<div className="cr-rank-grid">{rows.map((s,i)=><article key={`${s.pool_label}-${s.athlete_id??i}`} className={`cr-rank-card ${recorded&&s.pos<=3?`cr-top cr-top-${s.pos}`:''}`} data-export-break="true">
+ {(()=>{const groups=byPool(rows,r=>r.pool_label);const split=groups.length>1;return groups.map(g=><section key={g.pool||'-'} className={split?'cr-pool-section':undefined} aria-label={split?(g.pool?`สาย ${g.pool}`:'ไม่ระบุสาย'):undefined}>
+ {split&&<PoolHeading pool={g.pool} detail={`${g.items.length} คน`}/>}
+ {view==='cards'?<div className="cr-rank-grid">{g.items.map((s,i)=><article key={`${s.pool_label}-${s.athlete_id??i}`} className={`cr-rank-card ${recorded&&s.pos<=3?`cr-top cr-top-${s.pos}`:''}`} data-export-break="true">
   <header><b className="cr-rank-badge">อันดับ {recorded?`#${s.pos}`:'–'}</b><span className="cr-wins">ชนะ {fmt(s.wins)}</span></header>
   <Identity person={person(s)} id={s.athlete_id}/>{s.pool_label&&<small>สาย {s.pool_label}</small>}
   <footer><strong>คะแนน {fmt(s.score)}</strong><span>SOS {fmt(s.sos)} · SOSOS {fmt(s.sosos)}</span></footer>
- </article>)}</div>:<div className="cr-wall-scroll" tabIndex={0} aria-label="ตารางวอลิส เลื่อนแนวนอนเพื่อดูทุกรอบ"><table className="cr-wall-table"><thead><tr><th>ที่</th><th>นักกีฬา / สถาบัน</th><th>คะแนน</th>{rounds.map(n=><th key={n}>รอบ {n}</th>)}<th>SOS</th><th>SOSOS</th></tr></thead><tbody>{rows.map((s,i)=><tr key={`${s.pool_label}-${s.athlete_id??i}`} className={recorded&&s.pos<=3?`cr-top-row cr-place-${s.pos}`:''}>
+ </article>)}</div>:<div className="cr-wall-scroll" tabIndex={0} aria-label="ตารางวอลิส เลื่อนแนวนอนเพื่อดูทุกรอบ"><table className="cr-wall-table"><thead><tr><th>ที่</th><th>นักกีฬา / สถาบัน</th><th>คะแนน</th>{rounds.map(n=><th key={n}>รอบ {n}</th>)}<th>SOS</th><th>SOSOS</th></tr></thead><tbody>{g.items.map((s,i)=><tr key={`${s.pool_label}-${s.athlete_id??i}`} className={recorded&&s.pos<=3?`cr-top-row cr-place-${s.pos}`:''}>
   <td><span className="cr-position">{recorded?s.pos:'–'}</span></td><td><div className="cr-wall-name" data-athlete-id={s.athlete_id??undefined}><strong>{s.display_name??'นักกีฬา'}</strong><small>{s.institution||'ไม่ระบุสถาบัน'}{s.pool_label?` · สาย ${s.pool_label}`:''}</small></div></td><td><b className="cr-points">{fmt(s.score)}</b></td>
   {rounds.map(n=>{const cell=wallCell(data.matches,data.byes,data.standings,s.athlete_id,n,s.pool_label ?? "");return <td key={n} className={`cr-result cr-${cell.tone}`}><span title={cell.label} aria-label={`รอบ ${n} ${cell.label}`}>{cell.text}</span></td>;})}<td>{fmt(s.sos)}</td><td>{fmt(s.sosos)}</td>
  </tr>)}</tbody></table></div>}
+ </section>);})()}
  {!rows.length&&<p className="cd-message">{search?'ไม่พบรายชื่อที่ค้นหา':'รอข้อมูลอันดับจากการแข่งขัน'}</p>}
  {view==='table'&&<p className="cr-legend">เลขในช่องรอบ = อันดับคู่แข่งในสายเดียวกัน · + ชนะ · − แพ้ · = เสมอ · BYE ได้บาย · จุด = รอยืนยันผล</p>}
  </div>;
