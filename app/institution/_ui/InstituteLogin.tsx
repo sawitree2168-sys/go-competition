@@ -65,7 +65,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
       </div>
       <label className="block text-base font-semibold">ชื่อผู้ใช้
         <input autoComplete="username" autoCapitalize="none" spellCheck={false} value={user} onChange={e=>setUser(e.target.value)}
-          placeholder="ชื่อสถาบัน เช่น GO MASTER" className="mt-2 min-h-14 w-full rounded-xl border-2 border-[#acc5e7] bg-white px-4 text-lg text-[#133b70] focus:border-[#1e72d4]" />
+          placeholder="ชื่อสถาบันหรือชื่อผู้ใช้ของคุณ" className="mt-2 min-h-14 w-full rounded-xl border-2 border-[#acc5e7] bg-white px-4 text-lg text-[#133b70] focus:border-[#1e72d4]" />
       </label>
       <label className="block text-base font-semibold">รหัสผ่าน
         <span className="mt-2 flex overflow-hidden rounded-xl border-2 border-[#acc5e7] bg-white focus-within:border-[#1e72d4]">

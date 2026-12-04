@@ -68,7 +68,7 @@ export default function ChooseAcademy({ athleteId }: { athleteId?: string }) {
     </div>
     <form onSubmit={search} className="flex flex-col gap-2 sm:flex-row">
       <input aria-label="ค้นหาสถาบันที่เรียน" value={query} onChange={event => { setQuery(event.target.value); setSearched(false); }}
-        placeholder="ค้นหาชื่อสถาบัน เช่น GO MASTER" minLength={2} required
+        placeholder="ค้นหาชื่อสถาบัน" minLength={2} required
         className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-[#adc9ea] bg-[var(--gt-surface)] px-3 text-base" />
       <button type="submit" disabled={busy || query.trim().length < 2} className="gt-cta-btn min-h-12 px-5 disabled:opacity-50">ค้นหาสถาบัน</button>
     </form>
