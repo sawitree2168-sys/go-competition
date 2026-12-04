@@ -76,3 +76,8 @@
 .cr-match-card .cr-colour{font-size:9px;padding:2px 0;border-radius:4px}.cr-match-card .cr-vs{width:18px;height:18px;border-width:1px;font-size:8px}
 .cr-match-card .cr-score{font-size:9px;padding:3px 2px;line-height:1.45;border-radius:5px}
 }
+/* แยกสาย A / B ให้เห็นชัด: หัวข้อสาย + เส้นคั่นหนาสีทอง */
+.cr-pool-section+.cr-pool-section{margin-top:28px;padding-top:24px;border-top:4px solid #e3b54a}
+.cr-pool-heading{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 14px;border-radius:14px;background:linear-gradient(110deg,#0a4fb0,#073477);color:#fff;border:2px solid #e3b54a}
+.cr-pool-tag{display:inline-flex;align-items:center;min-height:34px;padding:0 16px;border-radius:999px;background:#ffd36e;color:#123465;font-size:20px;font-weight:900;letter-spacing:.02em}
+.cr-pool-heading small{font-size:15px;font-weight:600;color:#e8f0ff}
