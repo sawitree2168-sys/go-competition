@@ -71,6 +71,14 @@ export async function withWebEntrants(db: SupabaseClient, id: string, divisions:
 }
 
 /** Event, divisions and entrants in one parallel round trip. Event is null when not published. */
+/**
+ * The database was busy or unreachable (not "no such event"). Thrown instead of returning an empty page, so a
+ * cached page stays on screen rather than being replaced by "ไม่พบรายการ" for the next 30 seconds.
+ */
+export class PublicReadError extends Error {}
+const transient = (e: { code?: string; message?: string } | null | undefined) =>
+  !!e && (!e.code || e.code === "57014" || e.code.startsWith("08") || /fetch|timeout|abort|network|socket|ECONN/i.test(e.message ?? ""));
+
 export async function loadEventPage(db: SupabaseClient | null, id: string) {
   const empty = { event: null as EventInfo | null, divisions: [] as Division[], entrants: [] as Entrant[] };
   if (!db) return empty;
@@ -82,10 +90,12 @@ export async function loadEventPage(db: SupabaseClient | null, id: string) {
       db.from("gt_public_entrants").select("source_row,title,full_name,institution,division_name,payment_status")
         .eq("tournament_id", id).order("source_row", { ascending: true }).limit(1000),
     ]);
+    if (transient(ev.error) || transient(dv.error) || transient(en.error)) throw new PublicReadError("database busy");
     if (ev.error || !ev.data) return empty;
     const divisions = sortDivisions((dv.data ?? []) as Division[]);
     return { event: ev.data as EventInfo, divisions, entrants: await withWebEntrants(db, id, divisions, (en.data ?? []) as Entrant[]) };
-  } catch {
+  } catch (e) {
+    if (e instanceof PublicReadError) throw e;
     return empty;
   }
 }
@@ -102,6 +112,7 @@ export async function loadDivisionPage(db: SupabaseClient | null, id: string, di
       db.rpc("gt_division_photos_v1", { p_division: divisionId }),
       db.from("gt_announcements").select("id,title,body,created_at").eq("tournament_id", id).order("created_at", { ascending: false }).limit(30),
     ]);
+    if (transient(board.error) || transient(s.error)) throw new PublicReadError("database busy");
     const announcements = (an.error ? [] : an.data ?? []) as Announcement[];
     // Every entrant's photo, also before round 1 (an error here only means no photos).
     const photos = new Map(((ph.error ? [] : ph.data ?? []) as { athlete_id: string; photo: string | null }[]).map((x) => [x.athlete_id, x.photo]));
@@ -123,7 +134,8 @@ export async function loadDivisionPage(db: SupabaseClient | null, id: string, di
       }
     }
     return { ...page, boardAvailable: !board.error, standingsAvailable: !s.error, matches, byes, standings, people, announcements };
-  } catch {
+  } catch (e) {
+    if (e instanceof PublicReadError) throw e;
     return empty;
   }
 }
