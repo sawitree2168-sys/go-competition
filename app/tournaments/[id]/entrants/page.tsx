@@ -1,10 +1,12 @@
 import EventNavigation from "@/components/EventNavigation";
 import SiteBar from "../_ui/SiteBar";
 import Link from "next/link";
-import { createClient } from "@supabase/supabase-js";
-import { withWebEntrants } from "../_ui/data";
+import { publicDb, withWebEntrants } from "../_ui/data";
 
-export const dynamic = "force-dynamic";
+// Served from cache, rebuilt at most every 30 s (was rebuilt on every visit, which loaded the database on event days).
+export const revalidate = 30;
+// Empty list = build each page on its first visit, then serve it from cache (without this the page is rebuilt on every visit).
+export async function generateStaticParams() { return []; }
 
 type Event = { id:string;title:string;event_date:string|null };
 type Division = { id:string;name:string;seats_limit:number|null;entry_fee_thb:number|null;friendship_board_size:number|null };
@@ -13,7 +15,7 @@ async function getData(id:string):Promise<{event:Event|null;divisions:Division[]
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
  if(!url||!key)return {event:null,divisions:[],entrants:[]};
  try{
-  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+  const db=publicDb();if(!db)return {event:null,divisions:[],entrants:[]};
   const {data:event,error}=await db.from("gt_tournaments").select("id,title,event_date").eq("id",id).eq("published",true).maybeSingle();
   if(error||!event)return {event:null,divisions:[],entrants:[]};
   const r=await db.from("gt_divisions").select("id,name,seats_limit,entry_fee_thb,friendship_board_size").eq("tournament_id",id).order("name");

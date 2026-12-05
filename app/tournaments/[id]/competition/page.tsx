@@ -3,12 +3,15 @@ import CompetitionDashboard, { type DashboardDivision } from "@/components/Compe
 import { loadEventPage, loadDivisionPage, publicDb } from "../_ui/data";
 import "@/app/competition/competition.css";
 
+// Built on first visit and served from cache, rebuilt at most every 30 s or when /api/live/fp sees a change.
+// (Before 5 Dec 2026 this page was rebuilt on every visit — about 10 database reads per division — which overloaded
+// the database on a busy event day.) The ?tab= choice is read in the browser by CompetitionDashboard.
 export const revalidate = 30;
+export async function generateStaticParams() { return []; }
 
-export default async function EventCompetition({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+export default async function EventCompetition({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { tab } = await searchParams;
-  const initialTab = tab === "standings" || tab === "pairings" || tab === "entrants" || tab === "announcements" ? tab : "pairings";
+  const initialTab = "pairings" as const;
   const db = publicDb();
   const { event, divisions, entrants } = await loadEventPage(db, id);
   if (!event) return <main className="competition-page competition-content"><h1>ยังไม่พบรายการแข่งขันที่เผยแพร่</h1><Link href="/tournaments">กลับรายการแข่งขัน</Link></main>;

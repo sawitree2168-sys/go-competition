@@ -22,6 +22,8 @@ import { loadResults } from "@/lib/public-site";
 
 // Served from cache and refreshed in the background at most every 30 s (see PUBLIC_CACHE_SECONDS).
 export const revalidate = 30;
+// Empty list = build each page on its first visit, then serve it from cache (without this the page is rebuilt on every visit).
+export async function generateStaticParams() { return []; }
 
 const resultText = (m: Match) => resultLabel(m) || "รอผล";
 

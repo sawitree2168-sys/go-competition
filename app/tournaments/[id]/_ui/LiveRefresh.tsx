@@ -2,17 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { clock, pingLive, useLiveFingerprint } from "./live";
-
-let client: SupabaseClient | null = null;
-const anon = () => {
-  if (client) return client;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return null;
-  client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  return client;
-};
+import { clock, fetchLiveFp, useLiveFingerprint } from "./live";
 
 /**
  * Public division page: refreshes itself when pairings, check-ins or results change.
@@ -28,19 +18,16 @@ export default function LiveRefresh({ divisionId, fingerprint }: { divisionId: s
   const shown = useRef(fingerprint);
 
   const refresh = (fp: string) => {
-    wanted.current = fp;
-    pingLive(divisionId);
+    wanted.current = fp; // the shared /api/live/fp endpoint has already marked the page for rebuilding
     window.setTimeout(() => startTransition(() => router.refresh()), 400);
   };
 
   const { status, accept } = useLiveFingerprint(async () => {
-    const db = anon(); if (!db) return null;
-    const { data, error } = await db.rpc("gt_division_live_v1", { p_division: divisionId });
-    if (error) throw error;
+    const data = (await fetchLiveFp([divisionId]))[divisionId] ?? null;
     // Server still behind what we asked for (cache rebuilding): try again on this tick.
     if (data && wanted.current === data && shown.current !== data) refresh(data);
     return data as string | null;
-  }, (fp) => refresh(fp), { initial: fingerprint, interval: 10000 });
+  }, (fp) => refresh(fp), { initial: fingerprint, interval: 15000 });
 
   // New server render arrived.
   useEffect(() => {

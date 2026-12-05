@@ -43,7 +43,8 @@ export function publicDb(): SupabaseClient | null {
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => fetch(input, { ...init, next: { revalidate: PUBLIC_CACHE_SECONDS } }) },
+    // Give up after 10 s instead of hanging the page until Vercel's 300-second limit when the database is busy.
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000), next: { revalidate: PUBLIC_CACHE_SECONDS } }) },
   });
 }
 
