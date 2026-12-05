@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
@@ -43,7 +43,6 @@ export default function MyPayouts() {
         <p className="mt-1 text-base text-[#dbe8ff]">ค่าตอบแทนกรรมการ และเงินรางวัลนักกีฬา · ผู้จัดกำหนดรายการ คุณกรอกข้อมูลผู้รับและแนบเอกสาร</p>
         <p className="mt-3 rounded-xl border-2 border-[#e3b23c] bg-[#fff8e3] p-3 text-sm font-semibold text-[#5c430c]">🔒 {PRIVACY_NOTE} · เห็นได้เฉพาะคุณและผู้จัดของงานนั้น</p>
       </section>
-      <HowTo />
       {state.items.length === 0 ? (
         <p className="gt-card p-6 text-center text-[var(--gt-muted)]">ยังไม่มีรายการรับเงิน · เมื่อผู้จัดเพิ่มรายการให้คุณ จะขึ้นที่หน้านี้</p>
       ) : state.items.map((it) => <PayoutCard key={it.id} it={it} uid={state.uid} prefill={state.prefill} reload={load} />)}
@@ -63,7 +62,6 @@ function initialForm(it: PayoutItem, p: Prefill): Form {
 }
 
 function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string; prefill: Prefill; reload: () => Promise<void> }) {
-  const [open, setOpen] = useState(it.doc_status === "fix" || it.doc_status === "incomplete");
   const [form, setForm] = useState<Form>(() => initialForm(it, prefill));
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -121,7 +119,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
         account_no: form.method === "transfer" ? form.account_no.replace(/[^0-9-]/g, "") : null };
     }
     const miss = receiptMissing(src);
-    if (miss.length) { setMissing(miss); setOpen(true); setMsg({ text: `กรอกให้ครบก่อนสร้างใบรับเงิน: ${missingText(miss)}`, bad: true }); return null; }
+    if (miss.length) { setMissing(miss); setMsg({ text: `กรอกให้ครบก่อนสร้างใบรับเงิน: ${missingText(miss)}`, bad: true }); return null; }
     return src;
   };
 
@@ -147,13 +145,28 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
   const copy = async () => {
     try { await navigator.clipboard.writeText(evidenceText(it.kind, it.title)); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* not allowed */ }
   };
+  const [downloaded, setDownloaded] = useState(() => { try { return localStorage.getItem(`payout-dl-${it.id}`) === "1"; } catch { return false; } });
+  const has = (v: unknown) => String(v ?? "").trim() !== "";
+  const dirty1 = !locked && ([[form.id_name, it.id_name], [form.address, it.address], [form.phone.replace(/[^0-9+]/g, ""), it.phone], [form.guardian, it.guardian],
+    [form.guardian ? form.guardian_name : null, it.guardian_name], [form.guardian ? form.guardian_relation : null, it.guardian_relation]] as const).some(([a, b]) => norm(a) !== norm(b));
+  const dirty2 = !locked && ([[form.method, it.method], [transfer ? form.bank_name : null, it.bank_name], [transfer ? form.account_name : null, it.account_name],
+    [transfer ? form.account_no.replace(/[^0-9-]/g, "") : null, it.account_no]] as const).some(([a, b]) => norm(a) !== norm(b));
+  const s1 = locked || (!dirty1 && !["id_name", "address", "phone", "guardian"].some((f) => rMissing.includes(f)) && has(it.id_name));
+  const s2 = locked || (!dirty2 && !["method", "bank"].some((f) => rMissing.includes(f)) && has(it.method));
+  const s3 = locked || !!it.id_copy_path;
+  const s5 = !!it.signed_receipt_path && it.receipt_status !== "none" || it.receipt_status === "approved";
+  const s4 = s1 && s2 && rMissing.length === 0 && (downloaded || s5);
+  const s6 = locked || ((it.doc_status === "review" || it.doc_status === "approved") && !dirty);
+  const s7 = it.pay_status === "paid";
+  const done = [s1, s2, s3, s4, s5, s6, s7];
+  const current = done.findIndex((d) => !d);
   const receipt = async (how: "pdf" | "preview") => {
     setMsg(null);
     const src = await receiptFor();
     if (!src) return;
     if (how === "preview") { setPreview(src); return; }
     setBusy("pdf");
-    try { await downloadReceipt(src); } catch { setMsg({ text: "สร้างใบรับเงินไม่สำเร็จ ลองใหม่อีกครั้ง", bad: true }); }
+    try { await downloadReceipt(src); setDownloaded(true); try { localStorage.setItem(`payout-dl-${it.id}`, "1"); } catch { /* storage off */ } } catch { setMsg({ text: "สร้างใบรับเงินไม่สำเร็จ ลองใหม่อีกครั้ง", bad: true }); }
     setBusy("");
   };
 
@@ -225,9 +238,9 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
           </div>
         )}
 
-        {locked ? (
-          <details className="rounded-xl border-2 border-[#d5e2f3] px-3">
-            <summary className="min-h-12 cursor-pointer py-3 font-semibold">ข้อมูลผู้รับ (ผ่านการตรวจแล้ว แก้ไขไม่ได้)</summary>
+        {locked && (
+          <details className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] px-3">
+            <summary className="min-h-12 cursor-pointer py-3 font-semibold text-[#17643a]">✓ ข้อมูลผู้รับ (ผ่านการตรวจแล้ว แก้ไขไม่ได้)</summary>
             <dl className="space-y-1 pb-3 text-sm">
               <div><dt className="inline text-[var(--gt-muted)]">ชื่อตามบัตร: </dt><dd className="inline">{it.id_name}</dd></div>
               <div><dt className="inline text-[var(--gt-muted)]">ที่อยู่: </dt><dd className="inline">{it.address}</dd></div>
@@ -236,112 +249,109 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
               {it.guardian && <div><dt className="inline text-[var(--gt-muted)]">ผู้ปกครองรับแทน: </dt><dd className="inline">{it.guardian_name} ({it.guardian_relation})</dd></div>}
             </dl>
           </details>
-        ) : (
-          <>
-            <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-12 w-full items-center justify-between rounded-xl border-2 border-[#0b4f9e] bg-[#eef4ff] px-4 font-bold text-[#0b3f86]">
-              <span>{it.doc_status === "review" ? "ดู / แก้ข้อมูลที่ส่งแล้ว (รอตรวจ)" : "กรอกข้อมูลผู้รับเงิน"}</span><span aria-hidden="true">{open ? "▴" : "▾"}</span>
-            </button>
-            {open && (
-              <div className="space-y-4">
-                {fromProfile && <p className="rounded-xl bg-[#eef4ff] p-3 text-sm text-[#164476]">ดึงข้อมูลเดิมจากโปรไฟล์มาให้แล้ว กรุณาตรวจให้ตรงกับบัตรประชาชนก่อนส่ง</p>}
-                <label className={`block space-y-1 ${box("id_name")}`}><span className="font-semibold">ชื่อ–นามสกุลตามบัตรประชาชน</span>
-                  <input className={input} value={form.id_name} onChange={(e) => set("id_name", e.target.value)} autoComplete="name" /></label>
-                <label className={`block space-y-1 ${box("address")}`}><span className="font-semibold">ที่อยู่</span>
-                  <textarea className={`${input} min-h-24 py-2`} value={form.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" /></label>
-                <label className={`block space-y-1 ${box("phone")}`}><span className="font-semibold">เบอร์โทรศัพท์</span>
-                  <input className={input} value={form.phone} onChange={(e) => set("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" /></label>
-                <fieldset className={`space-y-2 ${box("method")}`}><legend className="font-semibold">วิธีรับเงิน</legend>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["cash", "transfer"] as const).map((m) => (
-                      <label key={m} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 font-semibold ${form.method === m ? "border-[#c9971f] bg-[#fff6d8] text-[#3d2a04]" : "border-[#bcd1eb] bg-white"}`}>
-                        <input type="radio" name={`method-${it.id}`} className="sr-only" checked={form.method === m} onChange={() => set("method", m)} />{m === "cash" ? "💵 เงินสด" : "🏦 โอนเงิน"}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-                {form.method === "transfer" && (
-                  <div className={`space-y-3 rounded-xl border-2 border-[#d5e2f3] p-3 ${box("bank")}`}>
-                    <label className="block space-y-1"><span className="font-semibold">ธนาคาร</span>
-                      <select className={input} value={form.bank_name} onChange={(e) => set("bank_name", e.target.value)}><option value="">เลือกธนาคาร</option>{BANKS.map((b) => <option key={b}>{b}</option>)}</select></label>
-                    <label className="block space-y-1"><span className="font-semibold">ชื่อบัญชี</span>
-                      <input className={input} value={form.account_name} onChange={(e) => set("account_name", e.target.value)} /></label>
-                    <label className="block space-y-1"><span className="font-semibold">เลขบัญชี</span>
-                      <input className={input} value={form.account_no} onChange={(e) => set("account_no", e.target.value)} inputMode="numeric" placeholder="xxx-x-xxxxx-x" /></label>
-                  </div>
-                )}
-                <div className={`space-y-2 ${box("guardian")}`}>
-                  <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-[#bcd1eb] px-3 font-semibold">
-                    <input type="checkbox" className="h-5 w-5" checked={form.guardian} onChange={(e) => set("guardian", e.target.checked)} />ผู้ปกครองรับเงินแทน
-                  </label>
-                  {form.guardian && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block space-y-1"><span className="font-semibold">ชื่อผู้ปกครอง</span><input className={input} value={form.guardian_name} onChange={(e) => set("guardian_name", e.target.value)} /></label>
-                      <label className="block space-y-1"><span className="font-semibold">ความสัมพันธ์</span><input className={input} value={form.guardian_relation} onChange={(e) => set("guardian_relation", e.target.value)} placeholder="เช่น บิดา มารดา" /></label>
-                    </div>
-                  )}
-                </div>
-
-                <section className={`space-y-3 rounded-2xl border-2 border-[#e3b23c] bg-[#fffaf0] p-3 ${flag("id_copy") ? "ring-2 ring-[#e6a3a3]" : ""}`}>
-                  <h3 className="font-bold text-[#5c430c]">🪪 สำเนาบัตรประชาชนที่ลงนาม{form.guardian ? " (ของผู้ปกครองที่รับแทน)" : ""}</h3>
-                  <p className="text-xs text-[#7a540c]">แยกจากใบรับเงิน · ใช้ให้ผู้จัดตรวจเอกสาร (ไม่ต้องรอตรวจก็ดาวน์โหลดใบรับเงินได้)</p>
-                  <ol className="list-decimal space-y-1 pl-5 text-sm text-[#3d2a04]">
-                    <li>เขียนข้อความนี้บนสำเนาบัตร:</li>
-                  </ol>
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-[#c9971f] bg-white p-3">
-                    <p className="min-w-0 flex-1 font-semibold">“{evidenceText(it.kind, it.title)}”</p>
-                    <button type="button" onClick={() => void copy()} className="min-h-11 rounded-xl border-2 border-[#0b4f9e] bg-[#eef4ff] px-4 text-sm font-bold text-[#0b3f86]">{copied ? "✓ คัดลอกแล้ว" : "คัดลอกข้อความ"}</button>
-                  </div>
-                  <ol start={2} className="list-decimal space-y-1 pl-5 text-sm text-[#3d2a04]">
-                    <li>เขียน <b>“สำเนาถูกต้อง”</b> ลงลายมือชื่อ และวันที่ <b>ด้วยตัวเอง</b> (ระบบไม่ลงชื่อแทน)</li>
-                    <li>ถ่ายรูป แคปหน้าจอ หรือสแกนเป็น PDF แล้วแนบ (ไม่เกิน 10 MB)</li>
-                  </ol>
-                  {form.id_copy_path ? (
-                    <div className="space-y-2">
-                      <p className="text-sm font-semibold text-[#17643a]">✓ ไฟล์ที่แนบ (ตรวจก่อนส่ง)</p>
-                      <SignedFile path={form.id_copy_path} label="สำเนาบัตร" big />
-                      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border-2 border-[#bcd1eb] bg-white px-4 font-semibold text-[#0b4f9e]">
-                        {busy === "id" ? "กำลังอัปโหลด…" : "เปลี่ยนไฟล์"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickId(e.target.files?.[0])} />
-                      </label>
-                    </div>
-                  ) : (
-                    <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-white px-4 font-bold text-[#0b3f86]">
-                      {busy === "id" ? "กำลังอัปโหลด…" : "📎 เลือกรูป แคปหน้าจอ หรือ PDF สำเนาบัตร"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickId(e.target.files?.[0])} />
-                    </label>
-                  )}
-                </section>
-
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <button type="button" disabled={!!busy} onClick={() => void save(false)} className="gt-outline-btn min-h-12 font-semibold disabled:opacity-60">{busy === "save" ? "กำลังบันทึก…" : "💾 บันทึกข้อมูล"}</button>
-                  <button type="button" disabled={!!busy} onClick={() => void save(true)} className="gt-cta-btn min-h-12 font-bold disabled:opacity-60">{busy === "submit" ? "กำลังส่ง…" : "ส่งให้ผู้จัดตรวจ"}</button>
-                </div>
-              </div>
-            )}
-          </>
         )}
 
-        <section className="space-y-3 rounded-2xl border-[3px] border-[#0b3f86] bg-[#f6f9ff] p-3">
-          <h3 className="text-lg font-bold text-[#0b3f86]">🧾 ใบรับเงิน A4 · {it.doc_no}</h3>
-          {rMissing.length > 0
-            ? <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e3] p-2 text-sm text-[#5c430c]">ต้องกรอกและบันทึกก่อน: <b>{missingText(rMissing)}</b></p>
-            : <p className="text-sm">ข้อมูลครบแล้ว · ดาวน์โหลดหรือพิมพ์ แล้ว <b>ลงลายมือชื่อด้วยตัวเอง</b> → ถ่ายรูป หรือแคปหน้าจอ แล้วแนบด้านล่าง · เลขที่เอกสารเดิมทุกครั้งที่พิมพ์ซ้ำ</p>}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <button type="button" disabled={!!busy} onClick={() => void receipt("preview")} className="gt-outline-btn min-h-12 bg-white font-bold disabled:opacity-60">👁 ดูตัวอย่างใบรับเงิน</button>
-            <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-cta-btn min-h-12 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ ดาวน์โหลด / พิมพ์ PDF A4"}</button>
-          </div>
-          <p className="text-xs text-[var(--gt-muted)]">การดาวน์โหลด พิมพ์ หรือแนบใบรับเงิน ไม่ได้แปลว่าได้รับเงินแล้ว · ผู้จัดเป็นผู้บันทึกสถานะการจ่ายเงินแยกต่างหาก</p>
-          <div className="space-y-2 rounded-xl border-2 border-dashed border-[#0b4f9e] bg-white p-3">
-            <p className="font-bold text-[#0b3f86]">📎 ใบรับเงินที่ลงนามแล้ว <span className="text-sm font-normal text-[var(--gt-muted)]">(คนละไฟล์กับสำเนาบัตร)</span></p>
-            {it.receipt_note && it.receipt_status === "none" && <p role="alert" className="rounded-xl border-2 border-[#e6a3a3] bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">“{it.receipt_note}” · กรุณาแนบใหม่</p>}
-            {it.signed_receipt_path && <div className="space-y-1"><p className="text-sm font-semibold">ไฟล์ที่แนบ{it.receipt_by_staff ? " (ผู้จัดแนบให้จากหน้างาน)" : ""}</p><SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" big /></div>}
-            {it.receipt_status === "approved" ? <p className="text-sm font-semibold text-[#17643a]">✓ ผู้จัดตรวจใบรับเงินแล้ว</p>
-              : rMissing.length > 0 ? <p className="text-sm text-[var(--gt-muted)]">แนบได้หลังกรอกข้อมูลผู้รับครบ</p> : (
-              <label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-[#eef4ff] px-4 text-center font-bold text-[#0b3f86]">
-                {busy === "receipt" ? "กำลังอัปโหลด…" : it.signed_receipt_path ? "🔄 เปลี่ยนไฟล์ใบรับเงินที่ลงนาม" : "📎 แนบใบรับเงินที่ลงนามแล้ว (รูป แคปหน้าจอ หรือ PDF)"}
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickReceipt(e.target.files?.[0])} />
+        <ProgressBar done={done} />
+
+        {!locked && <>
+          <Step n={1} done={done[0]} current={current === 0} title="กรอกข้อมูลผู้รับเงิน" hint="พิมพ์ชื่อให้ตรงกับบัตรประชาชน ใส่ที่อยู่ เบอร์โทร ถ้าผู้ปกครองรับเงินแทนให้ติ๊กช่อง แล้วกดบันทึก">
+            {fromProfile && <p className="rounded-xl bg-[#eef4ff] p-3 text-sm text-[#164476]">ระบบดึงข้อมูลเดิมมาให้แล้ว กรุณาตรวจให้ตรงกับบัตรประชาชน</p>}
+            <label className={`block space-y-1 ${box("id_name")}`}><span className="font-semibold">ชื่อ–นามสกุลตามบัตรประชาชน{form.guardian ? " (ของนักกีฬา)" : ""}</span>
+              <input className={input} value={form.id_name} onChange={(e) => set("id_name", e.target.value)} autoComplete="name" /></label>
+            <label className={`block space-y-1 ${box("address")}`}><span className="font-semibold">ที่อยู่</span>
+              <textarea className={`${input} min-h-24 py-2`} value={form.address} onChange={(e) => set("address", e.target.value)} autoComplete="street-address" /></label>
+            <label className={`block space-y-1 ${box("phone")}`}><span className="font-semibold">เบอร์โทรศัพท์</span>
+              <input className={input} value={form.phone} onChange={(e) => set("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="08x-xxx-xxxx" /></label>
+            <div className={`space-y-2 ${box("guardian")}`}>
+              <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-[#bcd1eb] bg-white px-3 font-semibold">
+                <input type="checkbox" className="h-5 w-5" checked={form.guardian} onChange={(e) => set("guardian", e.target.checked)} />ผู้ปกครองรับเงินแทน (นักกีฬาเด็ก)
               </label>
+              {form.guardian && (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="block space-y-1"><span className="font-semibold">ชื่อ–นามสกุลผู้ปกครอง</span><input className={input} value={form.guardian_name} onChange={(e) => set("guardian_name", e.target.value)} /></label>
+                  <label className="block space-y-1"><span className="font-semibold">เกี่ยวข้องเป็น</span><input className={input} value={form.guardian_relation} onChange={(e) => set("guardian_relation", e.target.value)} placeholder="เช่น บิดา มารดา" /></label>
+                </div>
+              )}
+            </div>
+            <SaveStep busy={busy} onClick={() => void save(false)} label="บันทึกขั้นที่ 1" />
+          </Step>
+
+          <Step n={2} done={done[1]} current={current === 1} title="เลือกวิธีรับเงิน" hint="เลือกเงินสดหรือโอนเงิน ถ้าโอนให้ใส่ธนาคารและเลขบัญชี แล้วกดบันทึก">
+            <fieldset className={`space-y-2 ${box("method")}`}><legend className="sr-only">วิธีรับเงิน</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {(["cash", "transfer"] as const).map((m) => (
+                  <label key={m} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 font-semibold ${form.method === m ? "border-[#c9971f] bg-[#fff6d8] text-[#3d2a04]" : "border-[#bcd1eb] bg-white"}`}>
+                    <input type="radio" name={`method-${it.id}`} className="sr-only" checked={form.method === m} onChange={() => set("method", m)} />{m === "cash" ? "💵 เงินสด" : "🏦 โอนเงิน"}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {form.method === "transfer" && (
+              <div className={`space-y-3 rounded-xl border-2 border-[#d5e2f3] bg-white p-3 ${box("bank")}`}>
+                <label className="block space-y-1"><span className="font-semibold">ธนาคาร</span>
+                  <select className={input} value={form.bank_name} onChange={(e) => set("bank_name", e.target.value)}><option value="">เลือกธนาคาร</option>{BANKS.map((b) => <option key={b}>{b}</option>)}</select></label>
+                <label className="block space-y-1"><span className="font-semibold">ชื่อบัญชี</span>
+                  <input className={input} value={form.account_name} onChange={(e) => set("account_name", e.target.value)} /></label>
+                <label className="block space-y-1"><span className="font-semibold">เลขบัญชี</span>
+                  <input className={input} value={form.account_no} onChange={(e) => set("account_no", e.target.value)} inputMode="numeric" placeholder="xxx-x-xxxxx-x" /></label>
+              </div>
             )}
-          </div>
-        </section>
+            <SaveStep busy={busy} onClick={() => void save(false)} label="บันทึกขั้นที่ 2" />
+          </Step>
+
+          <Step n={3} done={done[2]} current={current === 2} title={`แนบสำเนาบัตรประชาชน${form.guardian ? " (ของผู้ปกครอง)" : ""}`} hint="เขียนข้อความด้านล่างบนสำเนาบัตร เขียน “สำเนาถูกต้อง” ลงชื่อ ลงวันที่ แล้วถ่ายรูปแนบ">
+            <div className={`space-y-3 ${flag("id_copy") ? "rounded-xl ring-2 ring-[#e6a3a3]" : ""}`}>
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-dashed border-[#c9971f] bg-white p-3">
+                <p className="min-w-0 flex-1 font-semibold">“{evidenceText(it.kind, it.title)}”</p>
+                <button type="button" onClick={() => void copy()} className="min-h-11 rounded-xl border-2 border-[#0b4f9e] bg-[#eef4ff] px-4 text-sm font-bold text-[#0b3f86]">{copied ? "✓ คัดลอกแล้ว" : "คัดลอกข้อความ"}</button>
+              </div>
+              {form.id_copy_path ? (
+                <div className="space-y-2">
+                  <SignedFile path={form.id_copy_path} label="สำเนาบัตร" big />
+                  <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border-2 border-[#bcd1eb] bg-white px-4 font-semibold text-[#0b4f9e]">
+                    {busy === "id" ? "กำลังอัปโหลด…" : "เปลี่ยนรูป"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickId(e.target.files?.[0])} />
+                  </label>
+                </div>
+              ) : (
+                <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-white px-4 text-center font-bold text-[#0b3f86]">
+                  {busy === "id" ? "กำลังอัปโหลด…" : "📎 กดเพื่อแนบรูปสำเนาบัตร"}<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickId(e.target.files?.[0])} />
+                </label>
+              )}
+            </div>
+          </Step>
+        </>}
+
+        <Step n={4} done={done[3]} current={current === 3} title="ดาวน์โหลดใบรับเงิน แล้วเซ็นชื่อ" hint={`พิมพ์ใบรับเงิน แล้ว${it.guardian ? "ผู้ปกครอง" : ""}เซ็นชื่อด้วยปากกา`}>
+          {rMissing.length > 0
+            ? <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e3] p-3 text-sm text-[#5c430c]">ทำขั้นที่ 1–2 ให้เสร็จก่อน · ยังขาด: <b>{missingText(rMissing)}</b></p>
+            : <div className="grid gap-2 sm:grid-cols-2">
+                <button type="button" disabled={!!busy} onClick={() => void receipt("preview")} className="gt-outline-btn min-h-12 bg-white font-bold disabled:opacity-60">👁 ดูตัวอย่าง</button>
+                <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-cta-btn min-h-12 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ ดาวน์โหลดใบรับเงิน"}</button>
+              </div>}
+          <p className="text-xs text-[var(--gt-muted)]">เลขที่ {it.doc_no} · พิมพ์ซ้ำได้ เลขที่เดิม</p>
+        </Step>
+
+        <Step n={5} done={done[4]} current={current === 4} title="แนบใบรับเงินที่เซ็นแล้ว" hint="ถ่ายรูปใบรับเงินที่เซ็นแล้ว แล้วกดแนบ (คนละรูปกับสำเนาบัตร)">
+          {it.receipt_note && it.receipt_status === "none" && <p role="alert" className="rounded-xl border-2 border-[#e6a3a3] bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">“{it.receipt_note}” · กรุณาแนบใหม่</p>}
+          {it.signed_receipt_path && <div className="space-y-1">{it.receipt_by_staff && <p className="text-sm font-semibold">ผู้จัดแนบให้จากหน้างาน</p>}<SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" big /></div>}
+          {it.receipt_status === "approved" ? <p className="text-sm font-semibold text-[#17643a]">✓ ผู้จัดตรวจใบรับเงินแล้ว</p>
+            : rMissing.length > 0 ? <p className="text-sm text-[var(--gt-muted)]">แนบได้หลังทำขั้นที่ 1–2 เสร็จ</p> : (
+            <label className="flex min-h-14 cursor-pointer items-center justify-center rounded-xl border-2 border-[#0b4f9e] bg-white px-4 text-center font-bold text-[#0b3f86]">
+              {busy === "receipt" ? "กำลังอัปโหลด…" : it.signed_receipt_path ? "🔄 เปลี่ยนรูปใบรับเงิน" : "📎 กดเพื่อแนบรูปใบรับเงินที่เซ็นแล้ว"}
+              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={!!busy} onChange={(e) => void pickReceipt(e.target.files?.[0])} />
+            </label>
+          )}
+        </Step>
+
+        {!locked && (
+          <Step n={6} done={done[5]} current={current === 5} title="กดส่งให้ผู้จัดตรวจ" hint="ทำครบทุกขั้นแล้ว กดปุ่มด้านล่าง ถ้ามีช่องไหนต้องแก้ จะมีกรอบแดงบอก">
+            <button type="button" disabled={!!busy} onClick={() => void save(true)} className="gt-cta-btn min-h-14 w-full text-lg font-bold disabled:opacity-60">{busy === "submit" ? "กำลังส่ง…" : it.doc_status === "review" ? "ส่งอีกครั้ง (มีการแก้ไข)" : "📨 ส่งให้ผู้จัดตรวจ"}</button>
+          </Step>
+        )}
+
+        <Step n={locked ? 6 : 7} done={done[6]} current={current === 6} title="รอรับเงิน" hint="เมื่อผู้จัดจ่ายแล้ว ขั้นนี้จะขึ้นติ๊กถูก และเห็นสลิปการโอนด้านบน">
+          <p className="text-xs text-[var(--gt-muted)]">การดาวน์โหลดหรือแนบใบรับเงิน ไม่ได้แปลว่าได้รับเงินแล้ว · ผู้จัดเป็นผู้บันทึกสถานะการจ่ายเงิน</p>
+        </Step>
         {msg && <p role={msg.bad ? "alert" : "status"} className={`rounded-xl p-3 text-sm font-semibold ${msg.bad ? "border-2 border-[#e6a3a3] bg-[#fff1f1] text-[#7d1d15]" : "bg-[#eefaf2] text-[#17643a]"}`}>{msg.text}</p>}
       </div>}
       {preview && <ReceiptPreview it={preview} onClose={() => setPreview(null)} />}
@@ -349,27 +359,37 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
   );
 }
 
-const STEPS: [string, string][] = [
-  ["กรอกข้อมูลผู้รับ", "ชื่อ–นามสกุลตามบัตร ที่อยู่ เบอร์โทร และวิธีรับเงิน (เงินสด / โอน)"],
-  ["สำเนาบัตรประชาชน", "เขียนข้อความที่ระบบให้ + “สำเนาถูกต้อง” ลงชื่อ วันที่ → ถ่ายรูป หรือแคปหน้าจอ แล้วแนบ"],
-  ["ใบรับเงิน", "กดดาวน์โหลด → เซ็นชื่อ → ถ่ายรูป หรือแคปหน้าจอ แล้วแนบกลับ"],
-  ["ส่งให้ผู้จัดตรวจ", "ถ้าต้องแก้ จะมีกรอบแดงบอกช่องที่ต้องแก้"],
-  ["รอรับเงิน", "เมื่อผู้จัดจ่ายแล้ว จะเห็นสลิปการโอนในหน้านี้"],
-];
-
-function HowTo() {
+/** One numbered step: instruction on top, its fields below, green ✓ when finished. */
+function Step({ n, title, hint, done, current, children }: { n: number; title: string; hint: string; done: boolean; current: boolean; children?: ReactNode }) {
+  const tone = done ? "border-[#2e9d5b] bg-[#f1fbf4]" : current ? "border-[#e3b23c] bg-[#fffaf0] shadow-[0_0_0_3px_rgba(227,178,60,0.25)]" : "border-[#d5e2f3] bg-white";
   return (
-    <section aria-labelledby="payout-howto" className="space-y-3 rounded-[22px] border-[3px] border-[#e3b23c] bg-[#fffaf0] p-4">
-      <h2 id="payout-howto" className="text-lg font-bold text-[#5c430c]">ทำตามนี้ 5 ขั้น · ใช้ทั้งนักกีฬาและกรรมการ</h2>
-      <ol className="space-y-2">
-        {STEPS.map(([t, d], i) => (
-          <li key={t} className="flex gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b3f86] font-bold text-white">{i + 1}</span>
-            <span className="min-w-0"><b className="text-[#14213d]">{t}</b><span className="block text-sm text-[#3d2a04]">{d}</span></span>
-          </li>
-        ))}
-      </ol>
-      <p className="rounded-xl border-2 border-[#0b4f9e] bg-white p-3 text-sm text-[#14213d]">👨‍👩‍👧 <b>นักกีฬาเด็ก:</b> ติ๊ก “ผู้ปกครองรับเงินแทน” แล้วใช้<b>บัตรประชาชนของผู้ปกครอง</b> และให้ผู้ปกครองเซ็นใบรับเงิน</p>
+    <section aria-label={`ขั้นที่ ${n} ${title}${done ? " (เสร็จแล้ว)" : ""}`} className={`space-y-3 rounded-2xl border-[3px] p-3 sm:p-4 ${tone}`}>
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg font-bold ${done ? "bg-[#2e9d5b] text-white" : current ? "bg-[#0b3f86] text-white" : "bg-[#e3ebf6] text-[#47607f]"}`}>
+          {done ? "✓" : n}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-lg font-bold leading-snug text-[#0a1f4d]">ขั้นที่ {n} · {title}</h3>
+          <p className="text-sm text-[#3d4f66]">{hint}</p>
+        </div>
+        {done && <span className="shrink-0 rounded-full bg-[#2e9d5b] px-2.5 py-1 text-xs font-bold text-white">เสร็จแล้ว ✓</span>}
+        {!done && current && <span className="shrink-0 rounded-full bg-[#e3b23c] px-2.5 py-1 text-xs font-bold text-[#3d2a04]">ทำขั้นนี้</span>}
+      </div>
+      {children}
     </section>
+  );
+}
+
+function SaveStep({ busy, onClick, label }: { busy: string; onClick: () => void; label: string }) {
+  return <button type="button" disabled={!!busy} onClick={onClick} className="gt-cta-btn min-h-12 w-full font-bold disabled:opacity-60">{busy === "save" ? "กำลังบันทึก…" : `💾 ${label}`}</button>;
+}
+
+function ProgressBar({ done }: { done: boolean[] }) {
+  const n = done.filter(Boolean).length;
+  return (
+    <div className="space-y-1">
+      <p className="text-sm font-bold text-[#0a1f4d]">ทำแล้ว {n} จาก {done.length} ขั้น</p>
+      <div className="flex gap-1" aria-hidden="true">{done.map((d, i) => <span key={i} className={`h-2.5 flex-1 rounded-full ${d ? "bg-[#2e9d5b]" : "bg-[#d5e2f3]"}`} />)}</div>
+    </div>
   );
 }
