@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EVENT_BANNERS } from "@/lib/event-banners";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
+import { fetchLiveFp } from "@/app/tournaments/[id]/_ui/live";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import AthletePhotoViewer from "./AthletePhotoViewer";
 import MenuIcon from "./MenuIcon";
@@ -54,29 +54,23 @@ function useDashboardLive(divisions: DashboardDivision[]) {
   useEffect(() => { snapshot.current = divisions; }, [divisions]);
   const ids = divisions.map(d => d.division.id).join(",");
   useEffect(() => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key || !ids) return;
-    const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (!ids) return;
     const known = new Map(snapshot.current.map(d => [d.division.id, d.fingerprint]));
-    let stopped = false, busy = false, firstCheck = true;
+    let stopped = false, busy = false;
     const tick = async () => {
       if (stopped || busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
-        const fresh = await Promise.all(ids.split(",").map(async id => {
-          const { data, error } = await db.rpc("gt_division_live_v1", { p_division: id });
-          if (error || typeof data !== "string") throw new Error("public read failed");
-          return { id, fp: data };
-        }));
+        // Shared, CDN-cached fingerprints (one database read per division every few seconds for all viewers).
+        // The endpoint itself marks changed divisions' pages for rebuilding, so viewers no longer ask for that.
+        const fps = await fetchLiveFp(ids.split(","));
+        const fresh = ids.split(",").map(id => ({ id, fp: fps[id] }));
+        if (fresh.some(d => typeof d.fp !== "string")) throw new Error("public read failed");
         if (stopped) return;
-        const changed = fresh.filter(d => firstCheck || d.fp !== known.get(d.id));
+        const changed = fresh.filter(d => d.fp !== known.get(d.id));
         if (changed.length) {
-          const responses = await Promise.all(changed.map(d => fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ division: d.id }) })));
-          if (responses.some(r => !r.ok)) throw new Error("refresh failed");
-          if (stopped) return;
-          firstCheck = false;
           // Retry until the newly rendered page actually carries the new fingerprint (including cache races).
-          fresh.forEach(d => { if (snapshot.current.find(s => s.division.id === d.id)?.fingerprint === d.fp && snapshot.current.find(s => s.division.id === d.id)?.boardAvailable && snapshot.current.find(s => s.division.id === d.id)?.standingsAvailable) known.set(d.id, d.fp); });
+          fresh.forEach(d => { if (snapshot.current.find(s => s.division.id === d.id)?.fingerprint === d.fp && snapshot.current.find(s => s.division.id === d.id)?.boardAvailable && snapshot.current.find(s => s.division.id === d.id)?.standingsAvailable) known.set(d.id, d.fp as string); });
           if (fresh.some(d => d.fp !== known.get(d.id))) setNotice("มีการอัปเดตคู่แข่งขันหรือผลการแข่งขันแล้ว");
           startTransition(() => router.refresh());
         }
@@ -86,7 +80,7 @@ function useDashboardLive(divisions: DashboardDivision[]) {
       finally { busy = false; }
     };
     void tick();
-    const timer = window.setInterval(tick, 10000);
+    const timer = window.setInterval(tick, 15000);
     const wake = () => { if (document.visibilityState === "visible") void tick(); };
     window.addEventListener("focus", wake); window.addEventListener("online", wake); document.addEventListener("visibilitychange", wake);
     return () => { stopped = true; window.clearInterval(timer); window.removeEventListener("focus", wake); window.removeEventListener("online", wake); document.removeEventListener("visibilitychange", wake); };
@@ -173,7 +167,12 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
 export default function CompetitionDashboard({ event, divisions, entrants, initialTab = "pairings" }: { event: EventInfo; divisions: DashboardDivision[]; entrants: Entrant[]; initialTab?: Tab }) {
   const [selectedId, setSelectedId] = useState(divisions[0]?.division.id ?? "");
   const [active, setActive] = useState<Tab>(initialTab === "overview" ? "pairings" : initialTab);
-  useEffect(() => { setActive(initialTab === "overview" ? "pairings" : initialTab); }, [initialTab]);
+  // ?tab= is read here in the browser so the event page itself can be served from cache (it no longer reads the URL on the server).
+  useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get("tab");
+    const tab: Tab = fromUrl === "standings" || fromUrl === "pairings" || fromUrl === "entrants" || fromUrl === "announcements" ? fromUrl : initialTab;
+    setActive(tab === "overview" ? "pairings" : tab);
+  }, [initialTab]);
   const selected = divisions.find(d => d.division.id === selectedId) ?? divisions[0];
   const live = useDashboardLive(divisions);
   const hasPairings = divisions.some(d => boardMode(d.boardAvailable, d.matches, d.byes) === "live");

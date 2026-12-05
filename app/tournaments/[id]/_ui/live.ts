@@ -45,6 +45,18 @@ export function useLiveFingerprint(get: () => Promise<string | null>, onChange: 
   return { status, accept };
 }
 
+/**
+ * Current fingerprints for one or more divisions, from the shared CDN-cached endpoint (one database read per
+ * division every few seconds for all viewers together). Throws when the server can't answer.
+ */
+export async function fetchLiveFp(ids: string[]): Promise<Record<string, string | null>> {
+  const r = await fetch(`/api/live/fp?d=${ids.map(encodeURIComponent).join(",")}`, { signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error("live check failed");
+  const body = (await r.json()) as { fp?: Record<string, string | null> };
+  if (!body.fp) throw new Error("live check failed");
+  return body.fp;
+}
+
 /** Ask the server to rebuild the public pages of this division on their next visit (rate-limited there). */
 export function pingLive(divisionId: string) {
   try {

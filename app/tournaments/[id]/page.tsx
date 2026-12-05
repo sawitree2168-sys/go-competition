@@ -16,6 +16,8 @@ import { thaiShort } from "@/lib/application-changes.mjs";
 
 // Served from cache and refreshed in the background at most every 30 s (see PUBLIC_CACHE_SECONDS).
 export const revalidate = 30;
+// Empty list = build each page on its first visit, then serve it from cache (without this the page is rebuilt on every visit).
+export async function generateStaticParams() { return []; }
 
 /** "รุ่น 1-2 Kyu" → "1–2 คิว", "OPEN Friendship 9×9" → "เฟรนชิพ 9×9" (table cells). */
 const shortLabel = (name: string) => divisionLabel(name).replace(/^รุ่น\s*/, "").replace(/\bkyu\b/gi, "คิว").replace(/\bdan\b/gi, "ดั้ง")

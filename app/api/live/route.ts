@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const division = String(body.division ?? "");
   if (!ID.test(division)) return Response.json({ ok: false }, { status: 400 });
   const now = Date.now();
-  if (now - (lastHit.get(division) ?? 0) < 2000) return Response.json({ ok: true, skipped: true });
+  if (now - (lastHit.get(division) ?? 0) < 15000) return Response.json({ ok: true, skipped: true });
   lastHit.set(division, now);
   if (lastHit.size > 5000) lastHit.clear();
   const event = await lookupEvent(division);
