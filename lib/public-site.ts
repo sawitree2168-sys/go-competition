@@ -66,12 +66,12 @@ export async function loadResults(db: SupabaseClient | null): Promise<ResultEven
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 
 /** News = organisers' announcements + events taking entries now + events whose results are on the site. Newest first. */
-export async function loadNews(db: SupabaseClient | null, limit = 30): Promise<NewsItem[]> {
+export async function loadNews(db: SupabaseClient | null, limit = 30, includeResults = true): Promise<NewsItem[]> {
   if (!db) return [];
   const [ev, an, res] = await Promise.all([
     db.from("gt_tournaments").select("id,title,event_date,registration_mode,registration_open_date,registration_close_date,created_at").eq("published", true).limit(50),
     db.from("gt_announcements").select("id,tournament_id,title,body,created_at").order("created_at", { ascending: false }).limit(limit),
-    loadResults(db),
+    includeResults ? loadResults(db) : Promise.resolve([]),
   ]);
   const t = today();
   const events = (ev.data ?? []) as { id: string; title: string; event_date: string | null; registration_mode: string | null; registration_open_date: string | null; registration_close_date: string | null; created_at: string }[];

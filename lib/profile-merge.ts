@@ -11,15 +11,17 @@ const norm=(s:string|null|undefined)=>(s??'').replace(/\s+/g,'').toLowerCase();
 export function mergeWebIntoHistory(base:AthleteHistoryProfile|null,web:{name:string;photo:string|null;goId:string|null;rows:GameRow[];athleteId:string}):AthleteHistoryProfile{
   const year=2026;
   const hist=base?.games??[];
-  const seen=new Set(hist.map(g=>`${norm(g.title)}|${g.event_date}|${g.round_label}`));
+  const eventIds=new Map(hist.map(g=>[`${norm(g.title)}|${g.event_date}`,g.event_id]));
+  const seen=new Set(hist.map(g=>`${norm(g.title)}|${g.event_date}|${norm(g.division)}|${g.round_label}`));
   const add:G[]=[];
   for(const r of web.rows){
     if(r.state==='void')continue;
-    const k=`${norm(r.title)}|${r.event_date}|${r.round_number}`;
+    const k=`${norm(r.title)}|${r.event_date}|${norm(r.division_name)}|${r.round_number}`;
     if(seen.has(k))continue;
+    seen.add(k);
     const done=r.state==='verified';
     const outcome=r.kind==='bye'?'win':!done?'pending':r.result_code==='draw'?'draw':r.winner_id===web.athleteId?'win':'loss';
-    add.push({id:`web:${r.tournament_id}:${r.division_id}:${r.round_number}`,event_id:`web:${r.tournament_id}`,title:r.title,event_year:Number((r.event_date??'').slice(0,4))||year,event_date:r.event_date,date_status:'verified',division:r.division_name,round_label:String(r.round_number),board_label:null,
+    add.push({id:`web:${r.tournament_id}:${r.division_id}:${r.round_number}`,event_id:eventIds.get(`${norm(r.title)}|${r.event_date}`)??`web:${r.tournament_id}`,title:r.title,event_year:Number((r.event_date??'').slice(0,4))||year,event_date:r.event_date,date_status:'verified',division:r.division_name,round_label:String(r.round_number),board_label:null,
       kind:r.kind==='bye'?'bye':done?'played':'pending',outcome,opponent_key:r.opponent_id??`name:${norm(r.opponent_name)}`,opponent_go_id:null,opponent_name:r.opponent_name});
   }
   const games=[...hist,...add];
