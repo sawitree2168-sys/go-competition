@@ -19,3 +19,7 @@ export const eventOrganizer = (title: string): EventOrganizer | null => EVENTS.g
 /** Approved event artwork; landscape posters retain their full native proportions. */
 export const eventPoster = (title: string): string | null => key(title) === key("LOTUS’S × BUDDY GO Championship 2026")
   ? "/posters/buddy-go-2026-results-v2.webp" : null;
+
+/** Landscape artwork approved for web cards and news, separate from the full event flyer. */
+export const eventCover = (title: string): string | null => key(title) === key("ZEER GO KYU WAR 2026")
+  ? "/posters/zeer-go-kyu-war-2026-cover-v2.webp" : null;

@@ -2,7 +2,7 @@ import { loadCurrentResults } from "./current-results";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { loadHistoryEvents, type HistoryEventItem } from "@/lib/history-walllist";
 import { organizerHistoryWallHref, historyWallHref } from "@/lib/history-wall-href";
-import { eventPoster } from "@/lib/event-organizers";
+import { eventCover, eventPoster } from "@/lib/event-organizers";
 import { eventEditionKey, resolvePoster, tournamentPosterKey, type PosterChoice } from "@/lib/tournament-posters";
 import { loadPosterSettings } from "@/lib/poster-settings";
 
@@ -25,10 +25,11 @@ export async function loadPosterArchive(): Promise<ArchivePoster[]> {
   const archive = events.map(event => {
     const href = historyWallHref(event.id);
     const current = originals.get(eventEditionKey(event.title, event.event_date)) ?? linked.get(href);
+    const cover = eventCover(event.title);
     return {
       ...event,
       href,
-      poster: resolvePoster(
+      poster: cover ? {mode: "original" as const, url: cover} : resolvePoster(
         settings.get(event.id) ?? (current ? settings.get(tournamentPosterKey(current.id)) : undefined),
         current?.poster_url ?? eventPoster(event.title),
       ),
@@ -39,12 +40,13 @@ export async function loadPosterArchive(): Promise<ArchivePoster[]> {
     if (seen.has(eventEditionKey(result.title, result.date))) continue;
     const event = (tournaments.data ?? []).find(item => item.title === result.title && item.event_date === result.date);
     if (!event) continue;
+    const cover = eventCover(event.title);
     archive.push({id: tournamentPosterKey(event.id), title: event.title, event_date: event.event_date,
       event_year: Number(event.event_date?.slice(0, 4)) || new Date().getFullYear(),
       divisions: result.divisions.length,
       games: result.divisions.reduce((n, division) => n + division.people.reduce((sum, p) => sum + p.wins + p.losses, 0) / 2, 0),
       href: `/tournaments/${event.id}/competition?tab=standings`,
-      poster: resolvePoster(settings.get(tournamentPosterKey(event.id)), event.poster_url ?? eventPoster(event.title)),
+      poster: cover ? {mode:"original" as const,url:cover} : resolvePoster(settings.get(tournamentPosterKey(event.id)), event.poster_url ?? eventPoster(event.title)),
     });
   }
   return archive.sort((a, b) => (b.event_date ?? '').localeCompare(a.event_date ?? '') || a.title.localeCompare(b.title, 'th'));
