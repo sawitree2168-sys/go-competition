@@ -53,7 +53,7 @@
 .cr-table-player{display:flex;align-items:center;gap:12px;text-align:left;min-width:180px}.cr-table-player .cr-portrait{width:56px;max-width:56px}.cr-table-player>span{display:flex;flex-direction:column;gap:5px;white-space:normal}.cr-table-player strong{font-size:15px}.cr-table-player small,.cr-match-table td>small{display:block;font-size:12px;color:#536780}
 .gt-hide-photos .cr-portrait{display:none}
 .cd-exporting .cr-wall-scroll{overflow:visible;max-width:none}.cd-exporting .cr-report{container-type:normal}.cd-exporting .cr-rank-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.cd-exporting .cr-match-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-@container(max-width:700px){.cr-match-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cr-rank-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cr-rank-card{padding:10px;gap:8px}.cr-rank-card .cr-player>strong{font-size:14px}.cr-rank-card .cr-player>small{font-size:12px}.cr-rank-card>header{font-size:12px}.cr-rank-badge{padding:4px 7px}.cr-rank-card>footer{font-size:12px}}
+@container(max-width:700px){.cr-match-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cr-rank-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cr-rank-card{padding:10px;gap:8px}.cr-rank-card .cr-player>strong{font-size:14px}.cr-rank-card .cr-player>small{font-size:12px}.cr-rank-card>header{font-size:12px}.cr-rank-badge{padding:4px 7px}.cr-rank-card>footer{font-size:12px}}
 @container(max-width:380px){.cr-versus{grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr);padding:14px 10px;gap:5px}.cr-vs{width:32px;height:32px;font-size:12px}.cr-player>strong{font-size:15px}.cr-player>small{font-size:12px}.cr-score{font-size:11px;padding:5px}.cr-colour{min-width:0;width:100%;font-size:12px;padding:4px}.cr-match-card>header{padding:10px;font-size:12px}.cr-match-card>header>strong{font-size:12px}.cr-board{margin-right:4px;padding:4px 6px}}
 @media(max-width:640px){.cr-report{padding:10px}.cr-report-panel .cd-panel-heading h2{font-size:19px}.cr-report-panel .cd-export-context{font-size:13px;padding:12px}.cr-report-panel .cd-panel-heading{padding:12px}}
 
@@ -75,4 +75,23 @@
 .cr-match-card .cr-player>small{font-size:9px;line-height:1.5;min-height:3em}.cr-match-card .cr-portrait{border-radius:6px}
 .cr-match-card .cr-colour{font-size:9px;padding:2px 0;border-radius:4px}.cr-match-card .cr-vs{width:18px;height:18px;border-width:1px;font-size:8px}
 .cr-match-card .cr-score{font-size:9px;padding:3px 2px;line-height:1.45;border-radius:5px}
+}
+
+/* Four portrait columns in the results view, matching the official standings sheet. */
+.cr-rank-card .cr-player{gap:6px}
+.cr-rank-card .cr-player>strong{line-height:1.4;min-height:2.8em}
+.cr-rank-card .cr-player>small{min-height:1.5em}
+.cr-rank-card>footer{gap:3px;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+@container(max-width:700px){
+ .cr-rank-grid{gap:6px}
+ .cr-rank-card{padding:5px;gap:6px;border-radius:9px;border-width:1px}
+ .cr-rank-card>header{gap:2px;min-width:0;font-size:clamp(6px,2cqi,11px)}
+ .cr-rank-badge{padding:3px 4px;white-space:nowrap;border-radius:4px}
+ .cr-rank-card .cr-wins{padding:3px 4px;font-size:clamp(6px,1.9cqi,10px)}
+ .cr-rank-card .cr-player{gap:5px}
+ .cr-rank-card .cr-portrait{aspect-ratio:3/4;border-radius:6px}
+ .cr-rank-card .cr-player>strong{font-size:clamp(8px,2.6cqi,14px);line-height:1.4;min-height:4.2em}
+ .cr-rank-card .cr-player>small{font-size:clamp(7px,2.2cqi,11px);line-height:1.4;min-height:2.8em}
+ .cr-rank-card>footer{font-size:clamp(6px,2cqi,10px);padding-top:5px;gap:2px}
+ .cr-rank-card>small{font-size:clamp(6px,2cqi,10px)}
 }
