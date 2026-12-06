@@ -3,6 +3,8 @@ import SiteBar from "../_ui/SiteBar";
 import Link from "next/link";
 import { publicDb } from "../_ui/data";
 import { PLACE, prizeItemText } from "@/lib/certificate.mjs";
+import { friendshipAward } from "@/lib/competition-day.mjs";
+import FriendshipMedalists, { type FriendshipDivision, type Medalist } from "./FriendshipMedalists";
 
 type Winner = { athlete_id: string; name: string; institution: string | null };
 type Place = { place: number; cash: number; item: string; winner: Winner | null };
@@ -23,6 +25,24 @@ export default async function PublicPrizes({ params }: { params: Promise<{ id: s
   ]);
   const ranked = (board?.divisions ?? []).filter((d) => !d.friendship && d.groups.some((g) => g.places.length));
   const friendship = (board?.divisions ?? []).filter((d) => d.friendship);
+  // เฟรนชิพ: รายชื่อผู้ได้เหรียญ เฉพาะรุ่นที่ผู้จัดยืนยันผลแล้ว (ไม่แสดงในโหมดทดสอบ) · เหรียญตามจำนวนชนะ (บายนับเป็นชนะ)
+  const medalBoards: FriendshipDivision[] = db && board ? await Promise.all(friendship.map(async (d) => {
+    const confirmed = !board.test && d.groups.length > 0 && d.groups.every((g) => g.confirmed);
+    if (!confirmed) return { id: d.id, name: d.name, confirmed: false, medalists: [] };
+    const [s, ph, dv] = await Promise.all([
+      db.rpc("gt_division_standings_v3", { p_division: d.id, p_pool: null }),
+      db.rpc("gt_division_photos_v1", { p_division: d.id }),
+      db.from("gt_divisions").select("award_scheme,friendship_gold_min_wins,friendship_silver_min_wins,friendship_bronze_min_wins").eq("id", d.id).maybeSingle(),
+    ]);
+    if (s.error) return { id: d.id, name: d.name, confirmed: false, medalists: [] };
+    const photos = new Map(((ph.data ?? []) as { athlete_id: string; photo: string | null }[]).map((x) => [x.athlete_id, x.photo]));
+    type Row = { athlete_id: string; display_name: string; institution: string | null; wins: number; byes: number; withdrawn: boolean; pos: number | null };
+    const medalists = ((s.data ?? []) as Row[]).filter((r) => r.athlete_id && !r.withdrawn).map((r) => {
+      const wins = (r.wins ?? 0) + (r.byes ?? 0);
+      return { athlete_id: r.athlete_id, name: r.display_name, institution: r.institution, photo: photos.get(r.athlete_id) ?? null, wins, medal: friendshipAward(wins, dv.data ?? { award_scheme: "friendship_wins" }), pos: r.pos ?? 9999 };
+    }).filter((x) => x.medal).sort((a, b) => b.wins - a.wins || a.pos - b.pos) as (Medalist & { pos: number })[];
+    return { id: d.id, name: d.name, confirmed: true, medalists };
+  })) : [];
   const total = ranked.reduce((s, d) => s + d.groups.reduce((t, g) => t + g.places.reduce((u, p) => u + p.cash, 0), 0), 0);
 
   return <main className="min-h-screen bg-[#edf3fa] pb-24 text-[#09244e]">
@@ -87,6 +107,7 @@ export default async function PublicPrizes({ params }: { params: Promise<{ id: s
             <li className="rounded-lg bg-[#f6e7dc] px-3 py-2"><b>🥉 ชนะ 2 กระดาน</b><br />เหรียญทองแดง + ใบประกาศออนไลน์</li>
             <li className="rounded-lg bg-[#edf3fb] px-3 py-2"><b>ชนะ 0–1 กระดาน</b><br />ใบประกาศออนไลน์เข้าร่วม</li>
           </ul>
+          <FriendshipMedalists divisions={medalBoards} />
           <Link href={`/tournaments/${id}/competition?tab=standings`} className="mt-3 inline-block text-sm font-bold text-[#0754bf] underline">ดูตารางอันดับรุ่นเฟรนชิพ</Link>
         </section>}
 
