@@ -57,7 +57,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
     if (goId) redirect(`/athletes/history/${encodeURIComponent(goId)}`);
     notFound();
   }
-  const hist = goId ? await loadHistoryProfile(goId).catch(() => null) : null;
+  const hist = goId ? await loadHistoryProfile(goId, false).catch(() => null) : null;
   const profile = mergeWebIntoHistory(hist, { name: data.athlete.full_name, photo: data.athlete.photo, goId, rows: data.rows, athleteId: data.athlete.id });
   return (
     <div className="min-h-screen">

@@ -15,8 +15,8 @@ export async function loadNewsWall(event:string,date:string|null):Promise<{games
   const ds=await db.from('gt_divisions').select('id,name').in('tournament_id',events.data.map(e=>e.id));
   if(ds.error)unavailable=true;
   for(const d of ds.data??[]){
-   const r=await db.rpc('gt_division_board_v1',{p_division:d.id});if(r.error){unavailable=true;continue;}
-   for(const m of (r.data??[]) as BoardRow[])if(m.state!=='void')games.push({division:wallDivisionKey(d.name),round:m.round_number,blackId:m.black_id,whiteId:m.white_id,blackName:m.black_name||'ไม่ระบุชื่อ',whiteName:m.white_name,winner:m.winner_id,result:m.result_code,state:m.state,bye:m.kind==='bye'});
+   const r=await db.rpc('gt_division_board_v2',{p_division:d.id});if(r.error){unavailable=true;continue;}
+   for(const m of (r.data??[]) as BoardRow[])if(m.state!=='void')games.push({division:wallDivisionKey(m.pool_label?`${d.name} ${m.pool_label}`:d.name),round:m.round_number,blackId:m.black_id,whiteId:m.white_id,blackName:m.black_name||'ไม่ระบุชื่อ',whiteName:m.white_name,winner:m.winner_id,result:m.result_code,state:m.state,bye:m.kind==='bye'});
   }
  }
  for(const m of crowd.filter(g=>g.event===event&&g.date===date)){
