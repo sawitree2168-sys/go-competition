@@ -61,7 +61,7 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
 
   const download = async (c: Cert, kind: "pdf" | "png") => {
     setBusy(`${keyOf(c)}|${kind}`); setErr("");
-    try { await downloadCertificate(c, name, verify, kind); } catch { setErr("สร้างไฟล์ไม่สำเร็จ กรุณาลองใหม่"); }
+    try { await downloadCertificate(c, name, verify, kind, athleteId); } catch { setErr("สร้างไฟล์ไม่สำเร็จ กรุณาลองใหม่"); }
     setBusy("");
   };
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PanelContext } from "./FitZoom";
+import { track } from "@/lib/track";
 import "./CompetitionPanel.css";
 
 /** The same live content stays mounted when expanded; exports include every visible row. */
@@ -99,6 +100,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
         imagePlaceholder: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23dfe9f6'/%3E%3C/svg%3E",
         filter: node => !(node instanceof HTMLElement && (node.dataset.exportIgnore === "true" || (!includePhotos && node.dataset.athletePhoto === "true"))),
       });
+      track("report_download", { detail: { format, title: title.slice(0, 80), photos: includePhotos } });
       const filename = (test ? "ทดสอบระบบ-" : "") + (context.includes(title) ? context : `${context}-${title}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 160);
       if (format === "png") {
         const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png"));

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { awardOf } from "@/lib/certificate.mjs";
+import { track } from "@/lib/track";
 import { certDivision, drawCertificate, downloadCertificate, type Cert } from "@/app/athletes/[id]/certificate-draw";
 
 type Row = { athleteId: string; name: string; cert: Cert };
@@ -33,7 +34,7 @@ export default function EventCertificates({ tournamentId, students }: { tourname
 
   async function one(r: Row) {
     setBusy(r.athleteId + r.cert.division_id); setNote("");
-    try { await downloadCertificate(r.cert, r.name, verify(r.athleteId), "png"); } catch { setNote("สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
+    try { await downloadCertificate(r.cert, r.name, verify(r.athleteId), "png", r.athleteId); } catch { setNote("สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
     setBusy("");
   }
 
@@ -54,6 +55,7 @@ export default function EventCertificates({ tournamentId, students }: { tourname
         setNote(`กำลังสร้าง ${i + 1}/${rows.length}…`);
       }
       pdf.save(`ใบประกาศ ${rows[0].cert.title}.pdf`.replace(/[<>:"/\\|?*]/g, "-"));
+      for (const r of rows) track("cert_download", { tournament: r.cert.tournament_id, athlete: r.athleteId, detail: { grp: awardOf(r.cert).template === "award" ? "award" : "participation", format: "pdf_all", by: "institution" } });
       setNote(`บันทึกแล้ว ${rows.length} ใบ`);
     } catch { setNote("สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
     setBusy("");

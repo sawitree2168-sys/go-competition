@@ -1,6 +1,7 @@
 // Draws one certificate on a canvas (A4 landscape, 2000 × 1414 at full size). Text uses the site font (Prompt).
 import { awardOf, groupLabel, jpegToPdf, fileName } from "@/lib/certificate.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
+import { track } from "@/lib/track";
 
 export type Cert = {
   tournament_id: string; title: string; event_date: string | null; venue: string | null; organizer: string | null;
@@ -207,10 +208,12 @@ function save(blob: Blob, name: string) {
 const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((ok, bad) => canvas.toBlob((b) => (b ? ok(b) : bad(new Error("canvas"))), type, q));
 
-export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png") {
+export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png", athleteId: string | null = null) {
   const canvas = document.createElement("canvas");
   await drawCertificate(canvas, c, personName, verifyUrl, 1);
   const name = fileName(c.name || personName, c.title);
+  // Counted for the organizer (award vs participation); 7th+ placings use the participation design.
+  track("cert_download", { tournament: c.tournament_id, athlete: athleteId, detail: { grp: awardOf(c).template === "award" ? "award" : "participation", format: kind } });
   if (kind === "png") return save(await toBlob(canvas, "image/png"), `${name}.png`);
   const jpeg = new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.92)).arrayBuffer());
   save(new Blob([jpegToPdf(jpeg, canvas.width, canvas.height) as BlobPart], { type: "application/pdf" }), `${name}.pdf`);
