@@ -23,12 +23,12 @@ export async function loadCurrentResults(db:SupabaseClient|null):Promise<ResultE
    const rounds=d.pool_total_rounds?.[pool]??d.total_rounds??5;
    if(!divisionProgress(matches.filter(m=>(m.pool_label??'')===pool),byes.filter(b=>(b.pool_label??'')===pool),rounds).complete)continue;
    const st=await db.rpc('gt_division_standings_v3',{p_division:d.id,p_pool:pool||null});
-   type S={athlete_id:string|null;pos:number;display_name:string;institution:string|null;wins:number;losses:number;draws:number;byes:number;score:number;sos:number;withdrawn:boolean};
+   type S={athlete_id:string|null;pos:number;display_name:string;institution:string|null;wins:number;losses:number;draws:number;byes:number;score:number;sos:number;sosos:number;withdrawn:boolean};
    const standings=(st.data??[]) as S[];
    if(st.error||!standings.length||!standings.every(s=>s.withdrawn||Number(s.wins)+Number(s.losses)+Number(s.draws||0)+Number(s.byes)>=rounds))continue;
    const ev=d.gt_tournaments;let event=out.get(ev.id);
    if(!event){event={title:ev.title,date:ev.event_date,complete:true,divisions:[]};out.set(ev.id,event);}
-   event.divisions.push({division:pool?`${d.name} ${pool}`:d.name,people:standings.map(s=>({placing:s.pos,go_id:'',full_name:s.display_name,institution:s.institution,athlete_id:s.athlete_id,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos}))});
+   event.divisions.push({division:pool?`${d.name} ${pool}`:d.name,people:standings.map(s=>({placing:s.pos,go_id:'',full_name:s.display_name,institution:s.institution,athlete_id:s.athlete_id,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos,sosos:s.sosos}))});
   }
  }
  return [...out.values()];

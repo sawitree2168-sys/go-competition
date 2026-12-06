@@ -1,4 +1,6 @@
 "use client";
+import {ResultsContent} from './ResultsPattern';
+import {resultStory,type PatternPlayer} from '@/lib/results-pattern';
 import AthleteAvatar from './AthleteAvatar';
 import type { DashboardDivision } from './CompetitionDashboard';
 import type { Person, Standing, Match, Bye } from '@/app/tournaments/[id]/_ui/data';
@@ -51,18 +53,14 @@ export function StandingsReport({row,mode,search='',pool='*',compact=false,view=
  const all=data.standings.filter(s=>!s.withdrawn&&(pool==='*'||(s.pool_label??'')===pool));
  const rows=all.filter(s=>(!compact||s.pos<=8)&&`${s.display_name??''} ${s.institution??''}`.toLowerCase().includes(search.toLowerCase()));
  const rounds=Array.from({length:Math.max(roundsOf(row.division),...data.matches.map(m=>m.round_number),...data.byes.map(b=>b.round_number))},(_,i)=>i+1);
- const person=(s:Standing):Person=>({name:s.display_name??'นักกีฬา',institution:s.institution??'',rank:s.current_rank,photo:data.people.get(s.athlete_id??'')?.photo});
- return <div className="cr-report">
- {demo?<p className="cr-demo">ตัวอย่างสำหรับเรียนรู้ · ชื่อและผลสมมติ ไม่ใช่ผลการแข่งขันจริง</p>:!recorded&&<p className="cr-demo">ยังไม่มีผลยืนยัน จึงยังไม่จัดอันดับการแข่งขัน</p>}
- {view==='cards'?<div className="cr-rank-grid">{rows.map((s,i)=><article key={`${s.pool_label}-${s.athlete_id??i}`} className={`cr-rank-card ${recorded&&s.pos<=3?`cr-top cr-top-${s.pos}`:''}`} data-export-break="true">
-  <header><b className="cr-rank-badge">อันดับ {recorded?`#${s.pos}`:'–'}</b><span className="cr-wins">ชนะ {fmt(s.wins)}</span></header>
-  <Identity person={person(s)} id={s.athlete_id}/>{s.pool_label&&<small>สาย {s.pool_label}</small>}
-  <footer><strong>คะแนน {fmt(s.score)}</strong><span>SOS {fmt(s.sos)} · SOSOS {fmt(s.sosos)}</span></footer>
- </article>)}</div>:<div className="cr-wall-scroll" tabIndex={0} aria-label="ตารางวอลิส เลื่อนแนวนอนเพื่อดูทุกรอบ"><table className="cr-wall-table"><thead><tr><th>ที่</th><th>นักกีฬา / สถาบัน</th><th>คะแนน</th>{rounds.map(n=><th key={n}>รอบ {n}</th>)}<th>SOS</th><th>SOSOS</th></tr></thead><tbody>{rows.map((s,i)=><tr key={`${s.pool_label}-${s.athlete_id??i}`} className={recorded&&s.pos<=3?`cr-top-row cr-place-${s.pos}`:''}>
-  <td><span className="cr-position">{recorded?s.pos:'–'}</span></td><td><div className="cr-wall-name" data-athlete-id={s.athlete_id??undefined}><strong>{s.display_name??'นักกีฬา'}</strong><small>{s.institution||'ไม่ระบุสถาบัน'}{s.pool_label?` · สาย ${s.pool_label}`:''}</small></div></td><td><b className="cr-points">{fmt(s.score)}</b></td>
-  {rounds.map(n=>{const cell=wallCell(data.matches,data.byes,data.standings,s.athlete_id,n,s.pool_label ?? "");return <td key={n} className={`cr-result cr-${cell.tone}`}><span title={cell.label} aria-label={`รอบ ${n} ${cell.label}`}>{cell.text}</span></td>;})}<td>{fmt(s.sos)}</td><td>{fmt(s.sosos)}</td>
- </tr>)}</tbody></table></div>}
+ const players:PatternPlayer[]=rows.map(s=>({placing:recorded?s.pos:null,go_id:'',full_name:s.display_name??'นักกีฬา',athlete_id:s.athlete_id,
+  institution:s.institution,photo:data.people.get(s.athlete_id??'')?.photo,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos,sosos:s.sosos,pool_label:s.pool_label,
+  round_results:rounds.map(round=>{const cell=wallCell(data.matches,data.byes,data.standings,s.athlete_id,round,s.pool_label??'');return {round:String(round),token:cell.text,outcome:cell.tone,label:cell.label};})}));
+ const complete=recorded&&data.matches.every(m=>m.state==='verified'||m.state==='void')&&Math.max(0,...data.matches.map(m=>m.round_number),...data.byes.map(b=>b.round_number))>=roundsOf(row.division);
+ return <div>
+ {demo&&<p className="cr-demo">ตัวอย่างสำหรับเรียนรู้ · ชื่อและผลสมมติ ไม่ใช่ผลการแข่งขันจริง</p>}
+ <ResultsContent story={resultStory('ผลการแข่งขัน',row.division.name,players,complete)} ranked={recorded}
+  view={view==='cards'?'cards':'wall'} roundLabels={rounds.map(String)} showControls={false} showHeading={false}/>
  {!rows.length&&<p className="cd-message">{search?'ไม่พบรายชื่อที่ค้นหา':'รอข้อมูลอันดับจากการแข่งขัน'}</p>}
- {view==='table'&&<p className="cr-legend">เลขในช่องรอบ = อันดับคู่แข่งในสายเดียวกัน · + ชนะ · − แพ้ · = เสมอ · BYE ได้บาย · จุด = รอยืนยันผล</p>}
  </div>;
 }
