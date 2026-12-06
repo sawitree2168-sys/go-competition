@@ -14,3 +14,13 @@
 
 /* Institution line follows the cell's text colour, so it stays readable on white rows and on blue report rows. */
 .inst{display:inline-flex;align-items:flex-start;gap:4px}.inst svg{width:1.15em;height:1.15em;flex:none;margin-top:.1em}
+/* Same light report in light AND dark mode (6 Dec 2026: dark-mode viewers could not read names, ranks and SOS —
+   white theme text landed on the light rows). Every colour here is explicit, so no site theme or page stylesheet
+   (e.g. blue report headers) can change the rows. */
+.pattern{background:#fff;color:#12335e;color-scheme:light;border-radius:12px}
+.pattern .wall tbody tr{background:#fff}.pattern .wall tbody tr:nth-child(even){background:#f0f5fd}
+.pattern .wall tbody th,.pattern .wall tbody td{background:transparent;color:#12335e}
+.pattern .identity small{color:#3f5677;opacity:1}
+.pattern .card{background:#fff;color:#12335e}.pattern .card[data-top]{background:#fffdf2}
+.pattern .card h3,.pattern .heading h2{color:#0a1f4d}.pattern .school{color:#3f5677}.pattern .card footer{color:#12335e}
+.pattern h3 a,.pattern .identity a{color:#0b3f86}
