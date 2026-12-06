@@ -9,6 +9,15 @@ import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { loadResults, type ResultPerson } from "@/lib/public-site";
 import { thaiDate } from "@/lib/division-display";
 import { organizerHistoryWallHref } from "@/lib/history-wall-href";
+import { unstable_cache } from "next/cache";
+
+// The page reads the URL (search, filters), so it renders per visit; the data underneath is shared for 60 s.
+const cachedResults = unstable_cache(async () => {
+  const rows = await loadResults(publicDb());
+  if (!rows.length) throw new Error("no results"); // a failed read returns [] — don't keep that for 60 s
+  return rows;
+}, ["public-results-v1"], { revalidate: 60 });
+const cachedWall = unstable_cache(async (title: string, date: string | null) => loadNewsWall(title, date), ["news-wall-v1"], { revalidate: 60 });
 
 export const revalidate = 60;
 export const metadata: Metadata = { title: "ผลการแข่งขัน" };
@@ -22,9 +31,9 @@ const isPending = (p: ResultPerson) => !isUpcoming(p) && !!p.pending?.length;
 export default async function ResultsPage({ searchParams }: { searchParams: Promise<{ only?: string; event?: string; q?:string; go_id?:string }> }) {
   const { only, event: selectedEvent, q:athleteName, go_id:goId } = await searchParams;
   const onlyUpcoming = only === "upcoming";
-  const allEvents = filterAthleteResults(await loadResults(publicDb()),{goId:goId??"",name:athleteName??""}) as Awaited<ReturnType<typeof loadResults>>;
+  const allEvents = filterAthleteResults(await cachedResults().catch(() => loadResults(publicDb())),{goId:goId??"",name:athleteName??""}) as Awaited<ReturnType<typeof loadResults>>;
   const events = selectedEvent ? allEvents.filter((e) => e.title === selectedEvent) : allEvents;
-  const walls=new Map(await Promise.all(events.map(async e=>[`${e.title}|${e.date}`,await loadNewsWall(e.title,e.date)] as const)));
+  const walls=new Map(await Promise.all(events.map(async e=>[`${e.title}|${e.date}`,await cachedWall(e.title,e.date)] as const)));
   const resultsHref = (upcoming: boolean) => {
     const params = new URLSearchParams();
     if(athleteName)params.set("q",athleteName);

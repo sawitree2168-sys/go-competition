@@ -1,8 +1,9 @@
 "use client";
 // Live updates: ask the database for a tiny fingerprint of a division every few seconds (only while the
-// page is on screen) and react when it changes. Cheap for the database: one md5 per call, no rows.
+// page is on screen, slowing down while nothing changes) and react when it changes. Cheap for the database: one md5 per call, no rows.
 
 import { useEffect, useRef, useState } from "react";
+import { startAdaptivePoll } from "@/lib/adaptive-poll";
 
 export type LiveStatus = { checkedAt: Date | null; offline: boolean };
 
@@ -10,7 +11,7 @@ export type LiveStatus = { checkedAt: Date | null; offline: boolean };
  * @param get     returns the current fingerprint (null = not visible / not allowed)
  * @param onChange called with the new fingerprint when it differs from the previous one (and from `initial`)
  */
-export function useLiveFingerprint(get: () => Promise<string | null>, onChange: (fp: string) => void, { initial = null as string | null, interval = 10000, enabled = true } = {}) {
+export function useLiveFingerprint(get: () => Promise<string | null>, onChange: (fp: string) => void, { initial = null as string | null, interval = 10000, enabled = true, until = null as string | null } = {}) {
   const last = useRef<string | null>(initial);
   const getRef = useRef(get), changeRef = useRef(onChange);
   const [status, setStatus] = useState<LiveStatus>({ checkedAt: null, offline: false });
@@ -18,27 +19,25 @@ export function useLiveFingerprint(get: () => Promise<string | null>, onChange: 
 
   useEffect(() => {
     if (!enabled) return;
-    let stop = false, busy = false;
-    const tick = async () => {
-      if (stop || busy || document.visibilityState !== "visible") return;
-      busy = true;
+    let stop = false;
+    // Starts at `interval`, slows down to 5 minutes while nothing changes, speeds up again on a change or when
+    // the viewer comes back to the tab (lib/adaptive-poll.ts).
+    const halt = startAdaptivePoll(async () => {
       try {
         const fp = await getRef.current();
-        if (stop) return;
+        if (stop) return false;
         setStatus({ checkedAt: new Date(), offline: false });
-        if (fp && last.current !== null && fp !== last.current) changeRef.current(fp);
+        const changed = !!fp && last.current !== null && fp !== last.current;
+        if (changed) changeRef.current(fp);
         if (fp) last.current = fp;
+        return changed;
       } catch {
         if (!stop) setStatus((s) => ({ ...s, offline: true }));
-      } finally { busy = false; }
-    };
-    queueMicrotask(tick);
-    const t = window.setInterval(tick, interval);
-    const wake = () => { if (document.visibilityState === "visible") tick(); };
-    document.addEventListener("visibilitychange", wake);
-    window.addEventListener("online", wake);
-    return () => { stop = true; window.clearInterval(t); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); };
-  }, [interval, enabled]);
+        return false;
+      }
+    }, { base: interval, until });
+    return () => { stop = true; halt(); };
+  }, [interval, enabled, until]);
 
   /** Tell the hook what the page currently shows (e.g. after a server refresh). */
   const accept = (fp: string | null) => { if (fp) last.current = fp; };

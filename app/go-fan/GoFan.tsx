@@ -3,6 +3,7 @@
 import Link from "next/link";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import { useEffect, useRef, useState } from "react";
+import { startAdaptivePoll } from "@/lib/adaptive-poll";
 import MenuIcon, { type MenuIconName } from "@/components/MenuIcon";
 import AthletePhotoViewer from "@/components/AthletePhotoViewer";
 import CompetitionPanel from "@/components/CompetitionPanel";
@@ -52,6 +53,7 @@ export default function GoFan({initial,scope,embedded=false}:{initial:FanData;sc
   const [notice,setNotice]=useState("");
   const [detail,setDetail]=useState<string|null>(null);
   const liveSignature=useRef<string|null>(null);
+  const allSignature=useRef<string|null>(null);
   const currentEvent=useRef(initial.event?.id ?? "");
   const followsRef=useRef(follows);
   useEffect(()=>{followsRef.current=follows;},[follows]);
@@ -71,6 +73,7 @@ export default function GoFan({initial,scope,embedded=false}:{initial:FanData;sc
   },[follows,ready]);
 
   const eventId=data.event?.id ?? "";
+  const eventDate=data.event?.event_date ?? null;
   async function changeEvent(id:string, selection=""):Promise<boolean> {
     if(!id)return false;
     if(id===currentEvent.current){setSelectedKey(selection);return true;}
@@ -84,25 +87,24 @@ export default function GoFan({initial,scope,embedded=false}:{initial:FanData;sc
   }
   useEffect(()=>{
     if(!eventId)return;
-    let stopped=false,busy=false;
+    let stopped=false;
     const check=async()=>{
-      if(busy || document.visibilityState!=="visible")return;busy=true;
       try {const response=await fetch(`/api/go-fan?event=${encodeURIComponent(eventId)}`,{cache:"no-store"});const fresh=await response.json() as FanData;
         if(!response.ok || fresh.error)throw new Error();
-        if(stopped || currentEvent.current!==eventId)return;
+        if(stopped || currentEvent.current!==eventId)return false;
         const tracked=new Set(followsRef.current.filter(f=>f.eventId===eventId && f.notify).map(f=>f.key));
         const ids=new Set(fresh.participants.filter(p=>tracked.has(p.key)).map(p=>p.athleteId));
         const signature=JSON.stringify(fresh.divisions.map(d=>({id:d.division.id,matches:d.matches.filter(m=>ids.has(m.black_athlete_id)||ids.has(m.white_athlete_id)),byes:d.byes.filter(b=>ids.has(b.athlete_id))})));
         if(liveSignature.current!==null && liveSignature.current!==signature && tracked.size)setNotice("มีการอัปเดตคู่แข่งขันหรือผลของนักกีฬาที่ติดตามแล้ว");
+        const all=JSON.stringify(fresh.divisions.map(d=>[d.division.id,d.matches.length,d.byes.length,d.matches.filter(m=>m.state==="verified").length]));
+        const moved=allSignature.current!==null && all!==allSignature.current;allSignature.current=all;
         liveSignature.current=signature;setData(scopeFanData(fresh,scope));setError("");
-      }catch{if(!stopped && currentEvent.current===eventId)setError("เชื่อมต่อขัดข้อง กำลังลองใหม่ · แสดงข้อมูลล่าสุดที่โหลดได้");}
-      finally{busy=false;}
+        return moved;
+      }catch{if(!stopped && currentEvent.current===eventId)setError("เชื่อมต่อขัดข้อง กำลังลองใหม่ · แสดงข้อมูลล่าสุดที่โหลดได้");return false;}
     };
-    const timer=window.setInterval(()=>void check(),15000);
-    const wake=()=>{if(document.visibilityState==="visible")void check();};
-    window.addEventListener("focus",wake);window.addEventListener("online",wake);document.addEventListener("visibilitychange",wake);
-    return()=>{stopped=true;window.clearInterval(timer);window.removeEventListener("focus",wake);window.removeEventListener("online",wake);document.removeEventListener("visibilitychange",wake);};
-  },[eventId]);
+    const halt=startAdaptivePoll(check,{base:15000,immediate:false,until:eventDate}); // slows down while nothing changes
+    return()=>{stopped=true;halt();};
+  },[eventId,eventDate]);
 
   const currentFollows=follows.filter(f=>f.eventId===eventId);
   const selected=data.participants.find(p=>p.key===selectedKey) ?? data.participants.find(p=>currentFollows.some(f=>f.key===p.key)) ?? data.participants[0];

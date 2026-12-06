@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { Shell } from "@/app/tournaments/[id]/_ui/chrome";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
+import { unstable_cache } from "next/cache";
 import DanBoard, { type Board } from "./DanBoard";
 import type { Ranking } from "./RankTable";
 
@@ -17,11 +18,19 @@ export const metadata: Metadata = { title: "ทำเนียบนักกี
 // The association updates its list a few times a month; rebuild at most every 10 minutes.
 export const revalidate = 30;
 
-async function load(): Promise<[Board | null, Ranking | null]> {
+// The page reads the URL (tabs, search), so it is rebuilt per visit; the data underneath is shared for 60 s.
+const load = unstable_cache(loadFresh, ["dan-board-v1"], { revalidate: 60 });
+const loadPresentation = unstable_cache(async () => {
+  const result = await publicDb()?.from("gt_site_presentation_v1").select("config").eq("page", "dan").maybeSingle();
+  return result?.data?.config ?? null;
+}, ["dan-presentation-v1"], { revalidate: 60 });
+
+async function loadFresh(): Promise<[Board | null, Ranking | null]> {
   const db = publicDb();
   if (!db) return [null, null];
   const [b, r] = await Promise.all([db.rpc("gt_dan_board_v1"), db.rpc("gt_national_ranking_v1")]);
-  return [b.error || !b.data ? null : (b.data as Board), r.error || !r.data ? null : (r.data as Ranking)];
+  if (b.error || r.error) throw new Error("dan board unavailable"); // errors are not cached
+  return [b.data ? (b.data as Board) : null, r.data ? (r.data as Ranking) : null];
 }
 
 export default async function DanPage({ searchParams }: {
@@ -29,9 +38,9 @@ export default async function DanPage({ searchParams }: {
 }) {
   const params = await searchParams;
   const tab = params.tab === 'rank' || params.tab === 'new' ? params.tab : 'athletes';
-  const [board, ranking] = await load();
-  const result = await publicDb()?.from('gt_site_presentation_v1').select('config').eq('page','dan').maybeSingle();
-  const presentation = result?.data ? normalizePresentation(result.data.config) : defaultPresentation;
+  const [board, ranking] = await load().catch(() => [null, null] as [Board | null, Ranking | null]);
+  const config = await loadPresentation().catch(() => null);
+  const presentation = config ? normalizePresentation(config) : defaultPresentation;
   return (
     <div className="min-h-screen">
       <Shell wide>

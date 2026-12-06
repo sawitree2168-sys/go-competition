@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useState} from "react";
+import {startAdaptivePoll} from "@/lib/adaptive-poll";
 import PairingsBoard from "@/app/tournaments/[id]/_ui/PairingsBoard";
 import type {FanData} from "@/lib/go-fan-data";
 import {scopeFanData,type InstitutionFanScope} from "@/lib/institution-fan";
@@ -23,23 +24,23 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
  const [retry,setRetry]=useState(0);
  useEffect(()=>{
    if(!eventId)return;
-   const abort=new AbortController();let busy=false;
+   const abort=new AbortController();let last:string|null=null,eventDate:string|null=null,halt=()=>{};
    async function refresh(){
-     if(busy||document.visibilityState!=="visible")return;busy=true;
      setLoading(true);
      try{
        const response=await fetch(`/api/go-fan?event=${encodeURIComponent(eventId)}`,{cache:"no-store",signal:abort.signal});
        const fresh=await response.json() as FanData;
        if(!response.ok||fresh.error)throw new Error();
-       if(!abort.signal.aborted){setData(fresh);setError("");}
-     }catch{if(!abort.signal.aborted)setError("โหลดข้อมูลจับคู่สาธารณะไม่สำเร็จ กรุณาลองใหม่");}
-     finally{busy=false;if(!abort.signal.aborted)setLoading(false);}
+       if(abort.signal.aborted)return false;
+       setData(fresh);setError("");eventDate=fresh.event?.event_date ?? null;
+       const sig=JSON.stringify(fresh.divisions.map(d=>[d.division.id,d.matches.length,d.byes.length,d.matches.filter(m=>m.state==="verified").length]));
+       const moved=last!==null&&sig!==last;last=sig;return moved;
+     }catch{if(!abort.signal.aborted)setError("โหลดข้อมูลจับคู่สาธารณะไม่สำเร็จ กรุณาลองใหม่");return false;}
+     finally{if(!abort.signal.aborted)setLoading(false);}
    }
-   void refresh();
-   const timer=window.setInterval(()=>void refresh(),15000);
-   const wake=()=>{if(document.visibilityState==="visible")void refresh();};
-   window.addEventListener("focus",wake);window.addEventListener("online",wake);document.addEventListener("visibilitychange",wake);
-   return()=>{abort.abort();window.clearInterval(timer);window.removeEventListener("focus",wake);window.removeEventListener("online",wake);document.removeEventListener("visibilitychange",wake);};
+   // Load once, then keep checking only while the event can still change (slows down while nothing changes).
+   void refresh().then(()=>{if(!abort.signal.aborted)halt=startAdaptivePoll(refresh,{base:15000,immediate:false,until:eventDate});});
+   return()=>{abort.abort();halt();};
  },[eventId,retry]);
  const scoped=useMemo(()=>scopeFanData(data,scope),[data,scope]);
  const memberIds=useMemo(()=>[...new Set([...scope.students.map(s=>s.id),...scoped.participants.flatMap(p=>p.athleteId?[p.athleteId]:[])])],[scope.students,scoped.participants]);

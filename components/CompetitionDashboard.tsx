@@ -6,6 +6,7 @@ import { EVENT_BANNERS } from "@/lib/event-banners";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { fetchLiveFp } from "@/app/tournaments/[id]/_ui/live";
+import { startAdaptivePoll } from "@/lib/adaptive-poll";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import AthletePhotoViewer from "./AthletePhotoViewer";
 import MenuIcon from "./MenuIcon";
@@ -44,7 +45,7 @@ function PanelTitle({ title, demo, children }: { title: string; demo?: boolean; 
 }
 
 /** Poll only public fingerprints. A change invalidates the same route before requesting fresh server data. */
-function useDashboardLive(divisions: DashboardDivision[]) {
+function useDashboardLive(divisions: DashboardDivision[], until: string | null) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
@@ -56,17 +57,16 @@ function useDashboardLive(divisions: DashboardDivision[]) {
   useEffect(() => {
     if (!ids) return;
     const known = new Map(snapshot.current.map(d => [d.division.id, d.fingerprint]));
-    let stopped = false, busy = false;
+    const seen = new Map(known); // last fingerprint the server reported, for pacing only
+    let stopped = false;
     const tick = async () => {
-      if (stopped || busy || document.visibilityState !== "visible") return;
-      busy = true;
       try {
         // Shared, CDN-cached fingerprints (one database read per division every few seconds for all viewers).
         // The endpoint itself marks changed divisions' pages for rebuilding, so viewers no longer ask for that.
         const fps = await fetchLiveFp(ids.split(","));
         const fresh = ids.split(",").map(id => ({ id, fp: fps[id] }));
         if (fresh.some(d => typeof d.fp !== "string")) throw new Error("public read failed");
-        if (stopped) return;
+        if (stopped) return false;
         const changed = fresh.filter(d => d.fp !== known.get(d.id));
         if (changed.length) {
           // Retry until the newly rendered page actually carries the new fingerprint (including cache races).
@@ -76,15 +76,16 @@ function useDashboardLive(divisions: DashboardDivision[]) {
         }
         setOffline(false);
         setCheckedAt(new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", second: "2-digit" }));
-      } catch { if (!stopped) setOffline(true); }
-      finally { busy = false; }
+        // Pace by real changes only: a division whose board isn't published yet keeps "changed" true above,
+        // which must not keep the page polling at full speed all day.
+        const moved = fresh.some(d => d.fp !== seen.get(d.id));
+        fresh.forEach(d => seen.set(d.id, d.fp as string));
+        return moved;
+      } catch { if (!stopped) setOffline(true); return false; }
     };
-    void tick();
-    const timer = window.setInterval(tick, 15000);
-    const wake = () => { if (document.visibilityState === "visible") void tick(); };
-    window.addEventListener("focus", wake); window.addEventListener("online", wake); document.addEventListener("visibilitychange", wake);
-    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener("focus", wake); window.removeEventListener("online", wake); document.removeEventListener("visibilitychange", wake); };
-  }, [ids, router]);
+    const halt = startAdaptivePoll(tick, { base: 15000, until });
+    return () => { stopped = true; halt(); };
+  }, [ids, router, until]);
   const refresh = async () => {
     try {
       await Promise.all(snapshot.current.map(d => fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ division: d.division.id }) })));
@@ -174,7 +175,7 @@ export default function CompetitionDashboard({ event, divisions, entrants, initi
     setActive(tab === "overview" ? "pairings" : tab);
   }, [initialTab]);
   const selected = divisions.find(d => d.division.id === selectedId) ?? divisions[0];
-  const live = useDashboardLive(divisions);
+  const live = useDashboardLive(divisions, event.event_date ?? null);
   const hasPairings = divisions.some(d => boardMode(d.boardAvailable, d.matches, d.byes) === "live");
   const hasDemo = divisions.some(d => boardMode(d.boardAvailable, d.matches, d.byes) === "demo");
   const hasResults = divisions.some(d => d.matches.some(m => m.state === "verified"));
