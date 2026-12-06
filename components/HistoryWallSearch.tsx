@@ -7,12 +7,12 @@ import HistoryWallTable, { type WallView } from "./HistoryWallTable";
 import type { HistoryWall } from "@/lib/history-walllist";
 
 const views = [
-  { value: "overview", label: "ตารางรวม" },
-  { value: "cards", label: "การ์ดรายคน" },
+  { value: "overview", label: "วอลล์ลิสต์เต็มตาราง" },
+  { value: "cards", label: "การ์ด 4 คอลัมน์" },
 ] as const;
 
 export default function HistoryWallSearch({ wall, date }: { wall: HistoryWall; date: string }) {
-  const [view, setView] = useState<WallView>("overview");
+  const [view, setView] = useState<WallView>("cards");
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label="มุมมองวอลล์ลิสต์">
@@ -49,7 +49,7 @@ function SearchableResults({ wall, view, date }: { wall: HistoryWall; view: Wall
             <p><strong>{wall.division}</strong> · {date} · {rows.length} คน</p>
           </header>
         }
-        actionsAtTop exportWidth={view === "overview" ? Math.max(1000, 580 + wall.rounds * 48) : 620} disableDownload={!rows.length}>
+        actionsAtTop exportWidth={view === "overview" ? Math.max(1000, 580 + wall.rounds * 48) : 1200} disableDownload={!rows.length}>
         {rows.length ? <HistoryWallTable wall={wall} rows={rows} view={view} />
           : <p role="status">ไม่พบชื่อนักกีฬาในข้อมูลรุ่นนี้ สามารถส่งหลักฐานเพิ่มได้ค่ะ</p>}
       </CompetitionPanel>
