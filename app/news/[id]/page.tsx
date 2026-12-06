@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- event artwork */
+import {eventCover} from '@/lib/event-organizers';
 import {notFound} from 'next/navigation';
 import Link from 'next/link';
 import PublicPage from '@/components/PublicPage';
@@ -28,7 +29,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
   <Link className="mb-4 inline-flex min-h-11 items-center text-blue-800" href="/news">ข่าวสารทั้งหมด</Link>
   <CompetitionPanel title={s.title} context={s.event}>
    <article className="gt-card overflow-hidden">
-    <img className="max-h-80 w-full object-contain bg-blue-50" src={s.poster} alt={s.event}/>
+    <img className={eventCover(s.event)?"aspect-video w-full object-contain bg-blue-50":"max-h-80 w-full object-contain bg-blue-50"} src={s.poster} alt={s.event}/>
     <div className="space-y-5 p-5">
      <h2 className="text-2xl font-bold">{s.event}</h2><p>{thaiDate(s.date)}</p>
      {wallHref&&<Link href={wallHref} className="gt-cta-btn inline-flex min-h-11 items-center px-4 font-semibold">เปิดวอลล์ลิสต์ทุกรุ่น</Link>}
