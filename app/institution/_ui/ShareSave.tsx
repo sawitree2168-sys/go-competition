@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type RefObject } from "react";
+import { saveFile } from "@/lib/save-file";
 
 const safeName = (s: string) => s.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 120);
 
@@ -34,9 +35,7 @@ export default function ShareSave({ target, filename, text, url, shareLabel = "�
     setBusy("save"); setNote("");
     try {
       const blob = await capture(target.current);
-      const href = URL.createObjectURL(blob);
-      const a = document.createElement("a"); a.href = href; a.download = `${safeName(filename)}.png`; a.click();
-      window.setTimeout(() => URL.revokeObjectURL(href), 60000);
+      saveFile(blob, `${safeName(filename)}.png`);
       setNote("บันทึกรูปแล้ว");
     } catch { setNote("บันทึกรูปไม่สำเร็จ ลองใหม่อีกครั้ง"); }
     setBusy("");

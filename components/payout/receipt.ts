@@ -3,6 +3,7 @@
 import { buildReceiptPdf } from "@/lib/payout-receipt-pdf.mjs";
 import { receiptModel } from "@/lib/payout-receipt.mjs";
 import { track } from "@/lib/track";
+import { saveFile } from "@/lib/save-file";
 
 export type ReceiptItem = {
   doc_no: string; kind: "referee" | "prize"; title: string; detail: string | null; amount: number; tournament: string; event_date: string | null;
@@ -32,9 +33,7 @@ export async function receiptPdfBlob(it: ReceiptItem): Promise<Blob> {
 
 export async function downloadReceipt(it: ReceiptItem) {
   track("receipt_download");
-  const url = URL.createObjectURL(await receiptPdfBlob(it));
-  const a = document.createElement("a"); a.href = url; a.download = receiptModel(it).fileName; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  saveFile(await receiptPdfBlob(it), receiptModel(it).fileName);
 }
 
 /** Opens the same PDF in a new tab to print at 100% (A4, nothing near the paper edge). The tab is opened first so pop-up blockers allow it. */

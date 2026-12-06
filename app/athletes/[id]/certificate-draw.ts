@@ -2,6 +2,7 @@
 import { awardOf, groupLabel, jpegToPdf, fileName } from "@/lib/certificate.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
 import { track } from "@/lib/track";
+import { saveFile } from "@/lib/save-file";
 
 export type Cert = {
   tournament_id: string; title: string; event_date: string | null; venue: string | null; organizer: string | null;
@@ -200,11 +201,8 @@ export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, curren
   ctx.textAlign = "right"; ctx.fillText(`ตรวจสอบผลได้ที่ ${verifyUrl.replace(/^https?:\/\//, "").split("/")[0]}`, W - 110, H - 108);
 }
 
-function save(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
+// Direct download in normal browsers; a save sheet inside LINE / Facebook in-app browsers (lib/save-file.ts).
+const save = (blob: Blob, name: string) => saveFile(blob, name);
 const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((ok, bad) => canvas.toBlob((b) => (b ? ok(b) : bad(new Error("canvas"))), type, q));
 

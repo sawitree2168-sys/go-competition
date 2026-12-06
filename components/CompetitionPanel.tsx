@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PanelContext } from "./FitZoom";
 import { track } from "@/lib/track";
+import { saveFile } from "@/lib/save-file";
 import "./CompetitionPanel.css";
 
 /** The same live content stays mounted when expanded; exports include every visible row. */
@@ -104,9 +105,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
       const filename = (test ? "ทดสอบระบบ-" : "") + (context.includes(title) ? context : `${context}-${title}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 160);
       if (format === "png") {
         const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png"));
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a"); a.href = url; a.download = `${filename}.png`; a.click();
-        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+        saveFile(blob, `${filename}.png`);
       } else {
         const { jsPDF } = await import("jspdf");
         const pdf = new jsPDF({ orientation: width > 850 ? "landscape" : "portrait", unit: "mm", format: "a4", compress: true });
@@ -129,7 +128,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
           pdf.addImage(slice.toDataURL("image/jpeg", 0.9), "JPEG", 8, 8, pageWidth, slice.height * pageWidth / canvas.width);
           y = end;
         }
-        pdf.save(`${filename}.pdf`);
+        saveFile(pdf.output("blob"), `${filename}.pdf`);
       }
     } catch {
       setError("ดาวน์โหลดไม่สำเร็จ กรุณาลองอีกครั้งเมื่อเชื่อมต่ออินเทอร์เน็ต ภาพนักกีฬาอาจยังโหลดไม่ครบ");

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { awardOf } from "@/lib/certificate.mjs";
 import { track } from "@/lib/track";
+import { saveFile } from "@/lib/save-file";
 import { certDivision, drawCertificate, downloadCertificate, type Cert } from "@/app/athletes/[id]/certificate-draw";
 
 type Row = { athleteId: string; name: string; cert: Cert };
@@ -54,7 +55,7 @@ export default function EventCertificates({ tournamentId, students }: { tourname
         pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", (pw - w) / 2, (ph - h) / 2, w, h);
         setNote(`กำลังสร้าง ${i + 1}/${rows.length}…`);
       }
-      pdf.save(`ใบประกาศ ${rows[0].cert.title}.pdf`.replace(/[<>:"/\\|?*]/g, "-"));
+      saveFile(pdf.output("blob"), `ใบประกาศ ${rows[0].cert.title}.pdf`.replace(/[<>:"/\\|?*]/g, "-"));
       for (const r of rows) track("cert_download", { tournament: r.cert.tournament_id, athlete: r.athleteId, detail: { grp: awardOf(r.cert).template === "award" ? "award" : "participation", format: "pdf_all", by: "institution" } });
       setNote(`บันทึกแล้ว ${rows.length} ใบ`);
     } catch { setNote("สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง"); }

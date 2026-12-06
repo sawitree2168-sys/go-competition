@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
+import {saveFile} from "@/lib/save-file";
 import {capture} from "./ShareSave";
 import type {Rec,Student} from "./bits";
 import {DisplayModeToggle} from "./DisplayMode";
@@ -62,7 +63,7 @@ export default function InstitutionResults({name,students,records,onBack,sample=
     const slice=Math.min(pixelsPerPage,image.naturalHeight-top);canvas.height=slice;ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,slice);ctx.drawImage(image,0,top,image.naturalWidth,slice,0,0,canvas.width,slice);if(index)pdf.addPage();pdf.addImage(canvas.toDataURL("image/png"),"PNG",margin,margin,width,slice*width/image.naturalWidth);
    }output=pdf.output("blob");
   }
-  const url=URL.createObjectURL(output);const a=document.createElement("a");a.href=url;a.download=`ผลการแข่งขัน-${name.replace(/[<>:"/\\|?*]/g,"-")}.${kind}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);setNote(`ดาวน์โหลด ${kind.toUpperCase()} แล้ว`);
+  saveFile(output,`ผลการแข่งขัน-${name.replace(/[<>:"/\\|?*]/g,"-")}.${kind}`);setNote(`ดาวน์โหลด ${kind.toUpperCase()} แล้ว`);
  }catch{setNote("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่");}finally{setBusy("");}};
 
  return <section ref={page} className={styles.page} aria-label="ผลการแข่งขันเต็มหน้า">
