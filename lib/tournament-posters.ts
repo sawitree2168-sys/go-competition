@@ -23,6 +23,14 @@ export function stockPosterUrl(style: number, size: "desktop" | "mobile") {
   return `/posters/stock/${String(style).padStart(2, "0")}-${size}.webp`;
 }
 
+/** Pick from the existing library consistently, including during server rendering. */
+export function automaticPoster(title: string, year?: number | null): PosterChoice & {mode: "stock"} {
+  const seed = `${title.normalize("NFC").trim()}|${year ?? ""}`;
+  let hash = 2166136261;
+  for (const char of seed) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619) >>> 0;
+  return { mode: "stock", style: hash % POSTER_STYLES.length + 1 };
+}
+
 export function resolvePoster(setting: PosterSetting | undefined, original: string | null): PosterChoice {
   if (setting?.mode === "stock" && setting.style !== null) return { mode: "stock", style: setting.style };
   if (setting?.mode === "original" && setting.original_url) return { mode: "original", url: setting.original_url };
