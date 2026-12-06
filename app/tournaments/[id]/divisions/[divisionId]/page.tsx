@@ -232,7 +232,7 @@ export default async function DivisionPage({ params }: { params: Promise<{ id: s
       {/* Light mode: soft board picture behind the top of the content (hidden in dark mode). */}
       <div aria-hidden="true" className="gt-division-page-art pointer-events-none absolute left-1/2 w-screen -translate-x-1/2" />
       <main className="gt-division-main relative px-4">
-        <LiveRefresh divisionId={divisionId} fingerprint={live} />
+        <LiveRefresh divisionId={divisionId} fingerprint={live} eventDate={event.event_date} />
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           <a href={`/tournaments/${id}#rules`} className="gt-outline-btn flex min-w-0 items-center justify-center gap-2 px-2 py-3 text-sm font-semibold"><Icon name="doc" className="h-5 w-5 shrink-0 text-[var(--gt-brand)]" /><span className="truncate">คุณสมบัติและกติกา</span></a>

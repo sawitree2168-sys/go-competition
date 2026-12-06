@@ -4,7 +4,9 @@ import PublicPage from '@/components/PublicPage';
 import HistoryProfileMobile from '@/components/HistoryProfileMobile';
 import BackLink from '@/components/BackLink';
 import {loadHistoryProfile} from '@/lib/central-history';
-export const dynamic='force-dynamic';
+// Served from cache and rebuilt at most every 60 s (was rebuilt on every visit; parents reopen these pages a lot).
+export const revalidate=60;
+export async function generateStaticParams(){return [];}
 export async function generateMetadata({params}:{params:Promise<{goId:string}>}):Promise<Metadata>{
  const p=await loadHistoryProfile(decodeURIComponent((await params).goId));
  return {title:p?`${p.full_name} · โปรไฟล์นักกีฬา`:'โปรไฟล์นักกีฬา'};

@@ -14,8 +14,10 @@ import { loadHistoryProfile } from "@/lib/central-history";
 import { mergeWebIntoHistory } from "@/lib/profile-merge";
 import type { Cert } from "./certificate-draw";
 
-// Rebuilt from the database at most every 30 s.
+// Rebuilt from the database at most every 30 s. generateStaticParams makes the cache actually apply to this
+// dynamic route (without it every visit re-ran ~5 database reads; see event-day-load, 6 Dec 2026).
 export const revalidate = 30;
+export async function generateStaticParams() { return []; }
 
 async function load(id: string): Promise<{ athlete: Athlete; rows: GameRow[]; certs: Cert[] } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

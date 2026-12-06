@@ -73,6 +73,7 @@ export default function GoFan({initial,scope,embedded=false}:{initial:FanData;sc
   },[follows,ready]);
 
   const eventId=data.event?.id ?? "";
+  const eventDate=data.event?.event_date ?? null;
   async function changeEvent(id:string, selection=""):Promise<boolean> {
     if(!id)return false;
     if(id===currentEvent.current){setSelectedKey(selection);return true;}
@@ -101,9 +102,9 @@ export default function GoFan({initial,scope,embedded=false}:{initial:FanData;sc
         return moved;
       }catch{if(!stopped && currentEvent.current===eventId)setError("เชื่อมต่อขัดข้อง กำลังลองใหม่ · แสดงข้อมูลล่าสุดที่โหลดได้");return false;}
     };
-    const halt=startAdaptivePoll(check,{base:15000,immediate:false}); // slows down while nothing changes
+    const halt=startAdaptivePoll(check,{base:15000,immediate:false,until:eventDate}); // slows down while nothing changes
     return()=>{stopped=true;halt();};
-  },[eventId]);
+  },[eventId,eventDate]);
 
   const currentFollows=follows.filter(f=>f.eventId===eventId);
   const selected=data.participants.find(p=>p.key===selectedKey) ?? data.participants.find(p=>currentFollows.some(f=>f.key===p.key)) ?? data.participants[0];

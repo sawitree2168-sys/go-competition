@@ -9,7 +9,7 @@ import { clock, fetchLiveFp, useLiveFingerprint } from "./live";
  * `fingerprint` is what the server rendered; when the database differs, the page is rebuilt and reloaded in place
  * (the open tab and scroll position stay).
  */
-export default function LiveRefresh({ divisionId, fingerprint }: { divisionId: string; fingerprint: string | null }) {
+export default function LiveRefresh({ divisionId, fingerprint, eventDate = null }: { divisionId: string; fingerprint: string | null; eventDate?: string | null }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [toast, setToast] = useState("");
@@ -27,7 +27,7 @@ export default function LiveRefresh({ divisionId, fingerprint }: { divisionId: s
     // Server still behind what we asked for (cache rebuilding): try again on this tick.
     if (data && wanted.current === data && shown.current !== data) refresh(data);
     return data as string | null;
-  }, (fp) => refresh(fp), { initial: fingerprint, interval: 15000 });
+  }, (fp) => refresh(fp), { initial: fingerprint, interval: 15000, until: eventDate });
 
   // New server render arrived.
   useEffect(() => {

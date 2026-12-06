@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import AthleteDirectory, { type DirectoryAthlete } from '@/components/AthleteDirectory';
 import { publicDb } from '@/app/tournaments/[id]/_ui/data';
+import { unstable_cache } from 'next/cache';
 import AthletePaging, { AthletePageSize } from '@/components/AthletePaging';
 import { loadHistoryStats } from '@/lib/central-history';
 import { ATHLETE_GRADES, athleteGradeLabel } from '@/lib/athlete-directory-ranks';
@@ -12,6 +13,16 @@ const LEVELS = [
   { value: 'dan', label: 'ดั้ง' },
   { value: 'kyu', label: 'คิว' },
 ] as const;
+
+type DirectoryPage = { total: number; page: number; page_size: number; rows: DirectoryAthlete[] };
+// Shared for 60 s per search/page/level, so many parents opening the directory cost one database read.
+const loadDirectory = unstable_cache(async (q: string, page: number, size: number, level: string) => {
+  const result = await publicDb()?.rpc('gt_public_athlete_directory_v2', { p_query: q, p_page: page, p_size: size, p_level: level });
+  if (!result || result.error) throw new Error('directory unavailable'); // errors are not cached
+  const data = (result.data ?? null) as DirectoryPage | null;
+  const stats = await loadHistoryStats((data?.rows ?? []).map(athlete => athlete.go_id));
+  return { data, stats };
+}, ['athlete-directory-v2'], { revalidate: 60 });
 
 export default async function AthleteDirectorySection({ searchParams }: {
   searchParams: Promise<{ q?: string; page?: string; view?: string; size?: string; level?: string }>;
@@ -30,12 +41,7 @@ export default async function AthleteDirectorySection({ searchParams }: {
   const skillFilter = grade === null ? level.value : levelParam;
   const grouped = family !== null && grade === null;
   const view = params.view === 'table' ? 'table' : 'cards';
-  const db = publicDb();
-  const result = await db?.rpc('gt_public_athlete_directory_v2', {
-    p_query: q, p_page: page, p_size: size, p_level: grouped ? `${family}-overview` : skillFilter,
-  });
-  const data = result?.data as { total: number; page: number; page_size: number; rows: DirectoryAthlete[] } | null;
-  const stats = await loadHistoryStats((data?.rows ?? []).map(athlete => athlete.go_id));
+  const { data, stats } = await loadDirectory(q, page, size, grouped ? `${family}-overview` : skillFilter).catch(() => ({ data: null, stats: null }));
   const rows = (data?.rows ?? []).map(athlete => ({
     ...athlete,
     events: stats?.[athlete.go_id]?.events ?? 0,
@@ -64,7 +70,7 @@ export default async function AthleteDirectorySection({ searchParams }: {
       </form>
       <p className="mt-3 text-sm text-[var(--gt-muted)]">ระดับดั้งอ้างอิงทำเนียบสมาคม · ระดับคิวระบุที่มาจากรุ่นแข่งขัน ทำเนียบคิว หรือนักกีฬาระบุเอง</p>
       <div className="mt-3"><AthleteLevelFilter selected={skillFilter} q={q} size={size} view={view} /></div>
-      {data && !result?.error ? (
+      {data ? (
         <>
           <div className="mt-5 flex flex-wrap justify-between gap-3">
             <h2 className="text-xl font-bold">{heading} {data.total.toLocaleString('th-TH')} คน</h2>

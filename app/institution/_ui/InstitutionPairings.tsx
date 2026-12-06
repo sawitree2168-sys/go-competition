@@ -24,7 +24,7 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
  const [retry,setRetry]=useState(0);
  useEffect(()=>{
    if(!eventId)return;
-   const abort=new AbortController();let last:string|null=null;
+   const abort=new AbortController();let last:string|null=null,eventDate:string|null=null,halt=()=>{};
    async function refresh(){
      setLoading(true);
      try{
@@ -32,13 +32,14 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
        const fresh=await response.json() as FanData;
        if(!response.ok||fresh.error)throw new Error();
        if(abort.signal.aborted)return false;
-       setData(fresh);setError("");
+       setData(fresh);setError("");eventDate=fresh.event?.event_date ?? null;
        const sig=JSON.stringify(fresh.divisions.map(d=>[d.division.id,d.matches.length,d.byes.length,d.matches.filter(m=>m.state==="verified").length]));
        const moved=last!==null&&sig!==last;last=sig;return moved;
      }catch{if(!abort.signal.aborted)setError("โหลดข้อมูลจับคู่สาธารณะไม่สำเร็จ กรุณาลองใหม่");return false;}
      finally{if(!abort.signal.aborted)setLoading(false);}
    }
-   const halt=startAdaptivePoll(refresh,{base:15000}); // slows down while nothing changes
+   // Load once, then keep checking only while the event can still change (slows down while nothing changes).
+   void refresh().then(()=>{if(!abort.signal.aborted)halt=startAdaptivePoll(refresh,{base:15000,immediate:false,until:eventDate});});
    return()=>{abort.abort();halt();};
  },[eventId,retry]);
  const scoped=useMemo(()=>scopeFanData(data,scope),[data,scope]);

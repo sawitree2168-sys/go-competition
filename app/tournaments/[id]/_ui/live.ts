@@ -11,7 +11,7 @@ export type LiveStatus = { checkedAt: Date | null; offline: boolean };
  * @param get     returns the current fingerprint (null = not visible / not allowed)
  * @param onChange called with the new fingerprint when it differs from the previous one (and from `initial`)
  */
-export function useLiveFingerprint(get: () => Promise<string | null>, onChange: (fp: string) => void, { initial = null as string | null, interval = 10000, enabled = true } = {}) {
+export function useLiveFingerprint(get: () => Promise<string | null>, onChange: (fp: string) => void, { initial = null as string | null, interval = 10000, enabled = true, until = null as string | null } = {}) {
   const last = useRef<string | null>(initial);
   const getRef = useRef(get), changeRef = useRef(onChange);
   const [status, setStatus] = useState<LiveStatus>({ checkedAt: null, offline: false });
@@ -35,9 +35,9 @@ export function useLiveFingerprint(get: () => Promise<string | null>, onChange: 
         if (!stop) setStatus((s) => ({ ...s, offline: true }));
         return false;
       }
-    }, { base: interval });
+    }, { base: interval, until });
     return () => { stop = true; halt(); };
-  }, [interval, enabled]);
+  }, [interval, enabled, until]);
 
   /** Tell the hook what the page currently shows (e.g. after a server refresh). */
   const accept = (fp: string | null) => { if (fp) last.current = fp; };

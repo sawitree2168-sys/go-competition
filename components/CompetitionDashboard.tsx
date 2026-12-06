@@ -45,7 +45,7 @@ function PanelTitle({ title, demo, children }: { title: string; demo?: boolean; 
 }
 
 /** Poll only public fingerprints. A change invalidates the same route before requesting fresh server data. */
-function useDashboardLive(divisions: DashboardDivision[]) {
+function useDashboardLive(divisions: DashboardDivision[], until: string | null) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
@@ -83,9 +83,9 @@ function useDashboardLive(divisions: DashboardDivision[]) {
         return moved;
       } catch { if (!stopped) setOffline(true); return false; }
     };
-    const halt = startAdaptivePoll(tick, { base: 15000 });
+    const halt = startAdaptivePoll(tick, { base: 15000, until });
     return () => { stopped = true; halt(); };
-  }, [ids, router]);
+  }, [ids, router, until]);
   const refresh = async () => {
     try {
       await Promise.all(snapshot.current.map(d => fetch("/api/live", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ division: d.division.id }) })));
@@ -175,7 +175,7 @@ export default function CompetitionDashboard({ event, divisions, entrants, initi
     setActive(tab === "overview" ? "pairings" : tab);
   }, [initialTab]);
   const selected = divisions.find(d => d.division.id === selectedId) ?? divisions[0];
-  const live = useDashboardLive(divisions);
+  const live = useDashboardLive(divisions, event.event_date ?? null);
   const hasPairings = divisions.some(d => boardMode(d.boardAvailable, d.matches, d.byes) === "live");
   const hasDemo = divisions.some(d => boardMode(d.boardAvailable, d.matches, d.byes) === "demo");
   const hasResults = divisions.some(d => d.matches.some(m => m.state === "verified"));
