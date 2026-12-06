@@ -5,6 +5,7 @@ import type {FanDivision,FanPerson} from "@/lib/go-fan-data";
 import {divisionLabel} from "@/lib/division-display";
 import {roundsOf} from "@/lib/competition-day.mjs";
 import {capture} from "./ShareSave";
+import {saveFile} from "@/lib/save-file";
 import {Avatar} from "./bits";
 
 const SHEET_W=1000;
@@ -85,16 +86,16 @@ export default function WallSheet({d,participants,members,institution,memberLabe
   const makePng=async()=>{if(png)return png;if(!sheet.current)throw new Error("sheet");const blob=await capture(sheet.current);const url=URL.createObjectURL(blob);setShot({sig,url});return url;};
   const openFull=async()=>{setOpen(true);setZoom(false);setNote("");if(!png){setBusy("open");try{await makePng();}catch{setNote("สร้างรูปไม่สำเร็จ กรุณาลองใหม่");}finally{setBusy("");}}};
   const save=async(kind:"png"|"pdf")=>{if(busy)return;setBusy(kind);setNote("");try{
-    const url=await makePng();let href=url;let temp:string|null=null;
+    const url=await makePng();const href=url;
     if(kind==="pdf"){
       const img=await new Promise<HTMLImageElement>((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url;});
       const {jsPDF}=await import("jspdf");const w=img.naturalWidth,h=img.naturalHeight;
       // JPEG keeps the PDF small enough to send in LINE (PNG pages are ~20 MB)
       const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw new Error("canvas");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0);
       const pdf=new jsPDF({orientation:w>h?"landscape":"portrait",unit:"px",format:[w,h],hotfixes:["px_scaling"],compress:true});pdf.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",0,0,w,h);
-      temp=href=URL.createObjectURL(pdf.output("blob"));
-    }
-    const a=document.createElement("a");a.href=href;a.download=`${file}.${kind}`;a.click();if(temp)setTimeout(()=>URL.revokeObjectURL(temp!),60000);setNote(`ดาวน์โหลด ${kind.toUpperCase()} แล้ว`);
+      saveFile(pdf.output("blob"),`${file}.pdf`);
+    }else saveFile(await (await fetch(href)).blob(),`${file}.png`);
+    setNote(`ดาวน์โหลด ${kind.toUpperCase()} แล้ว`);
   }catch{setNote("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่");}finally{setBusy("");}};
   return <section className="space-y-2 rounded-2xl border-2 border-[#2264bf] bg-white p-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
