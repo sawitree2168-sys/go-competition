@@ -18,6 +18,8 @@ export async function loadCurrentResults(db:SupabaseClient|null):Promise<ResultE
   const matches=rows.filter(r=>r.kind==='match'&&r.state!=='void');
   const byes=rows.filter(r=>r.kind==='bye');
   if(!matches.some(m=>m.state==='verified'))continue;
+  const photoResult=await db.rpc('gt_division_photos_v1',{p_division:d.id});
+  const photos=new Map<string,string>((photoResult.error?[]:photoResult.data??[]).filter((p:{photo:string|null})=>p.photo?.trim()).map((p:{athlete_id:string;photo:string})=>[p.athlete_id,p.photo.trim()]));
   const pools=[...new Set([...matches,...byes].map(r=>r.pool_label??''))];
   for(const pool of pools){
    const rounds=d.pool_total_rounds?.[pool]??d.total_rounds??5;
@@ -28,7 +30,7 @@ export async function loadCurrentResults(db:SupabaseClient|null):Promise<ResultE
    if(st.error||!standings.length||!standings.every(s=>s.withdrawn||Number(s.wins)+Number(s.losses)+Number(s.draws||0)+Number(s.byes)>=rounds))continue;
    const ev=d.gt_tournaments;let event=out.get(ev.id);
    if(!event){event={title:ev.title,date:ev.event_date,complete:true,divisions:[]};out.set(ev.id,event);}
-   event.divisions.push({division:pool?`${d.name} ${pool}`:d.name,people:standings.map(s=>({placing:s.pos,go_id:'',full_name:s.display_name,institution:s.institution,athlete_id:s.athlete_id,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos,sosos:s.sosos}))});
+   event.divisions.push({division:pool?`${d.name} ${pool}`:d.name,people:standings.map(s=>({placing:s.pos,go_id:'',full_name:s.display_name,institution:s.institution,athlete_id:s.athlete_id,photo:s.athlete_id?photos.get(s.athlete_id)??null:null,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos,sosos:s.sosos}))});
   }
  }
  return [...out.values()];

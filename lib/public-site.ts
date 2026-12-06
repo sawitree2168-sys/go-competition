@@ -1,3 +1,4 @@
+import {withResultPhotos} from "./result-photos";
 import {loadCurrentResults} from "./current-results";
 import {loadCrowdGames,crowdEvents} from "./crowd-results";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -9,7 +10,7 @@ export type Overview = { tournaments: number; athletes: number; results: number 
 export type RankRow = { pos: number; go_id: string; full_name: string; rank: string | null; athlete_id: string | null; photo: string | null; wins: number; losses: number; events: number };
 export type Rankings = { year: number; rows: RankRow[] };
 /** upcoming = titles of upcoming events this player is also entered in (matched by name), else null. */
-export type ResultPerson = { placing: number | null; go_id: string; full_name: string; institution?: string | null; athlete_id: string | null;
+export type ResultPerson = { placing: number | null; go_id: string; full_name: string; institution?: string | null; athlete_id: string | null; photo?: string | null;
   wins: number; losses: number; byes: number; points?: number | null; sos?: number | null; sosos?: number | null; upcoming?: string[] | null;
   /** looks like an entrant of these upcoming events (same surname, spelt differently), not confirmed yet */
   pending?: string[] | null };
@@ -60,7 +61,7 @@ export async function loadResults(db: SupabaseClient | null): Promise<ResultEven
     if(!same){official.push(event);continue;}
     for(const div of event.divisions){const existing=same.divisions.find(d=>d.division===div.division);if(!existing)same.divisions.push(div);else if(!same.complete)for(const person of div.people)if(!existing.people.some(p=>p.athlete_id===person.athlete_id||p.full_name===person.full_name))existing.people.push(person);}
   }
-  return official;
+  return withResultPhotos(db,official);
 }
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
