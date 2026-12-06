@@ -15,6 +15,11 @@ import styles from './ResultsPattern.module.css';
 import type {PatternPlayer as Player,PatternStory} from '@/lib/results-pattern';
 export type ResultsExample={story:Story;games:WallGame[]};
 const fmt=(value:number|null|undefined)=>value==null?'—':String(value);
+/** Small building icon in front of the institution (owner request, 6 Dec 2026). Uses the text colour. */
+function School({name}:{name?:string|null}){
+ if(!name)return <>—</>;
+ return <span className={styles.inst}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-5h6v5M10 11h4"/></svg>{name}</span>;
+}
 function Name({player}:{player:Player}) {
  return player.athlete_id?<Link href={`/athletes/${player.athlete_id}`}>{player.full_name}</Link>:/^GO[0-9-]+$/.test(player.go_id)?<Link href={`/athletes/history/${player.go_id}`}>{player.full_name}</Link>:<>{player.full_name}</>;
 }
@@ -59,7 +64,7 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
      <header><b data-place={player.placing}>{player.withdrawn?'ถอนตัว':ranked?`อันดับ ${player.place_label??(player.placing==null?'—':`#${player.placing}`)}`:`ลำดับ ${i+1}`}</b><span>ชนะ {player.wins_unknown?'—':player.wins}</span></header>
      <div className={styles.portrait} data-athlete-photo="true"><AthleteAvatar src={player.photo} name={player.full_name} variant="portrait" zoom /></div>
      <h3 title={player.full_name}><Name player={player}/></h3>
-     <p className={styles.school}>{player.institution||'—'}{player.pool_label?` • สาย ${player.pool_label}`:''}{player.award?<span className={styles.award}>{player.award}</span>:null}</p>
+     <p className={styles.school}><School name={player.institution}/>{player.pool_label?` • สาย ${player.pool_label}`:''}{player.award?<span className={styles.award}>{player.award}</span>:null}</p>
      <footer>คะแนน <b>{fmt(player.points??player.wins)}</b><span>SOS {fmt(player.sos)}</span></footer>
     </article>)}
    </div>:<div className={styles.wall} data-results-view="wall">
@@ -70,7 +75,7 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
       <thead><tr><th>อันดับ</th><th>นักกีฬา / สถาบัน</th><th>คะแนน</th><th>ชนะ</th><th>แพ้</th>{rounds.map(n=><th key={n}>รอบ {n}</th>)}<th>SOS</th><th>SOSOS</th></tr></thead>
       <tbody>{story.people.map(player=><tr data-export-break="true" key={`${player.pool_label??''}:${player.athlete_id||player.go_id||player.full_name}`}>
        <td><b>{player.withdrawn?'ถอนตัว':ranked?(player.place_label??fmt(player.placing)):'—'}</b></td>
-       <th scope="row"><div className={styles.identity}><div data-athlete-photo="true"><AthleteAvatar src={player.photo} name={player.full_name} variant="portrait" zoom/></div><span><Name player={player}/><small>{player.institution||'—'}{player.award?` • ${player.award}`:''}{player.pool_label?` • สาย ${player.pool_label}`:''}</small></span></div></th>
+       <th scope="row"><div className={styles.identity}><div data-athlete-photo="true"><AthleteAvatar src={player.photo} name={player.full_name} variant="portrait" zoom/></div><span><Name player={player}/><small><School name={player.institution}/>{player.award?` • ${player.award}`:''}{player.pool_label?` • สาย ${player.pool_label}`:''}</small></span></div></th>
        <td><b>{fmt(player.points??player.wins)}</b></td><td>{player.wins_unknown?'—':player.wins}</td><td>{player.losses_unknown?'—':player.losses}</td>
        {rounds.map(n=><td key={n}><RoundCell player={player} round={n} games={games} people={story.people}/></td>)}<td>{fmt(player.sos)}</td><td>{fmt((player as Player).sosos)}</td>
       </tr>)}</tbody>
