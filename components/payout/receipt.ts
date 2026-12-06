@@ -2,6 +2,7 @@
 // ลายมือชื่อเว้นว่างเสมอ: ระบบไม่ลงชื่อแทนใคร และการดาวน์โหลด/พิมพ์ไม่ได้แปลว่ารับเงินแล้ว
 import { buildReceiptPdf } from "@/lib/payout-receipt-pdf.mjs";
 import { receiptModel } from "@/lib/payout-receipt.mjs";
+import { track } from "@/lib/track";
 
 export type ReceiptItem = {
   doc_no: string; kind: "referee" | "prize"; title: string; detail: string | null; amount: number; tournament: string; event_date: string | null;
@@ -30,6 +31,7 @@ export async function receiptPdfBlob(it: ReceiptItem): Promise<Blob> {
 }
 
 export async function downloadReceipt(it: ReceiptItem) {
+  track("receipt_download");
   const url = URL.createObjectURL(await receiptPdfBlob(it));
   const a = document.createElement("a"); a.href = url; a.download = receiptModel(it).fileName; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
