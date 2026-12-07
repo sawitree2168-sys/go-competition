@@ -160,7 +160,7 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
     {view!=="home"&&view!=="results"&&view!=="tracking"&&<div className="flex items-center gap-2 text-sm"><button type="button" onClick={()=>go("home")} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#bcd1eb] bg-white px-3 font-bold text-[#0b4f9e]">← ภาพรวมสถาบัน</button><span className="text-[#5b6f88]">› {MENU.find(m=>m.id===view)?.title??""}</span></div>}
     {ov?.access==="pending"&&<p role="status" className="rounded-xl border-2 border-[#d6a331] bg-[#fff7df] p-4 text-base font-medium text-[#704d10]">รับคำขอเข้าร่วมสถาบันแล้ว · รอผู้จัดการ GO MASTER อนุมัติสิทธิ์ก่อนจึงจะเพิ่มนักกีฬา สมัครแข่งขัน หรือแก้ไขโลโก้ได้ กรุณาให้ผู้จัดการที่มีสิทธิ์เปิดเมนู “เจ้าของและครู” เพื่อตรวจคำขอ</p>}
     {!ov?<div className="rounded-xl border border-[#bfd1eb] bg-white p-8 text-center" role={error?"alert":"status"}>{error||"กำลังโหลดข้อมูลสถาบัน…"}</div>:<div className="space-y-5">
-      {view==="results"&&<InstitutionResults name={ov.academy.name} students={ov.students} records={ov.records} onBack={()=>go("home")}/>}
+      {view==="results"&&<InstitutionResults name={ov.academy.name} academyId={academyId} students={ov.students} records={ov.records} onBack={()=>go("home")}/>}
       {view==="home"&&<Home ov={ov} records={filtered} track={tracking} apps={apps} filters={filters} go={go}/>}
       {view==="tracking"&&<InstitutionFan ov={ov} onBack={()=>go("home")}/>}
       {view==="live"&&<LiveBoard ov={ov}/>}

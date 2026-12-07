@@ -18,8 +18,8 @@ type Block={key:string;division:string;pool:string|null;players:PatternPlayer[];
  * institution's students played, showing the WHOLE division so teachers see who placed where — their own
  * students are marked green. Live events use the published standings; past events use the central history.
  */
-export default function InstitutionEventResults({rows,students,publicData,historyData,awards,mode}:{
- rows:Rec[];students:Student[];publicData:Record<string,FanData>;historyData:Record<string,HistoryWall>;awards:AwardsOf;mode:"cards"|"table";
+export default function InstitutionEventResults({rows,students,publicData,historyData,awards,mode,scope="all"}:{
+ rows:Rec[];students:Student[];publicData:Record<string,FanData>;historyData:Record<string,HistoryWall>;awards:AwardsOf;mode:"cards"|"table";scope?:"all"|"mine";
 }){
  const ids=new Set(students.map(s=>s.id));
  const goIds=new Set(students.map(s=>s.go_id).filter(Boolean) as string[]);
@@ -59,10 +59,10 @@ export default function InstitutionEventResults({rows,students,publicData,histor
   });
   return <section key={tid} className={styles.eventBlock}>
    <h2 className={styles.eventBar}>{e.title}{e.date?<small>{new Date(e.date).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"})}</small>:null}</h2>
-   {blocks.map(b=>{const count=b.players.filter(mine).length;return <div key={b.key} className={styles.divisionBlock}>
+   {blocks.map(b=>{const count=b.players.filter(mine).length;if(scope==="mine"&&!b.waiting&&!count)return null;return <div key={b.key} className={styles.divisionBlock}>
     <h3>รุ่น {b.division}{b.pool?` · สาย ${b.pool}`:""}<span>{b.players.length?`${b.players.length} คน · นักเรียนสถาบัน ${count} คน`:""}</span></h3>
     {b.waiting?<p className={styles.waiting}>{b.waiting}</p>:
-     <ResultsContent story={resultStory(e.title,`${b.division}${b.pool?` · สาย ${b.pool}`:""}`,b.players,b.complete)} ranked={b.ranked}
+     <ResultsContent story={resultStory(e.title,`${b.division}${b.pool?` · สาย ${b.pool}`:""}`,scope==="mine"?b.players.filter(mine):b.players,b.complete)} ranked={b.ranked}
       view={mode==="cards"?"cards":"wall"} roundLabels={b.rounds} showControls={false} showHeading={false} mine={mine}/>}
    </div>;})}
   </section>;
