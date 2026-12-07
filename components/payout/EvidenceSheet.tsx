@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { BUCKET } from "@/lib/payout-docs.mjs";
-import { FULL_CROP, buildEvidencePdf, clampCrop, cropPixels, evidenceFileName, evidenceHeading } from "@/lib/payout-evidence.mjs";
+import { FULL_CROP, buildEvidencePdf, buildIdCopyPdf, buildSignedReceiptPdf, clampCrop, cropPixels, evidenceFileName, evidenceHeading, idCopyFileName, signedReceiptFileName } from "@/lib/payout-evidence.mjs";
 import { saveFile } from "@/lib/save-file";
 import { loadFonts } from "./receipt";
 import type { PayoutItem } from "./bits";
@@ -64,7 +64,8 @@ async function render(pic: Pic, rot: number, crop: Crop, maxSide = MAX_SIDE) {
   return { data: out.toDataURL("image/jpeg", 0.88), w: out.width, h: out.height };
 }
 
-export default function EvidenceSheet({ it, onClose }: { it: PayoutItem; onClose: () => void }) {
+/** only="idCopy" | "receipt": ไฟล์ที่ผู้รับส่งมาอย่างเดียว → PDF A4 (startCrop = เปิดหน้าครอปทันที) */
+export default function EvidenceSheet({ it, onClose, only, startCrop }: { it: PayoutItem; onClose: () => void; only?: "idCopy" | "receipt"; startCrop?: boolean }) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
   const [busy, setBusy] = useState("");
@@ -82,48 +83,64 @@ export default function EvidenceSheet({ it, onClose }: { it: PayoutItem; onClose
       urls.push(...pics.map((p) => p.url));
       return { key, label, pics, on: true, rot: 0, crop: FULL_CROP, page: 0 };
     };
-    Promise.all([get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path), get("slip", "สลิปการโอน / ใบเสร็จ", it.transfer_proof_path, it.transfer_proof_bucket), get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)])
-      .then((list) => { if (live) setSlots(list.filter((x): x is Slot => !!x)); })
+    const jobs = only === "idCopy" ? [get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path)]
+      : only === "receipt" ? [get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)]
+      : [get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path), get("slip", "สลิปการโอน / ใบเสร็จ", it.transfer_proof_path, it.transfer_proof_bucket), get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)];
+    Promise.all(jobs)
+      .then((list) => { if (!live) return; const got = list.filter((x): x is Slot => !!x); setSlots(got); if (startCrop && got.length) setEdit(0); })
       .catch(() => { if (live) { setSlots([]); setErr("เปิดไฟล์แนบไม่สำเร็จ (ไม่มีสิทธิ์หรือไฟล์หาย)"); } });
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", esc);
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { live = false; window.removeEventListener("keydown", esc); document.body.style.overflow = prev; urls.forEach((u) => URL.revokeObjectURL(u)); };
-  }, [it, onClose]);
+  }, [it, onClose, only, startCrop]);
 
   const patch = (k: number, p: Partial<Slot>) => setSlots((s) => s && s.map((x, i) => (i === k ? { ...x, ...p } : x)));
 
   const build = async () => {
     const [{ jsPDF }, f] = await Promise.all([import("jspdf"), loadFonts()]);
+    if (only === "idCopy") {
+      const s = slots?.find((x) => x.key === "idCopy");
+      if (!s) throw new Error("no_image");
+      return buildIdCopyPdf({ jsPDF, ...f }, it, await render(s.pics[0], s.rot, s.crop)).output("blob") as Blob;
+    }
+    if (only === "receipt") {
+      const s = slots?.find((x) => x.key === "receipt");
+      if (!s) throw new Error("no_image");
+      // crop/rotate applies to page 1 (a phone photo); further PDF pages go in as they are
+      return buildSignedReceiptPdf({ jsPDF, ...f }, it, await Promise.all(s.pics.map((p, i) => (i === 0 ? render(p, s.rot, s.crop) : render(p, 0, FULL_CROP))))).output("blob") as Blob;
+    }
     const one = async (key: Slot["key"]) => { const s = slots?.find((x) => x.key === key && x.on); return s ? render(s.pics[0], s.rot, s.crop) : null; };
     const rs = slots?.find((x) => x.key === "receipt" && x.on);
     // signed receipt: crop/rotate applies to page 1 (a phone photo); further PDF pages go in as they are
     const receipt = rs ? await Promise.all(rs.pics.map((p, i) => (i === 0 ? render(p, rs.rot, rs.crop) : render(p, 0, FULL_CROP)))) : [];
     return buildEvidencePdf({ jsPDF, ...f }, it, { idCopy: await one("idCopy"), slip: await one("slip"), receipt }).output("blob") as Blob;
   };
+  const heading = only === "idCopy" ? "สำเนาบัตรประชาชน (PDF)" : only === "receipt" ? "ใบรับเงินที่ลงนามแล้ว (PDF)" : evidenceHeading(it.kind);
   const run = async (how: "pdf" | "print") => {
     setBusy(how); setErr("");
     const win = how === "print" ? window.open("", "_blank") : null;
     try {
       const blob = await build();
-      if (how === "pdf") saveFile(blob, evidenceFileName(it));
+      if (how === "pdf") saveFile(blob, only === "idCopy" ? idCopyFileName(it) : only === "receipt" ? signedReceiptFileName(it) : evidenceFileName(it));
       else { const url = URL.createObjectURL(blob); if (win) win.location.href = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 10 * 60000); }
     } catch { win?.close(); setErr("สร้าง PDF ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
     setBusy("");
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={evidenceHeading(it.kind)} className="fixed inset-0 z-[1000] flex flex-col bg-[#0b1b33]/80">
+    <div role="dialog" aria-modal="true" aria-label={heading} className="fixed inset-0 z-[1000] flex flex-col bg-[#0b1b33]/80">
       <div className="space-y-2 bg-white p-3 shadow">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="min-w-0 flex-1 font-bold text-[#0b3f86]">{evidenceHeading(it.kind)} · <span className="whitespace-nowrap">{it.doc_no}</span> · {it.id_name || it.recipient_label}</p>
+          <p className="min-w-0 flex-1 font-bold text-[#0b3f86]">{heading} · <span className="whitespace-nowrap">{it.doc_no}</span> · {it.id_name || it.recipient_label}</p>
           <button type="button" onClick={onClose} className="min-h-11 rounded-xl border-2 border-[#bcd1eb] px-4 font-semibold">ปิด</button>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" disabled={!!busy || !slots} onClick={() => void run("pdf")} className="gt-cta-btn min-h-12 px-5 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ บันทึกเป็น PDF (A4)"}</button>
-          <button type="button" disabled={!!busy || !slots} onClick={() => void run("print")} className="gt-outline-btn min-h-12 px-5 font-bold disabled:opacity-60">{busy === "print" ? "กำลังเปิด…" : "🖨 พิมพ์"}</button>
+          <button type="button" disabled={!!busy || !slots || (!!only && slots.length === 0)} onClick={() => void run("pdf")} className="gt-cta-btn min-h-12 px-5 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ บันทึกเป็น PDF (A4)"}</button>
+          <button type="button" disabled={!!busy || !slots || (!!only && slots.length === 0)} onClick={() => void run("print")} className="gt-outline-btn min-h-12 px-5 font-bold disabled:opacity-60">{busy === "print" ? "กำลังเปิด…" : "🖨 พิมพ์"}</button>
         </div>
-        <p className="text-xs text-[var(--gt-muted)]">หน้า 1: ข้อมูลการจ่าย + สำเนาบัตร + สลิป · หน้าถัดไป: ใบรับเงินที่ลงนาม เต็มหน้า · ทุกรูปย่อให้พอดี A4 ไม่ตกขอบ · ครอปแล้วไม่แก้ไฟล์ต้นฉบับในระบบ</p>
+        {only ? <p className="text-xs text-[var(--gt-muted)]">{only === "idCopy" ? "สำเนาบัตรเต็มหน้า A4 หน้าเดียว" : "ใบรับเงินที่ผู้รับลงนามและส่งมา เต็มหน้า A4 (หลายหน้าได้)"} · กด ✂ ครอป เพื่อตัดส่วนที่ไม่ต้องการ หรือ ⟳ หมุน · ไฟล์ต้นฉบับในระบบไม่ถูกแก้</p>
+          : <p className="text-xs text-[var(--gt-muted)]">หน้า 1: ข้อมูลการจ่าย + สำเนาบัตร + สลิป · หน้าถัดไป: ใบรับเงินที่ลงนาม เต็มหน้า · ทุกรูปย่อให้พอดี A4 ไม่ตกขอบ · ครอปแล้วไม่แก้ไฟล์ต้นฉบับในระบบ</p>}
         {err && <p role="alert" className="text-sm font-semibold text-[#a1251b]">{err}</p>}
       </div>
       <div className="flex-1 overflow-auto p-3" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -133,7 +150,7 @@ export default function EvidenceSheet({ it, onClose }: { it: PayoutItem; onClose
             {slots.map((s, k) => (
               <div key={s.key} className={`space-y-2 rounded-2xl border-2 bg-white p-3 ${s.on ? "border-[#0b3f86]" : "border-[#c6d3e6] opacity-70"}`}>
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 font-bold">
-                  <input type="checkbox" className="h-5 w-5" checked={s.on} onChange={(e) => patch(k, { on: e.target.checked })} />{s.label}{s.pics.length > 1 ? ` (${s.pics.length} หน้า)` : ""}
+                  <input type="checkbox" className={`h-5 w-5 ${only ? "hidden" : ""}`} checked={s.on} onChange={(e) => patch(k, { on: e.target.checked })} />{s.label}{s.pics.length > 1 ? ` (${s.pics.length} หน้า)` : ""}
                 </label>
                 <Thumb pic={s.pics[0]} rot={s.rot} crop={s.crop} />
                 <div className="grid grid-cols-3 gap-2">

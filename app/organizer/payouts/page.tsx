@@ -311,6 +311,8 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
   const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
   const [preview, setPreview] = useState(false);
   const [evidence, setEvidence] = useState(false);
+  const [sheet, setSheet] = useState<"" | "id-pdf" | "id-crop" | "receipt-pdf" | "receipt-crop">("");
+  const closeSheet = useCallback(() => setSheet(""), []);
   const closeEvidence = useCallback(() => setEvidence(false), []);
   const cancelled = !!it.cancelled_at;
   const rMissing: string[] = it.receipt_missing ?? receiptMissing(it);
@@ -401,7 +403,13 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
               <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">วิธีรับเงิน: </dt><dd className="inline">{it.method ? METHOD_LABEL[it.method] : "—"}{it.method === "transfer" ? ` · ${it.bank_name} · ${it.account_name} · ${it.account_no}` : ""}</dd></div>
               {it.guardian && <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">ผู้ปกครองรับแทน: </dt><dd className="inline">{it.guardian_name} ({it.guardian_relation})</dd></div>}
             </dl>
-            {it.id_copy_path ? <SignedFile path={it.id_copy_path} label="สำเนาบัตรประชาชน" big /> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
+            {it.id_copy_path ? <>
+              <SignedFile path={it.id_copy_path} label="สำเนาบัตรประชาชน" big />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setSheet("id-pdf")} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-bold text-white">⬇ ดาวน์โหลดสำเนาบัตร (PDF)</button>
+                <button type="button" onClick={() => setSheet("id-crop")} className="gt-outline-btn min-h-11 px-4 font-bold">✂ ครอป / หมุน แล้วบันทึก PDF</button>
+              </div>
+            </> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
             {it.doc_status === "fix" && it.doc_note && <p className="rounded-xl bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">ส่งกลับแล้ว: “{it.doc_note}” · {it.fix_fields.map((x) => FIELD_LABEL[x as keyof typeof FIELD_LABEL] ?? x).join(", ")}</p>}
             {(it.doc_status === "review" || it.doc_status === "approved" || it.doc_status === "fix") && it.receipt_status !== "approved" && (
               <div className="flex flex-wrap gap-2">
@@ -416,11 +424,18 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
             {!ready ? <p className="text-sm text-[var(--gt-muted)]">ผู้รับยังกรอกไม่ครบ: {missingText(rMissing)}</p> : <>
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <button type="button" disabled={!!busy} onClick={() => setPreview(true)} className="gt-outline-btn min-h-11 px-4 font-semibold">👁 ดูตัวอย่าง</button>
-                <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-outline-btn min-h-11 px-4 font-semibold">⬇ PDF ใบรับเงิน</button>
+                <button type="button" disabled={!!busy} onClick={() => void receipt("pdf")} className="gt-outline-btn min-h-11 px-4 font-semibold">⬇ PDF ใบรับเงินเปล่า (ยังไม่เซ็น)</button>
                 <button type="button" disabled={!!busy} onClick={() => void receipt("print")} className="gt-outline-btn min-h-11 px-4 font-semibold">🖨 พิมพ์ให้เซ็นหน้างาน</button>
               </div>
               <p className="text-xs text-[var(--gt-muted)]">ช่องลายมือชื่อและวันที่รับเงินจริงเว้นว่าง ให้ผู้รับลงนามเอง · พิมพ์/ดาวน์โหลดไม่ได้แปลว่าจ่ายเงินแล้ว</p>
-              {it.signed_receipt_path && <SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" />}
+              {it.signed_receipt_path && <div className="space-y-2 rounded-xl border-2 border-[#7cc49a] bg-[#f6fcf8] p-2">
+                <p className="text-sm font-bold text-[#17643a]">ใบรับเงินที่ผู้รับเซ็นแล้ว{it.receipt_by_staff ? " (ผู้จัดแนบจากหน้างาน)" : ""}</p>
+                <SignedFile path={it.signed_receipt_path} label="ใบรับเงินที่ลงนาม" />
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setSheet("receipt-pdf")} className="min-h-11 rounded-xl bg-green-700 px-4 font-bold text-white">⬇ ดาวน์โหลดใบรับเงินที่เซ็นแล้ว (PDF)</button>
+                  <button type="button" onClick={() => setSheet("receipt-crop")} className="gt-outline-btn min-h-11 px-4 font-bold">✂ ครอป / หมุน แล้วบันทึก PDF</button>
+                </div>
+              </div>}
               {it.receipt_status === "review" && <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void call("gt_staff_payout_review_v1", { p_id: it.id, p_target: "receipt", p_approve: true, p_note: null, p_fields: [] }, "ใบรับเงินผ่านการตรวจ")} className="min-h-11 rounded-xl bg-green-700 px-4 font-semibold text-white">✓ ใบรับเงินผ่าน</button>
                 <button type="button" onClick={() => setRet({ target: "receipt", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แนบใหม่</button>
@@ -510,6 +525,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
       )}
       {preview && <ReceiptPreview it={it} onClose={() => setPreview(false)} />}
       {evidence && <EvidenceSheet it={it} onClose={closeEvidence} />}
+      {sheet && <EvidenceSheet it={it} only={sheet.startsWith("id") ? "idCopy" : "receipt"} startCrop={sheet.endsWith("crop")} onClose={closeSheet} />}
     </article>
   );
 }
