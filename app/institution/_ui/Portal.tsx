@@ -1,6 +1,7 @@
 "use client";
 
 import "./institution-theme.css";
+import FeeReceipts from "./FeeReceipts";
 import InstitutionFan from "./InstitutionFan";
 import InstitutionNameSettings from "./InstitutionNameSettings";
 import InstitutionResults from "./InstitutionResults";
@@ -171,6 +172,7 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
       {view==="stats"&&<Stats ov={ov} records={filtered} filters={filters}/>}
       {view==="reports"&&<Reports ov={ov} records={filtered} filters={filters}/>}
       {view==="apply"&&<Apply ov={ov} apps={apps} canEdit={access} reload={load}/>}
+      {view==="apply"&&<FeeReceipts academyId={academyId}/>}
       {view==="settings"&&<section className="space-y-4 rounded-[22px] border-[3px] border-[#b7d0ee] bg-white p-4 sm:p-6">
         <h2 className="border-b-[3px] border-[#d5a42c] pb-3 text-xl font-semibold text-[#103e83] sm:text-2xl">ข้อมูลสถาบันและโลโก้</h2>
         {!access?<div role="status" className="space-y-3 rounded-xl border-2 border-[#d9aa3e] bg-[#fff8e6] p-4 text-base text-[#624710]">
