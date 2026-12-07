@@ -68,9 +68,9 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
   const buttons = (c: Cert, size: "lg" | "sm") => {
     const h = size === "lg" ? "min-h-12 whitespace-nowrap px-3 text-[15px] sm:px-5 sm:text-base" : "min-h-10 whitespace-nowrap px-2 text-sm sm:px-3";
     return (
-      <div className={`grid gap-2 ${size === "lg" ? "sm:flex sm:flex-wrap" : "grid-cols-[1fr_1fr_1fr] sm:flex"}`}>
+      <div className="grid gap-2 sm:flex sm:flex-wrap">
         <button type="button" onClick={() => setPreview(c)} className={`gt-cta-btn inline-flex items-center justify-center gap-2 ${h}`}><Eye />ดูตัวอย่าง</button>
-        <div className={`grid grid-cols-2 gap-2 ${size === "lg" ? "sm:contents" : "col-span-2 sm:contents"}`}>
+        <div className="grid grid-cols-2 gap-2 sm:contents">
           {(["pdf", "png"] as const).map((k) => (
             <button key={k} type="button" onClick={() => download(c, k)} disabled={Boolean(busy)}
               className={`gt-outline-btn inline-flex items-center justify-center gap-1.5 font-medium disabled:opacity-60 ${h}`}>

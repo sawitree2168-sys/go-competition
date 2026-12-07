@@ -7,18 +7,21 @@ export type HistoryOpponent={opponent_key:string;opponent_go_id:string|null;oppo
 export type Placing={event_id:string;division:string;place:number;players:number;points:number;wins:number;losses:number};
 export type LevelHistoryItem={placings?:Placing[]|null;kind:'event'|'dan';event_id:string|null;title:string;event_year:number;event_date:string|null;date_status:string;divisions:string[]|null;level:string|null;level_at_time:string|null;dan_number:number|null;level_changed:boolean};
 export type LevelHistory={current:{label:string|null;dan_number:number;diamond:boolean;source:string}|null;items:LevelHistoryItem[];note:string};
-export type HistoryProfile={go_id:string;full_name:string;photo?:string|null;stats:HistoryStats;games:HistoryGame[];opponents:HistoryOpponent[];level_history?:LevelHistory;placings?:Placing[];coverage:{year:number;status:string;note:string}};
+export type HistoryProfile={go_id:string;full_name:string;photo?:string|null;stats:HistoryStats;games:HistoryGame[];opponents:HistoryOpponent[];level_history?:LevelHistory;placings?:Placing[];coverage:{year:number|null;status:string;note:string}};
 export type AthleteHistoryProfile = Omit<HistoryProfile, 'games'> & {
  games: Omit<HistoryGame, 'source_url'>[];
+ /** this site's athlete id when the GO ID is linked to a registered athlete (certificates, owner check) */
+ athlete_id?: string | null;
 };
 
 type LiveHistory={athlete_id:string;full_name:string;photo:string|null;rows:GameRow[];history:HistoryProfile|null};
 
-export async function loadHistoryProfile(goId:string, includeWeb = true): Promise<AthleteHistoryProfile | null> {
+/** `year` null = every year on record (profiles and the portfolio use all years, owner request 7 Dec 2026). */
+export async function loadHistoryProfile(goId:string, includeWeb = true, year: number | null = null): Promise<AthleteHistoryProfile | null> {
  if(!/^GO[0-9-]{6,24}$/.test(goId))return null;
  const db=publicDb();if(!db)return null;
  const [result, photo] = await Promise.all([
-  db.rpc('gt_history_profile_v1', {p_go_id:goId,p_year:2026}),
+  db.rpc('gt_history_profile_v1', {p_go_id:goId,p_year:year}),
   loadHistoryPhotos([goId]),
  ]);
  if(result.error)throw new Error('โหลดประวัติการแข่งขันไม่สำเร็จ กรุณาลองใหม่');
@@ -36,7 +39,7 @@ export async function loadHistoryProfile(goId:string, includeWeb = true): Promis
   board_label, kind, outcome, opponent_key, opponent_go_id, opponent_name,
  }));
  const base = profile ? { ...profile, games, photo: photo[goId] ?? null } : null;
- return identity?.athlete_id ? mergeWebIntoHistory(base, {name:identity.full_name,photo:photo[goId]??identity.photo,goId,athleteId:identity.athlete_id,rows:identity.rows}) : base;
+ return identity?.athlete_id ? {...mergeWebIntoHistory(base, {name:identity.full_name,photo:photo[goId]??identity.photo,goId,athleteId:identity.athlete_id,rows:identity.rows}),athlete_id:identity.athlete_id} : base;
 }
 export async function loadHistoryPhotos(goIds: string[]): Promise<Record<string, string>> {
  const db = publicDb();
