@@ -5,6 +5,7 @@ import {capture} from "./ShareSave";
 import type {Rec,Student} from "./bits";
 import {DisplayModeToggle} from "./DisplayMode";
 import InstitutionWallList,{buildWallRow} from "./InstitutionWallList";
+import InstitutionEventResults from "./InstitutionEventResults";
 import {staffDb} from "@/app/organizer/_lib/staff";
 import type {HistoryWall} from "@/lib/history-walllist";
 import type {FanData} from "@/lib/go-fan-data";
@@ -79,6 +80,19 @@ export default function InstitutionResults({name,students,records,onBack,sample=
   if(list.length||records.length||event||year||division)return list;
   return students.filter(s=>s.name.toLowerCase().includes(query.trim().toLowerCase())).map(s=>buildWallRow({athlete_id:s.id,tournament_id:"",title:"รอข้อมูลรายการแข่งขัน",date:null,division_id:"",division:"—",games:0,wins:0,losses:0,draws:0,pos:null,field:null},s));
  },[rows,records,students,byId,publicData,historyData,prizes,event,year,division,query]);
+ // รางวัลของทุกคนในรุ่น (เกณฑ์เดียวกับหน้ารางวัล) — เฉพาะรุ่น/สายที่ยืนยันผลแล้ว
+ const awards=(tid:string,did:string)=>{
+  const out=new Map<string,string>();const prize=prizes[tid];
+  const division=prize?.board&&!prize.board.test?prize.board.divisions.find(d=>d.id===did):undefined;
+  if(!division)return out;
+  const standings=publicData[tid]?.divisions.find(d=>d.division.id===did)?.standings??[];
+  for(const g of division.groups){
+   if(!g.confirmed)continue;
+   if(division.friendship){for(const st of standings)if(st.athlete_id&&!st.withdrawn&&(division.groups.length===1||(st.pool_label??"")===(g.pool??""))){const medal=friendshipAward((st.wins??0)+(st.byes??0),prize.limits[did]??{award_scheme:"friendship_wins"}) as WallRowMedal;if(medal)out.set(st.athlete_id,MEDAL[medal]);}}
+   else for(const p of g.places)if(p.winner)out.set(p.winner.athlete_id,`🏆 ${(PLACE as Record<number,string>)[p.place]??`อันดับ ${p.place}`}`);
+  }
+  return out;
+ };
  const download=async(kind:"png"|"pdf")=>{if(busy||!content.current)return;setBusy(kind);setNote("");try{
   const source=content.current;const clone=source.cloneNode(true) as HTMLDivElement;
   // Export copies sit outside the viewport: lazy images must load before capture waits for decode.
@@ -105,7 +119,7 @@ export default function InstitutionResults({name,students,records,onBack,sample=
   {loadNote&&<p role="status">{loadNote}</p>}
   <div className={styles.scroll}><div ref={content} className={styles.content}>
    <header><p>GO TOURNAMENT{sample?" · ข้อมูลตัวอย่าง":""}</p><h1>ผลการแข่งขัน · วอลิส · {name}</h1><p>{year?`ปี ${Number(year)+543}`:"ทุกปี"} · {events.find(([id])=>id===event)?.[1]??"ทุกรายการ"}{query?` · ค้นหา: ${query}`:""} · {rows.length} ผลการแข่งขัน</p></header>
-   <InstitutionWallList rows={wallRows} mode={mode}/>
+   {sample?<InstitutionWallList rows={wallRows} mode={mode}/>:<InstitutionEventResults rows={rows} students={students} publicData={publicData} historyData={historyData} awards={awards} mode={mode}/>}
   </div></div>
  </section>;
 }

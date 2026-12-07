@@ -44,9 +44,11 @@ function RoundCell({player,round,games,people}:{player:Player;round:string;games
 }
 
 /** Approved shared view used by news, live results, archives and organizer reports. */
-export function ResultsContent({story,games:allGames=[],view:controlledView,onViewChange,showHeading=true,showControls=true,roundLabels,ranked:rankedProp}:{
+export function ResultsContent({story,games:allGames=[],view:controlledView,onViewChange,showHeading=true,showControls=true,roundLabels,ranked:rankedProp,mine,mineLabel='นักเรียนสถาบัน'}:{
  story:PatternStory;games?:WallGame[];view?:'cards'|'wall';onViewChange?:(view:'cards'|'wall')=>void;
  showHeading?:boolean;showControls?:boolean;roundLabels?:string[];ranked?:boolean;
+ /** Institution pages: mark their own students (athlete id or GO ID) in cards and wall list. */
+ mine?:(player:Player)=>boolean;mineLabel?:string;
 }){
  const [localView,setLocalView]=useState<'cards'|'wall'>('cards');
  const view=controlledView??localView,ranked=rankedProp??story.complete;
@@ -60,8 +62,9 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
     <button aria-pressed={view==='wall'} onClick={()=>changeView('wall')}>วอลล์ลิสต์เต็มตาราง</button>
    </div>}
    {view==='cards'?<div className={styles.cards} data-results-view="cards">
-    {story.people.map((player,i)=><article className={styles.card} data-top={ranked&&!player.withdrawn&&player.placing!=null&&player.placing<=3||undefined} data-export-break="true" key={`${player.pool_label??''}:${player.athlete_id||player.go_id||player.full_name}`}>
+    {story.people.map((player,i)=><article className={styles.card} data-mine={mine?.(player)||undefined} data-top={ranked&&!player.withdrawn&&player.placing!=null&&player.placing<=3||undefined} data-export-break="true" key={`${player.pool_label??''}:${player.athlete_id||player.go_id||player.full_name}`}>
      <header><b data-place={player.placing}>{player.withdrawn?'ถอนตัว':ranked?`อันดับ ${player.place_label??(player.placing==null?'—':`#${player.placing}`)}`:`ลำดับ ${i+1}`}</b><span>ชนะ {player.wins_unknown?'—':player.wins}</span></header>
+     {mine?.(player)&&<i className={styles.mine}>● {mineLabel}</i>}
      <div className={styles.portrait} data-athlete-photo="true"><AthleteAvatar src={player.photo} name={player.full_name} variant="portrait" zoom /></div>
      <h3 title={player.full_name}><Name player={player}/></h3>
      <p className={styles.school}><School name={player.institution}/>{player.pool_label?` • สาย ${player.pool_label}`:''}{player.award?<span className={styles.award}>{player.award}</span>:null}</p>
@@ -73,9 +76,9 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
      <table aria-label={`ผลการแข่งขันครบทุกคอลัมน์ ${story.division}`}>
       <colgroup><col style={{width:65}}/><col style={{width:300}}/><col style={{width:75}}/><col style={{width:65}}/><col style={{width:65}}/>{rounds.map(n=><col key={n} style={{width:70}}/>)}<col style={{width:75}}/><col style={{width:75}}/></colgroup>
       <thead><tr><th>อันดับ</th><th>นักกีฬา / สถาบัน</th><th>คะแนน</th><th>ชนะ</th><th>แพ้</th>{rounds.map(n=><th key={n}>รอบ {n}</th>)}<th>SOS</th><th>SOSOS</th></tr></thead>
-      <tbody>{story.people.map(player=><tr data-export-break="true" key={`${player.pool_label??''}:${player.athlete_id||player.go_id||player.full_name}`}>
+      <tbody>{story.people.map(player=><tr data-mine={mine?.(player)||undefined} data-export-break="true" key={`${player.pool_label??''}:${player.athlete_id||player.go_id||player.full_name}`}>
        <td><b>{player.withdrawn?'ถอนตัว':ranked?(player.place_label??fmt(player.placing)):'—'}</b></td>
-       <th scope="row"><div className={styles.identity}><div data-athlete-photo="true"><AthleteAvatar src={player.photo} name={player.full_name} variant="portrait" zoom/></div><span><Name player={player}/><small><School name={player.institution}/>{player.award?` • ${player.award}`:''}{player.pool_label?` • สาย ${player.pool_label}`:''}</small></span></div></th>
+       <th scope="row"><div className={styles.identity}><div data-athlete-photo="true"><AthleteAvatar src={player.photo} name={player.full_name} variant="portrait" zoom/></div><span>{mine?.(player)&&<i className={styles.mine}>● {mineLabel}</i>}<Name player={player}/><small><School name={player.institution}/>{player.award?` • ${player.award}`:''}{player.pool_label?` • สาย ${player.pool_label}`:''}</small></span></div></th>
        <td><b>{fmt(player.points??player.wins)}</b></td><td>{player.wins_unknown?'—':player.wins}</td><td>{player.losses_unknown?'—':player.losses}</td>
        {rounds.map(n=><td key={n}><RoundCell player={player} round={n} games={games} people={story.people}/></td>)}<td>{fmt(player.sos)}</td><td>{fmt((player as Player).sosos)}</td>
       </tr>)}</tbody>
