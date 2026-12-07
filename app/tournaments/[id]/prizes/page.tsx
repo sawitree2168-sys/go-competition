@@ -4,6 +4,7 @@ import Link from "next/link";
 import { publicDb } from "../_ui/data";
 import { PLACE, prizeItemText } from "@/lib/certificate.mjs";
 import { friendshipAward } from "@/lib/competition-day.mjs";
+import AthleteAvatar from "@/components/AthleteAvatar";
 import FriendshipMedalists, { type FriendshipDivision, type Medalist } from "./FriendshipMedalists";
 
 type Winner = { athlete_id: string; name: string; institution: string | null };
@@ -43,6 +44,12 @@ export default async function PublicPrizes({ params }: { params: Promise<{ id: s
     }).filter((x) => x.medal).sort((a, b) => b.wins - a.wins || a.pos - b.pos) as (Medalist & { pos: number })[];
     return { id: d.id, name: d.name, confirmed: true, medalists };
   })) : [];
+  // รูปนักกีฬาผู้ได้รับรางวัล (รุ่นจัดอันดับ) · โหลดไม่ได้ = ใช้รูปเริ่มต้น
+  const winnerPhotos = new Map<string, string | null>();
+  if (db) await Promise.all(ranked.filter((d) => d.groups.some((g) => g.places.some((p) => p.winner))).map(async (d) => {
+    const ph = await db.rpc("gt_division_photos_v1", { p_division: d.id }).then((r) => r, () => null);
+    for (const x of ((ph && !ph.error ? ph.data : []) ?? []) as { athlete_id: string; photo: string | null }[]) winnerPhotos.set(x.athlete_id, x.photo);
+  }));
   const total = ranked.reduce((s, d) => s + d.groups.reduce((t, g) => t + g.places.reduce((u, p) => u + p.cash, 0), 0), 0);
 
   return <main className="min-h-screen bg-[#edf3fa] pb-24 text-[#09244e]">
@@ -83,7 +90,10 @@ export default async function PublicPrizes({ params }: { params: Promise<{ id: s
                   </div>
                   <div className="col-start-2 min-w-0 sm:col-start-auto">
                     {p.winner
-                      ? <Link href={`/athletes/${p.winner.athlete_id}`} className="block hover:underline"><span className="block font-bold text-[#0754bf]">{p.winner.name}</span><span className="block text-xs text-slate-500">{p.winner.institution || "ไม่ระบุสถาบัน"}</span></Link>
+                      ? <div className="flex items-center gap-3">
+                          <span className="block h-[72px] w-14 shrink-0 overflow-hidden rounded-lg border-2 border-[#e9c67c] [&_img]:!h-full [&_img]:!w-full [&_img]:object-cover [&_.gt-athlete-portrait-frame]:!h-full [&_.gt-athlete-portrait-frame]:!w-full [&_button]:!h-full [&_button]:!w-full"><AthleteAvatar src={winnerPhotos.get(p.winner.athlete_id) ?? null} name={p.winner.name} variant="portrait" className="h-full w-full" zoom /></span>
+                          <Link href={`/athletes/${p.winner.athlete_id}`} className="min-w-0 hover:underline"><span className="block font-bold text-[#0754bf]">{p.winner.name}</span><span className="block text-xs text-slate-500">{p.winner.institution || "ไม่ระบุสถาบัน"}</span></Link>
+                        </div>
                       : <span className="text-sm text-slate-400">รอยืนยันผล</span>}
                   </div>
                   <p className="col-start-2 text-left sm:col-start-auto sm:text-right">
