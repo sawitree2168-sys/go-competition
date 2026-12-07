@@ -8,6 +8,7 @@ import OrganizerShell, { AREA_MENU } from "../_lib/OrganizerShell";
 import { ErrorNote, staffDb, useStaff } from "../_lib/staff";
 import { useOrganizerLock } from "../_lib/lock";
 import { thaiDate } from "@/lib/division-display";
+import PrepareAthleteAccounts from "./PrepareAthleteAccounts";
 
 type Ev = { title: string; event_date: string | null; venue: string | null };
 
@@ -91,6 +92,7 @@ function Overview({ id }: { id: string }) {
         </div>
       </div>
       <ErrorNote text={error} />
+      <PrepareAthleteAccounts tournamentId={id} />
 
       {/* pairing banner */}
       <section className="relative overflow-hidden rounded-2xl bg-[linear-gradient(110deg,#0a2f78,#0b3d91_55%,#1556c0)] text-white shadow-[0_6px_20px_rgba(11,42,92,0.25)]">
