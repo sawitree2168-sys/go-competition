@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { BUCKET } from "@/lib/payout-docs.mjs";
-import { FULL_CROP, buildEvidencePdf, buildIdCopyPdf, clampCrop, cropPixels, evidenceFileName, evidenceHeading, idCopyFileName } from "@/lib/payout-evidence.mjs";
+import { FULL_CROP, buildEvidencePdf, buildIdCopyPdf, buildSignedReceiptPdf, clampCrop, cropPixels, evidenceFileName, evidenceHeading, idCopyFileName, signedReceiptFileName } from "@/lib/payout-evidence.mjs";
 import { saveFile } from "@/lib/save-file";
 import { loadFonts } from "./receipt";
 import type { PayoutItem } from "./bits";
@@ -64,8 +64,8 @@ async function render(pic: Pic, rot: number, crop: Crop, maxSide = MAX_SIDE) {
   return { data: out.toDataURL("image/jpeg", 0.88), w: out.width, h: out.height };
 }
 
-/** only="idCopy": สำเนาบัตรอย่างเดียว → PDF A4 หน้าเดียว (startCrop = เปิดหน้าครอปทันที) */
-export default function EvidenceSheet({ it, onClose, only, startCrop }: { it: PayoutItem; onClose: () => void; only?: "idCopy"; startCrop?: boolean }) {
+/** only="idCopy" | "receipt": ไฟล์ที่ผู้รับส่งมาอย่างเดียว → PDF A4 (startCrop = เปิดหน้าครอปทันที) */
+export default function EvidenceSheet({ it, onClose, only, startCrop }: { it: PayoutItem; onClose: () => void; only?: "idCopy" | "receipt"; startCrop?: boolean }) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [edit, setEdit] = useState<number | null>(null);
   const [busy, setBusy] = useState("");
@@ -84,6 +84,7 @@ export default function EvidenceSheet({ it, onClose, only, startCrop }: { it: Pa
       return { key, label, pics, on: true, rot: 0, crop: FULL_CROP, page: 0 };
     };
     const jobs = only === "idCopy" ? [get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path)]
+      : only === "receipt" ? [get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)]
       : [get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path), get("slip", "สลิปการโอน / ใบเสร็จ", it.transfer_proof_path, it.transfer_proof_bucket), get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)];
     Promise.all(jobs)
       .then((list) => { if (!live) return; const got = list.filter((x): x is Slot => !!x); setSlots(got); if (startCrop && got.length) setEdit(0); })
@@ -103,19 +104,25 @@ export default function EvidenceSheet({ it, onClose, only, startCrop }: { it: Pa
       if (!s) throw new Error("no_image");
       return buildIdCopyPdf({ jsPDF, ...f }, it, await render(s.pics[0], s.rot, s.crop)).output("blob") as Blob;
     }
+    if (only === "receipt") {
+      const s = slots?.find((x) => x.key === "receipt");
+      if (!s) throw new Error("no_image");
+      // crop/rotate applies to page 1 (a phone photo); further PDF pages go in as they are
+      return buildSignedReceiptPdf({ jsPDF, ...f }, it, await Promise.all(s.pics.map((p, i) => (i === 0 ? render(p, s.rot, s.crop) : render(p, 0, FULL_CROP))))).output("blob") as Blob;
+    }
     const one = async (key: Slot["key"]) => { const s = slots?.find((x) => x.key === key && x.on); return s ? render(s.pics[0], s.rot, s.crop) : null; };
     const rs = slots?.find((x) => x.key === "receipt" && x.on);
     // signed receipt: crop/rotate applies to page 1 (a phone photo); further PDF pages go in as they are
     const receipt = rs ? await Promise.all(rs.pics.map((p, i) => (i === 0 ? render(p, rs.rot, rs.crop) : render(p, 0, FULL_CROP)))) : [];
     return buildEvidencePdf({ jsPDF, ...f }, it, { idCopy: await one("idCopy"), slip: await one("slip"), receipt }).output("blob") as Blob;
   };
-  const heading = only === "idCopy" ? "สำเนาบัตรประชาชน (PDF)" : evidenceHeading(it.kind);
+  const heading = only === "idCopy" ? "สำเนาบัตรประชาชน (PDF)" : only === "receipt" ? "ใบรับเงินที่ลงนามแล้ว (PDF)" : evidenceHeading(it.kind);
   const run = async (how: "pdf" | "print") => {
     setBusy(how); setErr("");
     const win = how === "print" ? window.open("", "_blank") : null;
     try {
       const blob = await build();
-      if (how === "pdf") saveFile(blob, only === "idCopy" ? idCopyFileName(it) : evidenceFileName(it));
+      if (how === "pdf") saveFile(blob, only === "idCopy" ? idCopyFileName(it) : only === "receipt" ? signedReceiptFileName(it) : evidenceFileName(it));
       else { const url = URL.createObjectURL(blob); if (win) win.location.href = url; else location.href = url; setTimeout(() => URL.revokeObjectURL(url), 10 * 60000); }
     } catch { win?.close(); setErr("สร้าง PDF ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
     setBusy("");
@@ -132,7 +139,7 @@ export default function EvidenceSheet({ it, onClose, only, startCrop }: { it: Pa
           <button type="button" disabled={!!busy || !slots || (!!only && slots.length === 0)} onClick={() => void run("pdf")} className="gt-cta-btn min-h-12 px-5 font-bold disabled:opacity-60">{busy === "pdf" ? "กำลังสร้าง…" : "⬇ บันทึกเป็น PDF (A4)"}</button>
           <button type="button" disabled={!!busy || !slots || (!!only && slots.length === 0)} onClick={() => void run("print")} className="gt-outline-btn min-h-12 px-5 font-bold disabled:opacity-60">{busy === "print" ? "กำลังเปิด…" : "🖨 พิมพ์"}</button>
         </div>
-        {only === "idCopy" ? <p className="text-xs text-[var(--gt-muted)]">สำเนาบัตรเต็มหน้า A4 หน้าเดียว · กด ✂ ครอป เพื่อตัดส่วนที่ไม่ต้องการ หรือ ⟳ หมุน · ไฟล์ต้นฉบับในระบบไม่ถูกแก้</p>
+        {only ? <p className="text-xs text-[var(--gt-muted)]">{only === "idCopy" ? "สำเนาบัตรเต็มหน้า A4 หน้าเดียว" : "ใบรับเงินที่ผู้รับลงนามและส่งมา เต็มหน้า A4 (หลายหน้าได้)"} · กด ✂ ครอป เพื่อตัดส่วนที่ไม่ต้องการ หรือ ⟳ หมุน · ไฟล์ต้นฉบับในระบบไม่ถูกแก้</p>
           : <p className="text-xs text-[var(--gt-muted)]">หน้า 1: ข้อมูลการจ่าย + สำเนาบัตร + สลิป · หน้าถัดไป: ใบรับเงินที่ลงนาม เต็มหน้า · ทุกรูปย่อให้พอดี A4 ไม่ตกขอบ · ครอปแล้วไม่แก้ไฟล์ต้นฉบับในระบบ</p>}
         {err && <p role="alert" className="text-sm font-semibold text-[#a1251b]">{err}</p>}
       </div>
