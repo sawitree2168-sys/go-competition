@@ -11,10 +11,12 @@ import "./CompetitionPanel.css";
  * `onClose`: the panel opens straight in full screen (e.g. from a "ดูเต็มจอ" button) and closing calls it.
  * The photo switch hides athlete pictures on screen and in the PNG / PDF at the same time.
  */
-export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false }: {
+export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false, share }: {
   children: ReactNode; className?: string; title: string; context: string; onClose?: () => void;
   actionsAtTop?: boolean; exportWidth?: number; exportHeader?: ReactNode; disableDownload?: boolean;
   /** โหมดทดลอง: a red stamp on screen and in every PNG / PDF */ test?: boolean;
+  /** Optional "แชร์" button: sends the same picture as the PNG through the phone's share sheet (Facebook, LINE…). */
+  share?: { text: string; url?: string };
 }) {
   const [includePhotos, setIncludePhotos] = useState(true);
   const [open, setOpen] = useState(false);
@@ -25,7 +27,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
     const next = typeof v === "function" ? v(expanded) : v;
     if (!next && onClose) onClose(); else setOpen(next);
   };
-  const [busy, setBusy] = useState<"png" | "pdf" | null>(null);
+  const [busy, setBusy] = useState<"png" | "pdf" | "share" | null>(null);
   const [error, setError] = useState("");
   const panel = useRef<HTMLElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -65,7 +67,7 @@ export default function CompetitionPanel({ children, className = "", title, cont
     };
   }, [expanded]);
 
-  async function download(format: "png" | "pdf") {
+  async function download(format: "png" | "pdf" | "share") {
     if (!content.current || busy || disableDownload) return;
     setBusy(format); setError("");
     const report = content.current;
@@ -103,7 +105,16 @@ export default function CompetitionPanel({ children, className = "", title, cont
       });
       track("report_download", { detail: { format, title: title.slice(0, 80), photos: includePhotos } });
       const filename = (test ? "ทดสอบระบบ-" : "") + (context.includes(title) ? context : `${context}-${title}`).replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").slice(0, 160);
-      if (format === "png") {
+      if (format === "share") {
+        const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png"));
+        const file = new File([blob], `${filename}.png`, { type: "image/png" });
+        const link = share?.url ? new URL(share.url, window.location.origin).toString() : window.location.href;
+        const text = share?.text ?? title;
+        try {
+          if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: text, text: `${text}\n${link}` });
+          else { saveFile(blob, file.name); window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}`, "_blank", "noopener"); setError("บันทึกรูปแล้ว · แนบรูปในโพสต์ Facebook ที่เปิดขึ้นได้เลย"); }
+        } catch (e) { if (!(e instanceof DOMException && e.name === "AbortError")) throw e; }
+      } else if (format === "png") {
         const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error("PNG failed")), "image/png"));
         saveFile(blob, `${filename}.png`);
       } else {
@@ -148,6 +159,9 @@ export default function CompetitionPanel({ children, className = "", title, cont
       <button className="cd-file-button cd-file-pdf" type="button" aria-label="ดาวน์โหลด PDF" aria-busy={busy === "pdf"} disabled={!!busy || disableDownload} onClick={() => void download("pdf")}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></svg><span>{busy === "pdf" ? "กำลังสร้าง…" : "PDF"}</span>
       </button>
+      {share && <button className="cd-file-button cd-file-share" type="button" aria-label="แชร์ผลการแข่งขัน" aria-busy={busy === "share"} disabled={!!busy || disableDownload} onClick={() => void download("share")}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg><span>{busy === "share" ? "กำลังเตรียม…" : "แชร์"}</span>
+      </button>}
       {error && <p role="alert">{error}</p>}
     </div>
   );
