@@ -9,6 +9,13 @@ import {staffDb} from "@/app/organizer/_lib/staff";
 import type {HistoryWall} from "@/lib/history-walllist";
 import type {FanData} from "@/lib/go-fan-data";
 import styles from "./InstitutionResults.module.css";
+import {PLACE} from "@/lib/certificate.mjs";
+import {friendshipAward} from "@/lib/competition-day.mjs";
+
+type PrizeBoard={test:boolean;divisions:{id:string;friendship:boolean;groups:{pool:string|null;confirmed:boolean;places:{place:number;winner:{athlete_id:string}|null}[]}[]}[]};
+type WallRowMedal="gold"|"silver"|"bronze"|null;
+type Thresholds=Record<string,{award_scheme:string|null;friendship_gold_min_wins:number|null;friendship_silver_min_wins:number|null;friendship_bronze_min_wins:number|null}>;
+const MEDAL={gold:"🥇 เหรียญทอง",silver:"🥈 เหรียญเงิน",bronze:"🥉 เหรียญทองแดง"} as const;
 
 export default function InstitutionResults({name,students,records,onBack,sample=false}:{name:string;students:Student[];records:Rec[];onBack:()=>void;sample?:boolean}) {
  const page=useRef<HTMLElement>(null);const content=useRef<HTMLDivElement>(null);
@@ -16,6 +23,7 @@ export default function InstitutionResults({name,students,records,onBack,sample=
  const [division,setDivision]=useState("");
  const [publicData,setPublicData]=useState<Record<string,FanData>>({});
  const [loadNote,setLoadNote]=useState("");
+ const [prizes,setPrizes]=useState<Record<string,{board:PrizeBoard|null;limits:Thresholds}>>({});
  const [historyData,setHistoryData]=useState<Record<string,HistoryWall>>({});
  const byId=useMemo(()=>new Map(students.map(s=>[s.id,s])),[students]);
  const events=useMemo(()=>Array.from(new Map(records.map(r=>[r.tournament_id,r.title])).entries()),[records]);
@@ -27,6 +35,17 @@ export default function InstitutionResults({name,students,records,onBack,sample=
   const abort=new AbortController();const ids=JSON.parse(liveIds) as string[];
   void Promise.all(ids.map(async id=>{try{const response=await fetch(`/api/go-fan?event=${encodeURIComponent(id)}`,{cache:"no-store",signal:abort.signal});const data=await response.json() as FanData;if(!response.ok||data.error)throw new Error();if(!abort.signal.aborted){setPublicData(prev=>({...prev,[id]:data}));}}catch{if(!abort.signal.aborted)setLoadNote("ยังโหลดข้อมูลรายรอบไม่ได้ · แสดงโครงสร้างตารางและข้อมูลที่มีอยู่");}}));
   return()=>abort.abort();
+ },[liveIds]);
+ // รางวัลของแต่ละรายการ (เหมือนหน้ารางวัล): แสดงเฉพาะรุ่นที่ผู้จัดยืนยันผลแล้ว
+ useEffect(()=>{
+  let cancelled=false;const ids=JSON.parse(liveIds) as string[];const db=staffDb();
+  if(!db||!ids.length)return;
+  void Promise.all(ids.map(async id=>{try{
+   const [b,d]=await Promise.all([db.rpc("gt_public_prizes_v1",{p_tournament:id}),db.from("gt_divisions").select("id,award_scheme,friendship_gold_min_wins,friendship_silver_min_wins,friendship_bronze_min_wins").eq("tournament_id",id)]);
+   const limits:Thresholds={};for(const x of (d.data??[]) as ({id:string}&Thresholds[string])[])limits[x.id]=x;
+   if(!cancelled)setPrizes(prev=>({...prev,[id]:{board:b.error?null:b.data as PrizeBoard|null,limits}}));
+  }catch{/* ไม่มีข้อมูลรางวัล = ไม่แสดงรางวัล */}}));
+  return()=>{cancelled=true;};
  },[liveIds]);
  const historyRequests=JSON.stringify(sample?[]:Array.from(new Map(rows.filter(r=>r.source==="history"&&r.tournament_id.startsWith("h:")).map(r=>[r.division_id,{key:r.division_id,event:r.tournament_id.slice(2),division:r.division_id.slice(r.division_id.indexOf("|")+1)}])).values()));
  useEffect(()=>{
@@ -43,10 +62,23 @@ export default function InstitutionResults({name,students,records,onBack,sample=
   return()=>{cancelled=true;};
  },[historyRequests]);
  const wallRows=useMemo(()=>{
-  const list=rows.map(r=>buildWallRow(r,byId.get(r.athlete_id),publicData[r.tournament_id],historyData[r.division_id]));
+  const list=rows.map(r=>{
+   const row=buildWallRow(r,byId.get(r.athlete_id),publicData[r.tournament_id],historyData[r.division_id]);
+   const standing=publicData[r.tournament_id]?.divisions.find(d=>d.division.id===r.division_id)?.standings.find(s=>s.athlete_id===r.athlete_id);
+   if(standing)row.wins=(standing.wins??0)+(standing.byes??0);
+   const prize=prizes[r.tournament_id];const division=prize?.board&&!prize.board.test?prize.board.divisions.find(d=>d.id===r.division_id):undefined;
+   if(division){
+    const group=division.groups.find(g=>(g.pool??"")===(standing?.pool_label??""))??(division.groups.length===1?division.groups[0]:undefined);
+    if(group?.confirmed){
+     if(division.friendship){const medal=standing&&!standing.withdrawn?friendshipAward((standing.wins??0)+(standing.byes??0),prize.limits[r.division_id]??{award_scheme:"friendship_wins"}) as WallRowMedal:null;row.medal=medal;row.award=medal?MEDAL[medal]:null;}
+     else{const won=group.places.find(p=>p.winner?.athlete_id===r.athlete_id);row.award=won?`🏆 ${(PLACE as Record<number,string>)[won.place]??`อันดับ ${won.place}`}`:null;}
+    }
+   }
+   return row;
+  });
   if(list.length||records.length||event||year||division)return list;
   return students.filter(s=>s.name.toLowerCase().includes(query.trim().toLowerCase())).map(s=>buildWallRow({athlete_id:s.id,tournament_id:"",title:"รอข้อมูลรายการแข่งขัน",date:null,division_id:"",division:"—",games:0,wins:0,losses:0,draws:0,pos:null,field:null},s));
- },[rows,records,students,byId,publicData,historyData,event,year,division,query]);
+ },[rows,records,students,byId,publicData,historyData,prizes,event,year,division,query]);
  const download=async(kind:"png"|"pdf")=>{if(busy||!content.current)return;setBusy(kind);setNote("");try{
   const source=content.current;const clone=source.cloneNode(true) as HTMLDivElement;
   // Export copies sit outside the viewport: lazy images must load before capture waits for decode.
