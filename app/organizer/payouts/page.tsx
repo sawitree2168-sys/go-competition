@@ -9,6 +9,7 @@ import Gate from "../_lib/Gate";
 import { staffDb } from "../_lib/staff";
 import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
+import EvidenceSheet from "@/components/payout/EvidenceSheet";
 import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
 import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
 import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PAY_STATUS, PRIVACY_NOTE, RECEIPT_STATUS, bahtText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
@@ -231,6 +232,8 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
   const [pay, setPay] = useState<{ date: string; amount: string; method: "cash" | "transfer"; proof: string } | null>(null);
   const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
   const [preview, setPreview] = useState(false);
+  const [evidence, setEvidence] = useState(false);
+  const closeEvidence = useCallback(() => setEvidence(false), []);
   const cancelled = !!it.cancelled_at;
   const rMissing: string[] = it.receipt_missing ?? receiptMissing(it);
   const ready = rMissing.length === 0;
@@ -363,6 +366,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
             <h3 className="font-bold">การจ่ายเงิน</h3>
             {it.pay_status === "paid" ? <>
               <p className="text-sm">บันทึกว่าจ่ายแล้ว · {thaiDate(it.paid_on)} · <b>{formatBaht(it.paid_amount)} บาท</b> · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
+              <button type="button" onClick={() => setEvidence(true)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0b3f86] px-4 font-bold text-white sm:w-auto">🧾 เซฟ / พิมพ์หลักฐานการจ่าย (PDF A4)</button>
               {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /> : <p className="text-sm text-[#7a540c]">ยังไม่ได้แนบสลิป · ผู้รับจะเห็นสลิปในการ์ดของตัวเองเมื่อแนบแล้ว</p>}
               <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-[#0b4f9e] bg-white px-4 text-center text-sm font-semibold text-[#0b3f86]">
                 {it.transfer_proof_path ? "🔄 เปลี่ยนสลิป / ใบเสร็จ" : "📎 แนบสลิปการโอน / ใบเสร็จ"}
@@ -393,6 +397,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
           </section>
 
           <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!!busy} onClick={() => setEvidence(true)} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-bold text-white">🧾 หลักฐานการจ่าย · ครอป / PDF A4 / พิมพ์</button>
             <button type="button" disabled={!!busy} onClick={() => void bundle()} className="gt-outline-btn min-h-11 px-4 font-semibold">{busy === "zip" ? "กำลังรวมไฟล์…" : "⬇ ชุดเอกสารรายคน (.zip)"}</button>
             {it.pay_status !== "paid" && it.receipt_status !== "approved" && <button type="button" onClick={() => setEdit({ title: it.title, detail: it.detail ?? "", amount: String(it.amount) })} className="gt-outline-btn min-h-11 px-4">แก้ชื่องาน / รายละเอียด / จำนวนเงิน</button>}
             {it.pay_status !== "paid" && <button type="button" onClick={() => { const r = window.prompt(`ยกเลิกรายการ ${it.doc_no}? เลขนี้จะไม่ถูกนำกลับมาใช้\nเหตุผล (ไม่บังคับ):`, ""); if (r !== null) void call("gt_staff_payout_cancel_v2", { p_id: it.id, p_reason: r }, `ยกเลิก ${it.doc_no} แล้ว`); }} className="min-h-11 rounded-xl border-2 border-red-300 px-4 text-red-700">ยกเลิกรายการ</button>}
@@ -413,6 +418,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
         </div>
       )}
       {preview && <ReceiptPreview it={it} onClose={() => setPreview(false)} />}
+      {evidence && <EvidenceSheet it={it} onClose={closeEvidence} />}
     </article>
   );
 }
