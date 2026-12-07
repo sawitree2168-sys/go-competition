@@ -6,3 +6,5 @@
 .cr-report-panel .cd-download-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:10px;padding:12px 16px;background:white;border-bottom:1px solid #dce7f4}
 .cr-report-panel .cd-download-actions .cd-export-photo-option{flex:0 0 100%;width:100%;font-size:13px;margin:0 0 3px;justify-content:flex-start}
 @media(max-width:640px){.cr-report-panel .cd-download-actions{padding:10px;gap:8px}.cd-download-panel .cd-download-actions .cd-file-button{min-width:96px;padding:9px 13px;font-size:15px}}
+
+.cd-file-share{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}

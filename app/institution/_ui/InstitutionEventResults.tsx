@@ -18,8 +18,9 @@ type Block={key:string;division:string;pool:string|null;players:PatternPlayer[];
  * institution's students played, showing the WHOLE division so teachers see who placed where — their own
  * students are marked green. Live events use the published standings; past events use the central history.
  */
-export default function InstitutionEventResults({rows,students,publicData,historyData,awards,mode,scope="all"}:{
+export default function InstitutionEventResults({rows,students,publicData,historyData,awards,mode,scope="all",mineLabel="นักเรียนสถาบัน"}:{
  rows:Rec[];students:Student[];publicData:Record<string,FanData>;historyData:Record<string,HistoryWall>;awards:AwardsOf;mode:"cards"|"table";scope?:"all"|"mine";
+ /** GO FAN: "ที่ติดตาม" */ mineLabel?:string;
 }){
  const ids=new Set(students.map(s=>s.id));
  const goIds=new Set(students.map(s=>s.go_id).filter(Boolean) as string[]);
@@ -31,7 +32,7 @@ export default function InstitutionEventResults({rows,students,publicData,histor
   if(!e.divisions.has(r.division_id))e.divisions.set(r.division_id,r);
   events.set(r.tournament_id,e);
  }
- if(!events.size)return <p className={styles.waiting}>ยังไม่มีผลการแข่งขันของนักเรียนในตัวกรองนี้</p>;
+ if(!events.size)return <p className={styles.waiting}>ยังไม่มีผลการแข่งขันในตัวกรองนี้</p>;
  return <>{[...events.entries()].map(([tid,e])=>{
   const blocks:Block[]=[...e.divisions.values()].sort((a,b)=>a.division.localeCompare(b.division,"th",{numeric:true})).flatMap(rec=>{
    if(rec.source==="history"){
@@ -60,10 +61,10 @@ export default function InstitutionEventResults({rows,students,publicData,histor
   return <section key={tid} className={styles.eventBlock}>
    <h2 className={styles.eventBar}>{e.title}{e.date?<small>{new Date(e.date).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"})}</small>:null}</h2>
    {blocks.map(b=>{const count=b.players.filter(mine).length;if(scope==="mine"&&!b.waiting&&!count)return null;return <div key={b.key} className={styles.divisionBlock}>
-    <h3>รุ่น {b.division}{b.pool?` · สาย ${b.pool}`:""}<span>{b.players.length?`${b.players.length} คน · นักเรียนสถาบัน ${count} คน`:""}</span></h3>
+    <h3>รุ่น {b.division}{b.pool?` · สาย ${b.pool}`:""}<span>{b.players.length?`${b.players.length} คน · ${mineLabel} ${count} คน`:""}</span></h3>
     {b.waiting?<p className={styles.waiting}>{b.waiting}</p>:
      <ResultsContent story={resultStory(e.title,`${b.division}${b.pool?` · สาย ${b.pool}`:""}`,scope==="mine"?b.players.filter(mine):b.players,b.complete)} ranked={b.ranked}
-      view={mode==="cards"?"cards":"wall"} roundLabels={b.rounds} showControls={false} showHeading={false} mine={mine}/>}
+      view={mode==="cards"?"cards":"wall"} roundLabels={b.rounds} showControls={false} showHeading={false} mine={mine} mineLabel={mineLabel}/>}
    </div>;})}
   </section>;
  })}</>;
