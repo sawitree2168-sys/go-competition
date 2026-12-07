@@ -7,6 +7,7 @@ import {loadHistoryProfile} from '@/lib/central-history';
 import {publicDb} from '@/app/tournaments/[id]/_ui/data';
 import CrewCertificates from '@/app/athletes/[id]/CrewCertificates';
 import type {CrewCert} from '@/app/athletes/[id]/crew-certificate';
+import KyuPlacings, {type KyuPlacingsData} from '@/components/KyuPlacings';
 // Served from cache and rebuilt at most every 60 s (was rebuilt on every visit; parents reopen these pages a lot).
 export const revalidate=60;
 export async function generateStaticParams(){return [];}
@@ -22,12 +23,19 @@ async function loadCrew(goId:string):Promise<{athleteId:string;certs:CrewCert[]}
  const r=data as {athlete_id:string|null;certs:CrewCert[]}|null;
  return error||!r?.athlete_id||!r.certs?.length?null:{athleteId:r.athlete_id,certs:r.certs};
 }
+/** อันดับ/รางวัลจากทำเนียบคิวสมาคม (เชื่อมด้วยเลขทะเบียนคิว ไม่ใช่ชื่อ) */
+async function loadKyu(goId:string):Promise<KyuPlacingsData>{
+ const db=publicDb();if(!db||!/^GO[0-9-]{6,24}$/.test(goId))return null;
+ const {data,error}=await db.rpc('gt_kyu_placings_by_go_v1',{p_go_id:goId});
+ return error?null:(data as KyuPlacingsData);
+}
 export default async function HistoryPage({params}:{params:Promise<{goId:string}>}){
  const goId=decodeURIComponent((await params).goId);
- const [p,crew]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null)]);if(!p)notFound();
+ const [p,crew,kyu]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null)]);if(!p)notFound();
  return <PublicPage fullWidth icon="athlete" title="โปรไฟล์นักกีฬา" sub={`ประวัติการแข่งขันปี ${p.coverage.year+543}`} current="/athletes">
   <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
   <div className="mt-3"><HistoryProfileMobile profile={p}/></div>
+  <div className="mx-auto max-w-2xl"><KyuPlacings data={kyu}/></div>
   {crew&&<div className="mx-auto mt-4 max-w-2xl"><CrewCertificates certs={crew.certs} athleteId={crew.athleteId}/></div>}
  </PublicPage>;
 }

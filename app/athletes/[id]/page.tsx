@@ -12,6 +12,7 @@ import Certificates from "./Certificates";
 import CrewCertificates from "./CrewCertificates";
 import type { CrewCert } from "./crew-certificate";
 import HistoryProfileMobile from "@/components/HistoryProfileMobile";
+import KyuPlacings, { type KyuPlacingsData } from "@/components/KyuPlacings";
 import { loadHistoryProfile } from "@/lib/central-history";
 import { mergeWebIntoHistory } from "@/lib/profile-merge";
 import type { Cert } from "./certificate-draw";
@@ -59,7 +60,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
     if (goId) redirect(`/athletes/history/${encodeURIComponent(goId)}`);
     notFound();
   }
-  const hist = goId ? await loadHistoryProfile(goId, false).catch(() => null) : null;
+  const [hist, kyu] = goId ? await Promise.all([loadHistoryProfile(goId, false).catch(() => null), publicDb()?.rpc("gt_kyu_placings_by_go_v1", { p_go_id: goId }).then((r) => (r.error ? null : (r.data as KyuPlacingsData)), () => null) ?? null]) : [null, null];
   const profile = mergeWebIntoHistory(hist, { name: data.athlete.full_name, photo: data.athlete.photo, goId, rows: data.rows, athleteId: data.athlete.id });
   return (
     <div className="min-h-screen">
@@ -69,6 +70,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
         <div className="site-profile px-4 pt-4 sm:px-8">
           <HistoryProfileMobile profile={profile} />
           <div className="mx-auto max-w-2xl">
+            <KyuPlacings data={kyu ?? null} />
             {data.certs.length > 0 && <section className="mt-4 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-3.5 shadow-[0_3px_0_#c7d9f2]"><h2 className="mb-2 text-[17px] font-bold text-[#0f3570]">ใบประกาศ</h2><Certificates certs={data.certs} name={data.athlete.full_name} athleteId={data.athlete.id} /></section>}
             {data.crew.length > 0 && <div className="mt-4"><CrewCertificates certs={data.crew} athleteId={data.athlete.id} /></div>}
             <ChooseAcademy athleteId={data.athlete.id}/>
