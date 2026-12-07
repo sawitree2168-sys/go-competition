@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { OrganizerArea } from "./lock";
 import { staffDb, useStaff } from "./staff";
 
-export type AreaKey = "overview" | "settings" | "finance" | "prizes" | "payouts" | "certificates" | "referees";
+export type AreaKey = "overview" | "settings" | "finance" | "prizes" | "payouts" | "receipts" | "certificates" | "referees";
 export const OPEN_MENU_EVENT = "gt:organizer-menu";
 
 export const AREA_MENU: { key: AreaKey; label: string; hint: string; icon: string; href: (id: string) => string }[] = [
@@ -18,6 +18,7 @@ export const AREA_MENU: { key: AreaKey; label: string; hint: string; icon: strin
   { key: "finance", label: "รายรับ–รายจ่าย", hint: "สรุปยอดและบันทึกรายการ", icon: "/organizer-ui/icon-coins.png", href: (id) => `/organizer/${id}/finance` },
   { key: "prizes", label: "รางวัล / โอนเงิน", hint: "ตรวจรางวัลและสถานะจ่าย", icon: "/organizer-ui/icon-trophy.png", href: (id) => `/organizer/${id}/prizes` },
   { key: "payouts", label: "เอกสารการรับเงิน", hint: "ใบรับเงินและเอกสาร", icon: "/organizer-ui/icon-document.png", href: (id) => `/organizer/payouts?event=${id}` },
+  { key: "receipts", label: "ใบเสร็จค่าสมัคร", hint: "ออกใบเสร็จให้ครูไปเบิก", icon: "/organizer-ui/icon-document.png", href: (id) => `/organizer/${id}/receipts` },
   { key: "certificates", label: "ใบประกาศ", hint: "แม่แบบและการเผยแพร่", icon: "/organizer-ui/icon-certificate.png", href: (id) => `/organizer/${id}/certificates` },
   { key: "referees", label: "จัดการกรรมการ", hint: "รายชื่อและมอบหมายหน้าที่", icon: "/organizer-ui/icon-people.png", href: (id) => `/organizer/${id}/referees` },
 ];
