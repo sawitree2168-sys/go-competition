@@ -311,6 +311,8 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
   const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
   const [preview, setPreview] = useState(false);
   const [evidence, setEvidence] = useState(false);
+  const [idSheet, setIdSheet] = useState<"" | "pdf" | "crop">("");
+  const closeIdSheet = useCallback(() => setIdSheet(""), []);
   const closeEvidence = useCallback(() => setEvidence(false), []);
   const cancelled = !!it.cancelled_at;
   const rMissing: string[] = it.receipt_missing ?? receiptMissing(it);
@@ -401,7 +403,13 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
               <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">วิธีรับเงิน: </dt><dd className="inline">{it.method ? METHOD_LABEL[it.method] : "—"}{it.method === "transfer" ? ` · ${it.bank_name} · ${it.account_name} · ${it.account_no}` : ""}</dd></div>
               {it.guardian && <div className="sm:col-span-2"><dt className="inline text-[var(--gt-muted)]">ผู้ปกครองรับแทน: </dt><dd className="inline">{it.guardian_name} ({it.guardian_relation})</dd></div>}
             </dl>
-            {it.id_copy_path ? <SignedFile path={it.id_copy_path} label="สำเนาบัตรประชาชน" big /> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
+            {it.id_copy_path ? <>
+              <SignedFile path={it.id_copy_path} label="สำเนาบัตรประชาชน" big />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => setIdSheet("pdf")} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-bold text-white">⬇ ดาวน์โหลดสำเนาบัตร (PDF)</button>
+                <button type="button" onClick={() => setIdSheet("crop")} className="gt-outline-btn min-h-11 px-4 font-bold">✂ ครอป / หมุน แล้วบันทึก PDF</button>
+              </div>
+            </> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
             {it.doc_status === "fix" && it.doc_note && <p className="rounded-xl bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">ส่งกลับแล้ว: “{it.doc_note}” · {it.fix_fields.map((x) => FIELD_LABEL[x as keyof typeof FIELD_LABEL] ?? x).join(", ")}</p>}
             {(it.doc_status === "review" || it.doc_status === "approved" || it.doc_status === "fix") && it.receipt_status !== "approved" && (
               <div className="flex flex-wrap gap-2">
@@ -510,6 +518,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
       )}
       {preview && <ReceiptPreview it={it} onClose={() => setPreview(false)} />}
       {evidence && <EvidenceSheet it={it} onClose={closeEvidence} />}
+      {idSheet && <EvidenceSheet it={it} only="idCopy" startCrop={idSheet === "crop"} onClose={closeIdSheet} />}
     </article>
   );
 }
