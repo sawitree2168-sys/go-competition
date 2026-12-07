@@ -12,9 +12,12 @@ import ReceiptPreview from "@/components/payout/ReceiptPreview";
 import EvidenceSheet from "@/components/payout/EvidenceSheet";
 import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
 import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
+import { MISSING_LABEL, groupMissing, lineMessage, payoutMissing } from "@/lib/payout-missing.mjs";
 import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PAY_STATUS, PRIVACY_NOTE, RECEIPT_STATUS, bahtText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
 
 type Ev = { id: string; title: string; event_date: string | null };
+type PrizeRow = { athlete_id: string; go_id: string | null; name: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null };
+type MissFilter = "" | "missing" | "paid_missing" | "all3" | "account" | "id_copy" | "receipt";
 type Cand = { referees: { user_id: string; name: string }[]; volunteers?: number; winners: { athlete_id: string; name: string; go_id: string | null; division: string; pool: string | null; place: number; cash: number; has_account: boolean }[]; title: string };
 
 const input = "min-h-11 w-full rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base";
@@ -35,14 +38,27 @@ function PayoutsArea() {
 function Payouts() {
   const [events, setEvents] = useState<Ev[] | null>(null);
   const [items, setItems] = useState<PayoutItem[]>([]);
-  const [f, setF] = useState({ event: "", kind: "", doc: "", receipt: "", pay: "", q: "" });
+  const [f, setF] = useState({ event: "", kind: "", doc: "", receipt: "", pay: "", q: "", miss: "" as MissFilter });
   const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     const db = staffDb()!;
     const [e, i] = await Promise.all([db.rpc("gt_staff_payout_events_v1"), db.rpc("gt_staff_payouts_v1", { p_tournament: null })]);
+    const list = (i.data?.items ?? []) as PayoutItem[];
+    // โอนแล้ว + สลิป จากหน้า "รางวัล / โอนเงิน" ของแต่ละงาน (ข้อมูลเดียวกับที่ผู้จัดเห็นที่หน้านั้น)
+    const tids = [...new Set(list.filter((x) => x.kind === "prize" && !x.prize_transfer).map((x) => x.tournament_id))];
+    const boards = await Promise.all(tids.map((t) => db.rpc("gt_staff_prize_board_v1", { p_tournament: t }).then((r) => ({ t, rows: (Array.isArray(r.data) ? r.data : []) as PrizeRow[] }))));
+    const paid = new Map<string, PrizeRow>();
+    for (const b of boards) for (const r of b.rows) if (r.paid_at) {
+      if (r.go_id) paid.set(`${b.t}|g|${r.go_id}`, r);
+      if (r.name) paid.set(`${b.t}|n|${r.name.trim()}`, r);
+    }
+    const bkkDate = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 10);
     setEvents((e.data ?? []) as Ev[]);
-    setItems(((i.data?.items ?? []) as PayoutItem[]).map(withPrizeTransfer));
+    setItems(list.map((x) => {
+      const r = x.kind !== "prize" ? undefined : (x.go_id && paid.get(`${x.tournament_id}|g|${x.go_id}`)) || paid.get(`${x.tournament_id}|n|${x.recipient_label.trim()}`);
+      return withPrizeTransfer(r && !x.prize_transfer ? { ...x, prize_transfer: { paid_at: r.paid_at!, paid_on: bkkDate(r.paid_at!), paid_amount: r.paid_amount, slip_path: r.slip_path } } : x);
+    }));
   }, []);
   useEffect(() => {
     queueMicrotask(() => {
@@ -52,9 +68,17 @@ function Payouts() {
     });
   }, [load]);
 
-  const shown = useMemo(() => items.filter((i) => (!f.event || i.tournament_id === f.event) && (!f.kind || i.kind === f.kind) && (!f.doc || i.doc_status === f.doc)
+  const base = useMemo(() => items.filter((i) => (!f.event || i.tournament_id === f.event) && (!f.kind || i.kind === f.kind) && (!f.doc || i.doc_status === f.doc)
     && (!f.receipt || i.receipt_status === f.receipt) && (!f.pay || i.pay_status === f.pay)
     && (!f.q || `${i.recipient_label} ${i.id_name ?? ""} ${i.doc_no} ${i.go_id ?? ""}`.toLowerCase().includes(f.q.toLowerCase()))), [items, f]);
+  const shown = useMemo(() => base.filter((i) => {
+    if (!f.miss) return true;
+    const m = payoutMissing(i);
+    if (f.miss === "missing") return m.length > 0;
+    if (f.miss === "paid_missing") return m.length > 0 && i.pay_status === "paid";
+    if (f.miss === "all3") return m.length === 3;
+    return m.includes(f.miss);
+  }), [base, f.miss]);
   const sum = (list: PayoutItem[]) => list.filter((i) => !i.cancelled_at).reduce((n, i) => n + Number(i.amount), 0);
 
   if (events === null) return <p className="py-16 text-center text-[var(--gt-muted)]">กำลังโหลด…</p>;
@@ -90,6 +114,8 @@ function Payouts() {
         <input aria-label="ค้นหาชื่อ" className={input} placeholder="ค้นชื่อ / เลขที่เอกสาร" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
       </section>
 
+      <MissingPanel items={base} events={events} event={f.event} miss={f.miss} setMiss={(miss) => setF((x) => ({ ...x, miss }))} />
+
       <EventReceiptSettings events={events} initial={f.event} onSaved={load} />
 
       <button type="button" onClick={() => setAdding((v) => !v)} className="gt-cta-btn min-h-12 w-full font-bold sm:w-auto sm:px-6">{adding ? "ปิดการเพิ่มรายการ" : "+ เพิ่มรายการรับเงิน"}</button>
@@ -98,6 +124,58 @@ function Payouts() {
       {shown.length === 0 ? <p className="gt-card p-6 text-center text-[var(--gt-muted)]">ไม่มีรายการตามตัวกรองนี้</p>
         : <ul className="space-y-3">{shown.map((i) => <li key={i.id}><StaffCard it={i} reload={load} /></li>)}</ul>}
     </div>
+  );
+}
+
+/** สรุปว่าใครยังขาดอะไร (บัญชีรับเงิน / สำเนาบัตร / ใบรับเงิน) + คัดลอกรายชื่อไปแจ้งกลุ่มไลน์ */
+function MissingPanel({ items, events, event, miss, setMiss }: { items: PayoutItem[]; events: Ev[]; event: string; miss: MissFilter; setMiss: (m: MissFilter) => void }) {
+  const [copied, setCopied] = useState("");
+  const live = items.filter((i) => !i.cancelled_at);
+  const groups = groupMissing(live);
+  const missing = live.filter((i) => payoutMissing(i).length > 0);
+  const count = (k: "account" | "id_copy" | "receipt") => live.filter((i) => payoutMissing(i).includes(k)).length;
+  const paidMissing = missing.filter((i) => i.pay_status === "paid");
+  const title = events.find((e) => e.id === event)?.title ?? "เอกสารการรับเงิน";
+  const copy = async (list: PayoutItem[], tag: string) => {
+    const text = lineMessage(list, { title, link: `${location.origin}/account/payouts` });
+    try { await navigator.clipboard.writeText(text); } catch {
+      const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    setCopied(tag); setTimeout(() => setCopied(""), 2500);
+  };
+  const btn = (k: MissFilter, label: string, n: number) => (
+    <button key={k} type="button" aria-pressed={miss === k} onClick={() => setMiss(miss === k ? "" : k)}
+      className={`flex min-h-12 flex-col items-start justify-center rounded-xl border-2 px-3 py-1 text-left ${miss === k ? "border-[#0b3f86] bg-[#0b3f86] text-white" : "border-[var(--gt-line)] bg-white hover:border-[#0b3f86]"}`}>
+      <span className="text-xs font-semibold opacity-80">{label}</span><span className="text-xl font-bold tabular-nums">{n} คน</span>
+    </button>
+  );
+  return (
+    <section className="gt-card space-y-3 border-2 border-[#e6a3a3] p-4" aria-label="เอกสารที่ยังขาด">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold">📋 ใครยังขาดเอกสารอะไร {missing.length === 0 ? <span className="text-[#17643a]">· ✓ ครบทุกคน</span> : <span className="text-[#a1251b]">· {missing.length} คน</span>}</h2>
+        {miss && <button type="button" onClick={() => setMiss("")} className="gt-outline-btn min-h-10 px-3 text-sm">ล้างตัวกรองนี้</button>}
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {btn("missing", "ยังไม่ครบ (ทั้งหมด)", missing.length)}
+        {btn("paid_missing", "💸 โอนแล้ว แต่เอกสารไม่ครบ", paidMissing.length)}
+        {btn("all3", "ขาดทั้ง 3 อย่าง", live.filter((i) => payoutMissing(i).length === 3).length)}
+        {btn("account", `ขาด${MISSING_LABEL.account}`, count("account"))}
+        {btn("id_copy", `ขาด${MISSING_LABEL.id_copy}`, count("id_copy"))}
+        {btn("receipt", `ขาด${MISSING_LABEL.receipt}`, count("receipt"))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={missing.length === 0} onClick={() => void copy(live, "all")} className="min-h-12 rounded-xl bg-[#06c755] px-4 font-bold text-white disabled:opacity-50">{copied === "all" ? "✓ คัดลอกแล้ว — วางในกลุ่มไลน์ได้เลย" : `📋 คัดลอกรายชื่อทุกคนที่ยังขาด (${missing.length}) ไปแจ้งไลน์`}</button>
+        {paidMissing.length > 0 && <button type="button" onClick={() => void copy(paidMissing, "paid")} className="min-h-12 rounded-xl border-2 border-[#06c755] bg-white px-4 font-bold text-[#067a36]">{copied === "paid" ? "✓ คัดลอกแล้ว" : `📋 คัดลอกเฉพาะคนที่โอนแล้ว (${paidMissing.length})`}</button>}
+      </div>
+      {groups.length > 0 && <details className="rounded-xl bg-[#fafcff] p-3 text-sm">
+        <summary className="cursor-pointer font-semibold">ดูตัวอย่างรายชื่อตามกลุ่ม</summary>
+        <div className="mt-2 space-y-2">{groups.map((g) => (
+          <div key={g.label}><p className="font-bold">{g.label} — {g.items.length} คน</p>
+            <p className="text-[var(--gt-muted)]">{g.items.map((i: PayoutItem) => `${i.id_name || i.recipient_label}${i.pay_status === "paid" ? " 💸" : ""}`).join(" · ")}</p></div>
+        ))}</div>
+      </details>}
+      <p className="text-xs text-[var(--gt-muted)]">ข้อความที่คัดลอกมีแค่ชื่อ รุ่น และสิ่งที่ต้องส่ง ไม่มีเลขบัญชี เบอร์ หรือที่อยู่ · “รอตรวจ” = ส่งแล้ว ไม่นับว่าขาด · 💸 = โอนเงินแล้ว (จากหน้ารางวัล / โอนเงิน)</p>
+    </section>
   );
 }
 
@@ -305,7 +383,11 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
         </div>
         <p className="text-sm text-[var(--gt-muted)]">{KIND_LABEL[it.kind]} · {it.title}{it.detail ? ` · ${it.detail}` : ""} · {it.doc_no}{it.has_account ? "" : " · ⚠ ผู้รับยังไม่มีบัญชีเข้าระบบ"}</p>
         {cancelled ? <p className="inline-flex min-h-8 items-center rounded-full border-2 border-[#e6a3a3] bg-[#fff1f1] px-3 text-sm font-bold text-[#a1251b]">ยกเลิกแล้ว{it.cancel_reason ? ` · ${it.cancel_reason}` : ""} · เลขนี้ไม่ถูกนำกลับมาใช้</p>
-          : <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} /></div>}
+          : <div className="flex flex-wrap gap-1.5"><Chip group="doc" value={it.doc_status} /><Chip group="receipt" value={it.receipt_status} /><Chip group="pay" value={it.pay_status} />
+            {it.paid_source === "prize" && <span className="inline-flex min-h-8 items-center rounded-full border-2 border-[#7cc49a] bg-[#eefaf2] px-2.5 text-sm font-semibold text-[#17643a]">💸 โอนแล้ว {formatBaht(it.paid_amount)} · {thaiDate(it.paid_on)}</span>}</div>}
+        {!cancelled && (() => { const m = payoutMissing(it); return m.length === 0
+          ? <p className="text-sm font-semibold text-[#17643a]">✓ ส่งเอกสารครบแล้ว{it.doc_status === "review" || it.receipt_status === "review" ? " · รอผู้จัดตรวจ" : ""}</p>
+          : <p className="text-sm font-bold text-[#a1251b]">ยังขาด: {m.map((k) => MISSING_LABEL[k as keyof typeof MISSING_LABEL]).join(" · ")}</p>; })()}
       </button>
       {open && cancelled && <p className="border-t-2 border-[var(--gt-line)] p-4 text-sm text-[var(--gt-muted)]">รายการที่ยกเลิกแล้วแก้ไขหรือพิมพ์ใบรับเงินไม่ได้ · เก็บไว้เพื่อให้เลขที่เอกสารไม่ถูกนำกลับมาใช้</p>}
       {open && !cancelled && (
