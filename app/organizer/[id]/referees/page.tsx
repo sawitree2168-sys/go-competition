@@ -6,12 +6,17 @@ import Gate from "../../_lib/Gate";
 import { ErrorNote, staffDb, useAction, useStaff } from "../../_lib/staff";
 import OrganizerShell from "../../_lib/OrganizerShell";
 import { KIND_LABEL } from "@/lib/easy-auth.mjs";
+import type { PayoutItem } from "@/components/payout/bits";
+import { lineMessage, payoutMissing } from "@/lib/payout-missing.mjs";
+import { Avatar, PayBox } from "./CrewCard";
 
 type Row = {
   id: string; name: string; kind: "account" | "link"; user_id: string | null;
   expires_at: string; revoked_at: string | null; last_used_at: string | null; created_at: string;
   locked: boolean; active: boolean; pay_type: PayType; match: { user_id: string; name: string } | null;
+  photo?: string | null; payout?: PayoutItem | null;
 };
+type StaffRow = { id: string; user_id: string; name: string; photo: string | null; duty: string | null; pay_type: PayType; payout?: PayoutItem | null };
 type PayType = "paid" | "volunteer";
 const PAY_LABEL: Record<PayType, string> = { paid: "ได้ค่าตอบแทน", volunteer: "จิตอาสา" };
 type Person = { user_id: string; name: string; kind?: string };
@@ -46,6 +51,9 @@ function Referees({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
   const [payType, setPayType] = useState<PayType>("paid");
+  const [staffRows, setStaffRows] = useState<StaffRow[] | null>(null);
+  const [duty, setDuty] = useState("");
+  const [copiedCrew, setCopiedCrew] = useState(false);
   const action = useAction();
   const { setError } = action;
 
@@ -53,9 +61,11 @@ function Referees({ id }: { id: string }) {
     const db = staffDb()!;
     const [ev, roster, people] = await Promise.all([
       db.from("gt_tournaments").select("title,event_date").eq("id", id).maybeSingle(),
-      db.rpc("gt_staff_referee_roster_v1", { p_tournament: id }),
+      db.rpc("gt_staff_referee_roster_v2", { p_tournament: id }).then((r) => (r.error ? db.rpc("gt_staff_referee_roster_v1", { p_tournament: id }) : r)),
       db.rpc("gt_staff_event_people_v1", { p_tournament: id }),
     ]);
+    const st = await db.rpc("gt_staff_event_staff_v1", { p_tournament: id });
+    setStaffRows(st.error ? null : ((st.data ?? []) as StaffRow[]));
     if (ev.data) { setTitle(ev.data.title); setEventDate(ev.data.event_date); }
     if (roster.error) setError("โหลดรายชื่อกรรมการไม่ได้: " + roster.error.message);
     setRows((roster.data ?? []) as Row[]);
@@ -108,6 +118,15 @@ function Referees({ id }: { id: string }) {
     setNotice("");
     const ok = await action.run(() => staffDb()!.rpc("gt_staff_set_referee_pay_type_v1", { p_id: r.id, p_type: next }));
     if (ok) await done(`${r.name} เป็นกรรมการ${PAY_LABEL[next]}แล้ว`);
+  };
+
+  const isStaff = (uid: string) => (staffRows ?? []).some((x) => x.user_id === uid);
+  const setStaff = async (p: { user_id: string; name: string }, on: boolean, pay: PayType = payType, d: string | null = duty) => {
+    if (!on && !window.confirm(`ลบ ${p.name} ออกจากสต๊าฟของงานนี้?`)) return;
+    setNotice("");
+    const r = await action.run<{ ok: boolean; error?: string }>(() => staffDb()!.rpc("gt_staff_set_event_staff_v1", { p_tournament: id, p_user: p.user_id, p_on: on, p_pay_type: pay, p_duty: d || null }));
+    if (r?.data && !r.data.ok) { setError(r.data.error === "NO_ACCOUNT" ? "คนนี้ยังไม่มีบัญชี — สต๊าฟต้องมีบัญชีในระบบ" : "บันทึกไม่สำเร็จ"); return; }
+    if (r) await done(on ? `${p.name} เป็นสต๊าฟ (${PAY_LABEL[pay]}${d ? ` · ${d}` : ""}) แล้ว` : `ลบ ${p.name} ออกจากสต๊าฟแล้ว`);
   };
 
   const linkAccount = async (r: Row) => {
@@ -166,6 +185,10 @@ function Referees({ id }: { id: string }) {
           </div>
           <p className="text-sm text-[#556]">{payType === "paid" ? "ขึ้นในรายชื่อที่เลือกจ่ายค่าตอบแทน (เมนู “เอกสารการรับเงิน”)" : "ไม่มีค่าตอบแทน · ไม่ขึ้นในรายชื่อจ่ายเงิน และไม่มีใบรับเงิน"}</p>
         </fieldset>
+        {staffRows !== null && <label className="block max-w-md space-y-1">
+          <span className="text-sm font-semibold">หน้าที่ของสต๊าฟ (ใช้เมื่อกด “+ เพิ่มเป็นสต๊าฟ” · ไม่บังคับ)</span>
+          <input value={duty} onChange={(e) => setDuty(e.target.value)} placeholder="เช่น ลงทะเบียน · ถ่ายภาพ · ประชาสัมพันธ์" className={input} />
+        </label>}
         <label className="block space-y-1">
           <span className="text-sm font-semibold">ค้นชื่อ (อย่างน้อย 2 ตัวอักษร)</span>
           <input value={q} onChange={(e) => { setQ(e.target.value); setNotice(""); }} placeholder="เช่น พีรวิชญ์" className={input} />
@@ -182,6 +205,9 @@ function Referees({ id }: { id: string }) {
                 {isReferee(p.user_id)
                   ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ เป็นกรรมการแล้ว</span>
                   : <button type="button" onClick={() => setRole(p, "referee", true)} disabled={action.busy} className={`${navyBtn} font-['Prompt',sans-serif]`}>+ เพิ่มเป็นกรรมการ{payType === "volunteer" ? " (จิตอาสา)" : ""}</button>}
+                {staffRows !== null && (isStaff(p.user_id)
+                  ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ เป็นสต๊าฟแล้ว</span>
+                  : <button type="button" onClick={() => setStaff(p, true)} disabled={action.busy} className={`${outlineBtn} font-['Prompt',sans-serif]`}>+ เพิ่มเป็นสต๊าฟ{payType === "volunteer" ? " (จิตอาสา)" : ""}</button>)}
                 {isPairing(p.user_id)
                   ? <span className="rounded-lg bg-[#e7f6ec] px-3 py-2 text-sm font-semibold text-[#1e7b3c]">✓ แอดมินจับคู่</span>
                   : <button type="button" onClick={() => setRole(p, "pairing", true)} disabled={action.busy} className={`${outlineBtn} font-['Prompt',sans-serif]`}>+ แอดมินจับคู่</button>}
@@ -239,12 +265,14 @@ function Referees({ id }: { id: string }) {
         {active.length > 0 && (
           <p className="text-sm text-[#334]">💰 ได้ค่าตอบแทน <b>{active.filter((r) => r.pay_type !== "volunteer").length}</b> คน · 🤝 จิตอาสา <b>{active.filter((r) => r.pay_type === "volunteer").length}</b> คน</p>
         )}
+        <CrewSummary items={[...active.map((r) => r.payout), ...(staffRows ?? []).map((x) => x.payout)].filter((x): x is PayoutItem => !!x)} title={title} copied={copiedCrew} setCopied={setCopiedCrew} />
         {rows === null && <p className="text-[#556]">กำลังโหลด…</p>}
         {rows && active.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-[#556]">ยังไม่มีกรรมการ</p>}
         <ul className="grid gap-2 lg:grid-cols-2">
           {active.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d6e0f0] bg-white px-4 py-3 shadow-sm">
-              <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+              <Avatar src={r.photo} name={r.name} />
+              <span className="min-w-0 flex-1">
                 <b className="block break-words text-base">{r.name}</b>
                 <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${r.kind === "account" ? "bg-[#e8f0fd] text-[#0b3f86]" : "bg-[#fff3d6] text-[#7a540c]"}`}>
                   {r.kind === "account" ? "มีบัญชี · เปิดจากโปรไฟล์" : r.locked ? "ลิงก์ + รหัส · ถูกล็อก (ใส่รหัสผิดหลายครั้ง)" : "ลิงก์ + รหัส"}
@@ -263,6 +291,7 @@ function Referees({ id }: { id: string }) {
                 </button>
                 <button type="button" onClick={() => remove(r)} disabled={action.busy} className={`${dangerBtn} font-['Prompt',sans-serif]`}>ลบออก</button>
               </span>
+              {r.pay_type !== "volunteer" && r.kind === "account" && "payout" in r && <div className="basis-full"><PayBox eventId={id} kind="referee" payout={r.payout ?? null} onChanged={load} /></div>}
             </li>
           ))}
         </ul>
@@ -270,6 +299,34 @@ function Referees({ id }: { id: string }) {
           <p className="text-sm text-[#556]">ปุ่ม “ผูกกับบัญชี” ขึ้นเมื่อคนที่ได้ลิงก์สมัครบัญชีชื่อเดียวกันแล้ว · กดแล้วโหมดกรรมการจะขึ้นในโปรไฟล์ และลิงก์เดิมถูกยกเลิก</p>
         )}
       </section>
+
+      {/* สต๊าฟ */}
+      {staffRows !== null && (
+        <section className="space-y-3">
+          <h2 className="rounded-xl bg-gradient-to-r from-[#7a540c] to-[#c9971f] px-4 py-2.5 font-['Kanit','Prompt',sans-serif] text-lg font-semibold text-white">สต๊าฟของงานนี้ ({staffRows.length})</h2>
+          <p className="text-sm text-[#556]">สต๊าฟไม่มีสิทธิ์ลงผลหรือจับคู่ · เพิ่มได้จากช่องค้นชื่อด้านบน (ต้องมีบัญชี) · ได้ค่าตอบแทน → เพิ่มรายการ “ค่าตอบแทนสต๊าฟ” ที่หน้าเอกสารการรับเงิน · ได้ใบประกาศสต๊าฟเมื่อเปิดที่หน้าใบประกาศ</p>
+          {staffRows.length === 0 ? <p className="rounded-xl bg-white p-4 text-sm text-[#556]">ยังไม่มีสต๊าฟ</p> : (
+            <ul className="grid gap-2 lg:grid-cols-2">
+              {staffRows.map((x) => (
+                <li key={x.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#ead9ad] bg-white px-4 py-3 shadow-sm">
+                  <Avatar src={x.photo} name={x.name} />
+                  <span className="min-w-0 flex-1">
+                    <b className="block break-words text-base">{x.name}</b>
+                    <span className="mt-1 inline-block rounded-full bg-[#fff3d6] px-2.5 py-0.5 text-sm font-semibold text-[#7a540c]">🧢 สต๊าฟ{x.duty ? ` · ${x.duty}` : ""}</span>
+                    <span className={`ml-1 mt-1 inline-block rounded-full px-2.5 py-0.5 text-sm font-semibold ${x.pay_type === "volunteer" ? "bg-[#e7f6ec] text-[#1e7b3c]" : "bg-[#fff3d6] text-[#7a540c]"}`}>{x.pay_type === "volunteer" ? "🤝 จิตอาสา" : "💰 ได้ค่าตอบแทน"}</span>
+                  </span>
+                  <span className="flex flex-wrap gap-2">
+                    <button type="button" disabled={action.busy} onClick={() => { const d = window.prompt(`หน้าที่ของ ${x.name}`, x.duty ?? ""); if (d !== null) void setStaff(x, true, x.pay_type, d.trim()); }} className={`${outlineBtn} font-['Prompt',sans-serif]`}>แก้หน้าที่</button>
+                    <button type="button" disabled={action.busy} onClick={() => { const next: PayType = x.pay_type === "volunteer" ? "paid" : "volunteer"; if (window.confirm(`เปลี่ยน ${x.name} เป็นสต๊าฟ “${PAY_LABEL[next]}”?`)) void setStaff(x, true, next, x.duty); }} className={`${outlineBtn} font-['Prompt',sans-serif]`}>{x.pay_type === "volunteer" ? "เปลี่ยนเป็นได้ค่าตอบแทน" : "เปลี่ยนเป็นจิตอาสา"}</button>
+                    <button type="button" disabled={action.busy} onClick={() => void setStaff(x, false)} className={`${dangerBtn} font-['Prompt',sans-serif]`}>ลบออก</button>
+                  </span>
+                  {x.pay_type !== "volunteer" && "payout" in x && <div className="basis-full"><PayBox eventId={id} kind="staff" payout={x.payout ?? null} onChanged={load} /></div>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* แอดมินจับคู่ */}
       <section className="space-y-3">
@@ -297,6 +354,25 @@ function Referees({ id }: { id: string }) {
           </ul>
         </details>
       )}
+    </div>
+  );
+}
+
+/** สรุปเอกสารรับเงินของกรรมการ + สต๊าฟ และคัดลอกรายชื่อที่ยังขาดไปแจ้งไลน์ */
+function CrewSummary({ items, title, copied, setCopied }: { items: PayoutItem[]; title: string; copied: boolean; setCopied: (v: boolean) => void }) {
+  if (items.length === 0) return null;
+  const live = items.filter((i) => !i.cancelled_at);
+  const paid = live.filter((i) => i.pay_status === "paid").length;
+  const missing = live.filter((i) => payoutMissing(i).length > 0);
+  const copy = async () => {
+    const text = lineMessage(live, { title: `${title} · ค่าตอบแทนกรรมการ / สต๊าฟ`, link: `${location.origin}/account/payouts` });
+    try { await navigator.clipboard.writeText(text); } catch { /* not allowed */ }
+    setCopied(true); setTimeout(() => setCopied(false), 2500);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-[#e3b23c] bg-[#fffaf0] p-3 text-sm">
+      <span>เอกสารค่าตอบแทน <b>{live.length}</b> รายการ · 💸 โอนแล้ว <b>{paid}</b> · ✓ เอกสารครบ <b>{live.length - missing.length}</b> · <span className="font-bold text-[#a1251b]">ยังขาด {missing.length}</span></span>
+      {missing.length > 0 && <button type="button" onClick={() => void copy()} className="min-h-11 rounded-xl bg-[#06c755] px-4 font-bold text-white">{copied ? "✓ คัดลอกแล้ว" : `📋 คัดลอกรายชื่อที่ยังขาด (${missing.length}) ไปแจ้งไลน์`}</button>}
     </div>
   );
 }
