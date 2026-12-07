@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
-import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
+import { Chip, SignedFile, thaiDate, withPrizeTransfer, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
 import { downloadReceipt, type ReceiptItem } from "@/components/payout/receipt";
 import { BUCKET, FIELD_LABEL, MAX_FILE, METHOD_LABEL, PRIVACY_NOTE, evidenceText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
@@ -27,7 +27,7 @@ export default function MyPayouts() {
     if (!s.session) { setState("out"); return; }
     const { data, error } = await db.rpc("gt_my_payouts_v1");
     if (error || !data?.ok) { setState("error"); return; }
-    setState({ uid: data.uid, prefill: data.prefill ?? {}, items: data.items ?? [] });
+    setState({ uid: data.uid, prefill: data.prefill ?? {}, items: ((data.items ?? []) as PayoutItem[]).map(withPrizeTransfer) });
   }, []);
   useEffect(() => { queueMicrotask(() => void load()); }, [load]);
 
@@ -232,9 +232,9 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
         )}
         {it.pay_status === "paid" && (
           <div className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-3 text-[#17643a]">
-            <p className="font-bold">ผู้จัดบันทึกว่าจ่ายแล้ว</p>
+            <p className="font-bold">{it.paid_source === "prize" ? "ผู้จัดโอนเงินรางวัลแล้ว" : "ผู้จัดบันทึกว่าจ่ายแล้ว"}</p>
             <p className="text-sm">{thaiDate(it.paid_on)} · {formatBaht(it.paid_amount)} บาท · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
-            {it.transfer_proof_path && <div className="mt-2"><SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /></div>}
+            {it.transfer_proof_path && <div className="mt-2"><SignedFile path={it.transfer_proof_path} bucket={it.transfer_proof_bucket} label="สลิปการโอน / ใบเสร็จ" /></div>}
           </div>
         )}
 

@@ -7,8 +7,9 @@ import OrganizerShell from "../_lib/OrganizerShell";
 import { OrganizerArea } from "../_lib/lock";
 import Gate from "../_lib/Gate";
 import { staffDb } from "../_lib/staff";
-import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
+import { Chip, SignedFile, thaiDate, withPrizeTransfer, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
+import EvidenceSheet from "@/components/payout/EvidenceSheet";
 import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
 import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
 import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PAY_STATUS, PRIVACY_NOTE, RECEIPT_STATUS, bahtText, fileExt, formatBaht, payoutError } from "@/lib/payout-docs.mjs";
@@ -41,7 +42,7 @@ function Payouts() {
     const db = staffDb()!;
     const [e, i] = await Promise.all([db.rpc("gt_staff_payout_events_v1"), db.rpc("gt_staff_payouts_v1", { p_tournament: null })]);
     setEvents((e.data ?? []) as Ev[]);
-    setItems((i.data?.items ?? []) as PayoutItem[]);
+    setItems(((i.data?.items ?? []) as PayoutItem[]).map(withPrizeTransfer));
   }, []);
   useEffect(() => {
     queueMicrotask(() => {
@@ -231,6 +232,8 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
   const [pay, setPay] = useState<{ date: string; amount: string; method: "cash" | "transfer"; proof: string } | null>(null);
   const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
   const [preview, setPreview] = useState(false);
+  const [evidence, setEvidence] = useState(false);
+  const closeEvidence = useCallback(() => setEvidence(false), []);
   const cancelled = !!it.cancelled_at;
   const rMissing: string[] = it.receipt_missing ?? receiptMissing(it);
   const ready = rMissing.length === 0;
@@ -281,7 +284,10 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
       if (ready) zip.file(`ใบรับเงิน-${it.doc_no}-ฉบับยังไม่ลงนาม.pdf`, await receiptPdfBlob(it));
       await add(it.id_copy_path, "สำเนาบัตรประชาชน");
       await add(it.signed_receipt_path, "ใบรับเงิน-ลงนามแล้ว");
-      await add(it.transfer_proof_path, "สลิปการโอน");
+      if (it.transfer_proof_path) {
+        const { data } = await db.storage.from(it.transfer_proof_bucket ?? BUCKET).download(it.transfer_proof_path);
+        if (data) zip.file(`สลิปการโอน.${it.transfer_proof_path.split(".").pop()}`, data);
+      }
       const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `${it.doc_no} ${it.id_name ?? it.recipient_label}.zip`.replace(/[<>:"/\\|?*]/g, "-"); document.body.append(a); a.click(); a.remove();
@@ -361,9 +367,16 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
 
           <section className="space-y-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3">
             <h3 className="font-bold">การจ่ายเงิน</h3>
-            {it.pay_status === "paid" ? <>
+            {it.pay_status === "paid" && it.paid_source === "prize" ? <>
+              <p className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-2 text-sm font-semibold text-[#17643a]">✓ โอนแล้ว {formatBaht(it.paid_amount)} บาท · {it.paid_recorded_at ? new Date(it.paid_recorded_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : thaiDate(it.paid_on)} · ดึงจากหน้า “รางวัล / โอนเงิน” อัตโนมัติ ไม่ต้องบันทึกซ้ำ</p>
+              {it.paid_amount != null && Number(it.paid_amount) !== Number(it.amount) && <p role="alert" className="rounded-xl bg-[#fff1f1] p-2 text-sm font-semibold text-[#7d1d15]">⚠ ยอดที่โอน ({formatBaht(it.paid_amount)}) ไม่ตรงกับจำนวนเงินในเอกสาร ({formatBaht(it.amount)})</p>}
+              <button type="button" onClick={() => setEvidence(true)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0b3f86] px-4 font-bold text-white sm:w-auto">🧾 เซฟ / พิมพ์หลักฐานการจ่าย (PDF A4)</button>
+              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} bucket={it.transfer_proof_bucket} label="สลิปการโอน" /> : <p className="text-sm text-[#7a540c]">โอนแล้วแต่ยังไม่ได้แนบสลิปที่หน้ารางวัล</p>}
+              <Link href={`/organizer/${it.tournament_id}/prizes`} className="gt-outline-btn inline-flex min-h-11 items-center px-4 text-sm">แก้สลิป / ยกเลิกโอน ที่หน้า “รางวัล / โอนเงิน” →</Link>
+            </> : it.pay_status === "paid" ? <>
               <p className="text-sm">บันทึกว่าจ่ายแล้ว · {thaiDate(it.paid_on)} · <b>{formatBaht(it.paid_amount)} บาท</b> · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
-              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /> : <p className="text-sm text-[#7a540c]">ยังไม่ได้แนบสลิป · ผู้รับจะเห็นสลิปในการ์ดของตัวเองเมื่อแนบแล้ว</p>}
+              <button type="button" onClick={() => setEvidence(true)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0b3f86] px-4 font-bold text-white sm:w-auto">🧾 เซฟ / พิมพ์หลักฐานการจ่าย (PDF A4)</button>
+              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} bucket={it.transfer_proof_bucket} label="สลิปการโอน / ใบเสร็จ" /> : <p className="text-sm text-[#7a540c]">ยังไม่ได้แนบสลิป · ผู้รับจะเห็นสลิปในการ์ดของตัวเองเมื่อแนบแล้ว</p>}
               <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-[#0b4f9e] bg-white px-4 text-center text-sm font-semibold text-[#0b3f86]">
                 {it.transfer_proof_path ? "🔄 เปลี่ยนสลิป / ใบเสร็จ" : "📎 แนบสลิปการโอน / ใบเสร็จ"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => {
@@ -393,6 +406,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
           </section>
 
           <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={!!busy} onClick={() => setEvidence(true)} className="min-h-11 rounded-xl bg-[#0b3f86] px-4 font-bold text-white">🧾 หลักฐานการจ่าย · ครอป / PDF A4 / พิมพ์</button>
             <button type="button" disabled={!!busy} onClick={() => void bundle()} className="gt-outline-btn min-h-11 px-4 font-semibold">{busy === "zip" ? "กำลังรวมไฟล์…" : "⬇ ชุดเอกสารรายคน (.zip)"}</button>
             {it.pay_status !== "paid" && it.receipt_status !== "approved" && <button type="button" onClick={() => setEdit({ title: it.title, detail: it.detail ?? "", amount: String(it.amount) })} className="gt-outline-btn min-h-11 px-4">แก้ชื่องาน / รายละเอียด / จำนวนเงิน</button>}
             {it.pay_status !== "paid" && <button type="button" onClick={() => { const r = window.prompt(`ยกเลิกรายการ ${it.doc_no}? เลขนี้จะไม่ถูกนำกลับมาใช้\nเหตุผล (ไม่บังคับ):`, ""); if (r !== null) void call("gt_staff_payout_cancel_v2", { p_id: it.id, p_reason: r }, `ยกเลิก ${it.doc_no} แล้ว`); }} className="min-h-11 rounded-xl border-2 border-red-300 px-4 text-red-700">ยกเลิกรายการ</button>}
@@ -413,6 +427,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
         </div>
       )}
       {preview && <ReceiptPreview it={it} onClose={() => setPreview(false)} />}
+      {evidence && <EvidenceSheet it={it} onClose={closeEvidence} />}
     </article>
   );
 }

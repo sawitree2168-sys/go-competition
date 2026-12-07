@@ -22,7 +22,7 @@ const b64 = async (url: string) => {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const loadFonts = () => (fonts ??= Promise.all([b64("/fonts/sarabun/Sarabun-Regular.ttf"), b64("/fonts/sarabun/Sarabun-Bold.ttf")])
+export const loadFonts = () => (fonts ??= Promise.all([b64("/fonts/sarabun/Sarabun-Regular.ttf"), b64("/fonts/sarabun/Sarabun-Bold.ttf")])
   .then(([regular, bold]) => ({ regular, bold }))
   .catch((e) => { fonts = null; throw e; }));
 
