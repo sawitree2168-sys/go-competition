@@ -74,15 +74,15 @@ export default function EvidenceSheet({ it, onClose }: { it: PayoutItem; onClose
     let live = true;
     const urls: string[] = [];
     const db = staffDb()!;
-    const get = async (key: Slot["key"], label: string, path: string | null): Promise<Slot | null> => {
+    const get = async (key: Slot["key"], label: string, path: string | null, bucket = BUCKET): Promise<Slot | null> => {
       if (!path) return null;
-      const { data } = await db.storage.from(BUCKET).download(path);
+      const { data } = await db.storage.from(bucket).download(path);
       if (!data) return null;
       const pics = await blobToPics(data, path.toLowerCase().endsWith(".pdf"));
       urls.push(...pics.map((p) => p.url));
       return { key, label, pics, on: true, rot: 0, crop: FULL_CROP, page: 0 };
     };
-    Promise.all([get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path), get("slip", "สลิปการโอน / ใบเสร็จ", it.transfer_proof_path), get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)])
+    Promise.all([get("idCopy", "สำเนาบัตรประชาชน", it.id_copy_path), get("slip", "สลิปการโอน / ใบเสร็จ", it.transfer_proof_path, it.transfer_proof_bucket), get("receipt", "ใบรับเงินที่ลงนาม", it.signed_receipt_path)])
       .then((list) => { if (live) setSlots(list.filter((x): x is Slot => !!x)); })
       .catch(() => { if (live) { setSlots([]); setErr("เปิดไฟล์แนบไม่สำเร็จ (ไม่มีสิทธิ์หรือไฟล์หาย)"); } });
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };

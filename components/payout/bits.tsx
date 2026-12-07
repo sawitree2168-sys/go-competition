@@ -17,7 +17,22 @@ export type PayoutItem = {
   paid_recorded_at: string | null; go_id: string | null; has_account: boolean;
   payer_name: string | null; payer_detail: string | null; payer_signer: string | null; receive_date: string | null; work_date: string | null;
   receipt_missing: string[]; cancelled_at: string | null; cancel_reason: string | null;
+  /** โอนแล้วที่หน้า "รางวัล / โอนเงิน" (เงินรางวัลเท่านั้น · มาจากเซิร์ฟเวอร์เมื่อรายการนี้ยังไม่บันทึกจ่าย) */
+  prize_transfer?: { paid_at: string; paid_on: string; paid_amount: number | null; slip_path: string | null } | null;
+  /** เติมโดย withPrizeTransfer: การจ่ายมาจากหน้ารางวัล · สลิปอยู่ bucket ไหน */
+  paid_source?: "payout" | "prize" | null; transfer_proof_bucket?: string;
 };
+
+export const PRIZE_SLIP_BUCKET = "gt-payment-slips";
+
+/** ใช้ "โอนแล้ว + สลิป" จากหน้ารางวัลเป็นสถานะการจ่าย ถ้ายังไม่ได้บันทึกจ่ายในเอกสารการรับเงินเอง (บันทึกที่นี่มาก่อนเสมอ) */
+export function withPrizeTransfer(it: PayoutItem): PayoutItem {
+  const pz = it.prize_transfer;
+  if (it.pay_status === "paid") return { ...it, paid_source: "payout", transfer_proof_bucket: BUCKET };
+  if (!pz || it.kind !== "prize") return { ...it, paid_source: null, transfer_proof_bucket: BUCKET };
+  return { ...it, pay_status: "paid", paid_on: pz.paid_on, paid_amount: pz.paid_amount ?? it.amount, paid_method: "transfer",
+    transfer_proof_path: pz.slip_path, transfer_proof_bucket: PRIZE_SLIP_BUCKET, paid_recorded_at: pz.paid_at, paid_source: "prize" };
+}
 
 const TONE: Record<string, string> = {
   muted: "border-[#c6d3e6] bg-[#f3f6fb] text-[#47607f]",
@@ -38,18 +53,18 @@ export function Chip({ group, value }: { group: "doc" | "receipt" | "pay"; value
 }
 
 /** Private file opened with a 10-minute link (server checks who may read it). */
-export function SignedFile({ path, label, big }: { path: string | null; label: string; big?: boolean }) {
+export function SignedFile({ path, label, big, bucket = BUCKET }: { path: string | null; label: string; big?: boolean; bucket?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
     if (!path) return;
-    staffDb()?.storage.from(BUCKET).createSignedUrl(path, 600).then(({ data }) => {
+    staffDb()?.storage.from(bucket).createSignedUrl(path, 600).then(({ data }) => {
       if (!live) return;
       if (data?.signedUrl) setUrl(data.signedUrl); else setFailed(true);
     });
     return () => { live = false; };
-  }, [path]);
+  }, [path, bucket]);
   if (!path) return null;
   if (failed) return <p className="text-sm text-[var(--gt-bad)]">เปิด{label}ไม่ได้ (ไม่มีสิทธิ์หรือไฟล์หาย)</p>;
   if (!url) return <p className="text-sm text-[var(--gt-muted)]">กำลังโหลด{label}…</p>;

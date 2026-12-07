@@ -7,7 +7,7 @@ import OrganizerShell from "../_lib/OrganizerShell";
 import { OrganizerArea } from "../_lib/lock";
 import Gate from "../_lib/Gate";
 import { staffDb } from "../_lib/staff";
-import { Chip, SignedFile, thaiDate, type PayoutItem } from "@/components/payout/bits";
+import { Chip, SignedFile, thaiDate, withPrizeTransfer, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
 import EvidenceSheet from "@/components/payout/EvidenceSheet";
 import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
@@ -42,7 +42,7 @@ function Payouts() {
     const db = staffDb()!;
     const [e, i] = await Promise.all([db.rpc("gt_staff_payout_events_v1"), db.rpc("gt_staff_payouts_v1", { p_tournament: null })]);
     setEvents((e.data ?? []) as Ev[]);
-    setItems((i.data?.items ?? []) as PayoutItem[]);
+    setItems(((i.data?.items ?? []) as PayoutItem[]).map(withPrizeTransfer));
   }, []);
   useEffect(() => {
     queueMicrotask(() => {
@@ -284,7 +284,10 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
       if (ready) zip.file(`ใบรับเงิน-${it.doc_no}-ฉบับยังไม่ลงนาม.pdf`, await receiptPdfBlob(it));
       await add(it.id_copy_path, "สำเนาบัตรประชาชน");
       await add(it.signed_receipt_path, "ใบรับเงิน-ลงนามแล้ว");
-      await add(it.transfer_proof_path, "สลิปการโอน");
+      if (it.transfer_proof_path) {
+        const { data } = await db.storage.from(it.transfer_proof_bucket ?? BUCKET).download(it.transfer_proof_path);
+        if (data) zip.file(`สลิปการโอน.${it.transfer_proof_path.split(".").pop()}`, data);
+      }
       const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a"); a.href = url; a.download = `${it.doc_no} ${it.id_name ?? it.recipient_label}.zip`.replace(/[<>:"/\\|?*]/g, "-"); document.body.append(a); a.click(); a.remove();
@@ -364,10 +367,16 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
 
           <section className="space-y-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3">
             <h3 className="font-bold">การจ่ายเงิน</h3>
-            {it.pay_status === "paid" ? <>
+            {it.pay_status === "paid" && it.paid_source === "prize" ? <>
+              <p className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-2 text-sm font-semibold text-[#17643a]">✓ โอนแล้ว {formatBaht(it.paid_amount)} บาท · {it.paid_recorded_at ? new Date(it.paid_recorded_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : thaiDate(it.paid_on)} · ดึงจากหน้า “รางวัล / โอนเงิน” อัตโนมัติ ไม่ต้องบันทึกซ้ำ</p>
+              {it.paid_amount != null && Number(it.paid_amount) !== Number(it.amount) && <p role="alert" className="rounded-xl bg-[#fff1f1] p-2 text-sm font-semibold text-[#7d1d15]">⚠ ยอดที่โอน ({formatBaht(it.paid_amount)}) ไม่ตรงกับจำนวนเงินในเอกสาร ({formatBaht(it.amount)})</p>}
+              <button type="button" onClick={() => setEvidence(true)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0b3f86] px-4 font-bold text-white sm:w-auto">🧾 เซฟ / พิมพ์หลักฐานการจ่าย (PDF A4)</button>
+              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} bucket={it.transfer_proof_bucket} label="สลิปการโอน" /> : <p className="text-sm text-[#7a540c]">โอนแล้วแต่ยังไม่ได้แนบสลิปที่หน้ารางวัล</p>}
+              <Link href={`/organizer/${it.tournament_id}/prizes`} className="gt-outline-btn inline-flex min-h-11 items-center px-4 text-sm">แก้สลิป / ยกเลิกโอน ที่หน้า “รางวัล / โอนเงิน” →</Link>
+            </> : it.pay_status === "paid" ? <>
               <p className="text-sm">บันทึกว่าจ่ายแล้ว · {thaiDate(it.paid_on)} · <b>{formatBaht(it.paid_amount)} บาท</b> · {it.paid_method ? METHOD_LABEL[it.paid_method] : ""}</p>
               <button type="button" onClick={() => setEvidence(true)} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#0b3f86] px-4 font-bold text-white sm:w-auto">🧾 เซฟ / พิมพ์หลักฐานการจ่าย (PDF A4)</button>
-              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} label="สลิปการโอน / ใบเสร็จ" /> : <p className="text-sm text-[#7a540c]">ยังไม่ได้แนบสลิป · ผู้รับจะเห็นสลิปในการ์ดของตัวเองเมื่อแนบแล้ว</p>}
+              {it.transfer_proof_path ? <SignedFile path={it.transfer_proof_path} bucket={it.transfer_proof_bucket} label="สลิปการโอน / ใบเสร็จ" /> : <p className="text-sm text-[#7a540c]">ยังไม่ได้แนบสลิป · ผู้รับจะเห็นสลิปในการ์ดของตัวเองเมื่อแนบแล้ว</p>}
               <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-[#0b4f9e] bg-white px-4 text-center text-sm font-semibold text-[#0b3f86]">
                 {it.transfer_proof_path ? "🔄 เปลี่ยนสลิป / ใบเสร็จ" : "📎 แนบสลิปการโอน / ใบเสร็จ"}
                 <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={async (e) => {
