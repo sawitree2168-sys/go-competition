@@ -19,7 +19,7 @@ export const certDivision = (c: Pick<Cert, "division" | "pool">) => groupLabel(d
 export const DEFAULT_TEMPLATE: Omit<Template, "bg"> = { name_y: 0.428, award_y: 0.495, size: 104, color: "#0b2a5b", division: true, number: false };
 
 export const W = 2000, H = 1414;
-const NAVY = "#0b2a5b", BLUE = "#1f4ea3", SOFT = "#cfe0fb", MUTED = "#5a6e8f";
+export const NAVY = "#0b2a5b", BLUE = "#1f4ea3", SOFT = "#cfe0fb", MUTED = "#5a6e8f";
 const TONE: Record<string, [string, string, string]> = {
   gold: ["#ffe29a", "#f0bf55", "#8a5a00"], silver: ["#f3f5f8", "#b9c2cf", "#4a5566"], bronze: ["#f6d2b0", "#cd8a52", "#6b3a12"],
 };
@@ -30,20 +30,20 @@ export function loadFonts() {
   return fontsReady;
 }
 
-function fit(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, max: number) {
+export function fit(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, max: number) {
   let s = size;
   do { ctx.font = `${weight} ${s}px Prompt, "Noto Sans Thai", sans-serif`; s -= 2; } while (ctx.measureText(text).width > max && s > 20);
 }
-function center(ctx: CanvasRenderingContext2D, text: string, y: number, weight: number, size: number, color: string, max = 1500) {
+export function center(ctx: CanvasRenderingContext2D, text: string, y: number, weight: number, size: number, color: string, max = 1500) {
   fit(ctx, text, weight, size, max); ctx.fillStyle = color; ctx.textAlign = "center"; ctx.fillText(text, W / 2, y);
 }
-function stone(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, black: boolean) {
+export function stone(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, black: boolean) {
   const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
   if (black) { g.addColorStop(0, "#5b6170"); g.addColorStop(0.65, "#0b0d12"); } else { g.addColorStop(0, "#ffffff"); g.addColorStop(0.7, "#e2e6ec"); g.addColorStop(1, "#aab2bf"); }
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
   if (!black) { ctx.lineWidth = 2; ctx.strokeStyle = "#9aa3b2"; ctx.stroke(); }
 }
-function boardCorner(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number) {
+export function boardCorner(ctx: CanvasRenderingContext2D, x: number, y: number, dx: number, dy: number) {
   ctx.save(); ctx.strokeStyle = SOFT; ctx.lineWidth = 2;
   for (let i = 0; i < 6; i++) {
     ctx.beginPath(); ctx.moveTo(x, y + dy * i * 44); ctx.lineTo(x + dx * 220, y + dy * i * 44); ctx.stroke();
@@ -77,7 +77,7 @@ function trophy(ctx: CanvasRenderingContext2D, cx: number, cy: number, [light, m
 }
 
 const images = new Map<string, Promise<HTMLImageElement>>();
-function loadImage(src: string) {
+export function loadImage(src: string) {
   let p = images.get(src);
   if (!p) {
     p = new Promise<HTMLImageElement>((ok, bad) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => bad(new Error("image")); im.src = src; });

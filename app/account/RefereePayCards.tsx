@@ -23,7 +23,7 @@ export function RefereePayCards() {
     let live = true;
     staffDb()?.rpc("gt_my_payouts_v1").then(({ data }) => {
       if (!live) return;
-      const list = ((data?.ok ? data.items : []) as Item[]).filter((i) => i.kind === "referee" && !i.cancelled_at).sort(byNewest);
+      const list = ((data?.ok ? data.items : []) as Item[]).filter((i) => (i.kind === "referee" || i.kind === "staff") && !i.cancelled_at).sort(byNewest);
       setItems(list);
     });
     return () => { live = false; };
@@ -49,7 +49,7 @@ export function PayCard({ it }: { it: Item }) {
             <path d="M4 15.5a6.5 6.5 0 1 0 13 0V14h11v-3.5H14.5" /><circle cx="10.5" cy="15.5" r="2" /><path d="M20 6.5l1.3-2.6M24.5 7.5l2.3-1.8M16.5 6l-.4-2.8" />
           </svg>
         </span>
-        <h3 className="text-xl font-bold text-white sm:text-2xl">ค่าตอบแทนกรรมการ</h3>
+        <h3 className="text-xl font-bold text-white sm:text-2xl">{it.kind === "staff" ? "ค่าตอบแทนสต๊าฟ" : "ค่าตอบแทนกรรมการ"}</h3>
       </header>
       <div className="h-1.5 bg-[linear-gradient(90deg,#c9971f,#f6dc7a,#c9971f)]" />
       <div className="relative space-y-4 px-4 py-4 sm:px-6 sm:py-5">

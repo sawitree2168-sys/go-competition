@@ -9,6 +9,7 @@ import { thaiDate } from "@/lib/division-display";
 import { DEFAULT_TEMPLATE, drawCertificate, type Cert, type Template } from "@/app/athletes/[id]/certificate-draw";
 import { pdfFirstPageToJpeg } from "./pdf-to-image";
 import ResultReview from "./ResultReview";
+import CrewCerts from "./CrewCerts";
 import OrganizerShell from "../../_lib/OrganizerShell";
 
 type Signer = { name: string; title: string };
@@ -70,6 +71,10 @@ function Certificates({ id }: { id: string }) {
       <section className="space-y-3 rounded-2xl border border-[var(--gt-line)] bg-[var(--gt-surface)] p-4">
         <h2 className="text-lg font-bold">3. เปิดให้นักกีฬาดาวน์โหลด</h2>
         <OpenSettings id={id} open={event.certificates_open} signers={event.certificate_signers ?? []} hasTemplate={Boolean(event.certificate_template)} pending={pending} onSaved={load} />
+      </section>
+      <section className="space-y-3 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-4">
+        <h2 className="text-lg font-bold">4. ใบประกาศกรรมการ / สต๊าฟ</h2>
+        <CrewCerts id={id} event={event} />
       </section>
     </div>
   );

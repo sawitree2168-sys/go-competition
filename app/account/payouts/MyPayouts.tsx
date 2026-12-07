@@ -175,7 +175,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
       <header>
         <div className="flex items-center gap-3 bg-[#0a1f4d] px-4 py-3 sm:px-6 sm:py-4">
           <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-[2.5px] border-[#e3b23c] text-[#e3b23c] sm:h-14 sm:w-14">
-            {it.kind === "referee" ? (
+            {it.kind !== "prize" ? (
               <svg viewBox="0 0 32 32" className="h-6 w-6 sm:h-8 sm:w-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 15.5a6.5 6.5 0 1 0 13 0V14h11v-3.5H14.5" /><circle cx="10.5" cy="15.5" r="2" /><path d="M20 6.5l1.3-2.6M24.5 7.5l2.3-1.8M16.5 6l-.4-2.8" />
               </svg>
@@ -185,7 +185,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
               </svg>
             )}
           </span>
-          <h2 className="min-w-0 flex-1 text-xl font-bold text-white sm:text-2xl">{it.kind === "referee" ? "ค่าตอบแทนกรรมการ" : "เงินรางวัล"}</h2>
+          <h2 className="min-w-0 flex-1 text-xl font-bold text-white sm:text-2xl">{it.kind === "staff" ? "ค่าตอบแทนสต๊าฟ" : it.kind === "referee" ? "ค่าตอบแทนกรรมการ" : "เงินรางวัล"}</h2>
           <span className="shrink-0 text-xs text-[#c7d6f2] sm:text-sm">เลขที่ {it.doc_no}</span>
         </div>
         <div className="h-1.5 bg-[linear-gradient(90deg,#c9971f,#f6dc7a,#c9971f)]" />
@@ -203,11 +203,11 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-9 w-9 shrink-0 text-[#0a1f4d]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
               <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 13.5h.01M12 13.5h.01M16 13.5h.01M8 17h.01M12 17h.01M16 17h.01" strokeWidth="2.6" />
             </svg>
-            <div><p className="text-sm text-[#5b6f88]">{it.kind === "referee" ? "วันที่ปฏิบัติหน้าที่" : "วันที่แข่งขัน"}</p><p className="text-lg font-bold text-[#0a1f4d]">{(it.work_date ?? it.event_date) ? thaiLongDate((it.work_date ?? it.event_date)!) : "—"}</p></div>
+            <div><p className="text-sm text-[#5b6f88]">{it.kind !== "prize" ? "วันที่ปฏิบัติหน้าที่" : "วันที่แข่งขัน"}</p><p className="text-lg font-bold text-[#0a1f4d]">{(it.work_date ?? it.event_date) ? thaiLongDate((it.work_date ?? it.event_date)!) : "—"}</p></div>
           </div>
           <div className="h-[2px] bg-[#e3b23c]" />
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <p className="text-xl font-bold text-[#0a1f4d]">{it.kind === "referee" ? "ค่าตอบแทน" : "เงินรางวัล"}</p>
+            <p className="text-xl font-bold text-[#0a1f4d]">{it.kind !== "prize" ? "ค่าตอบแทน" : "เงินรางวัล"}</p>
             <p className="text-right"><span className="text-4xl font-bold text-[#c9971f] sm:text-5xl">{formatBaht(it.amount).replace(/\.00$/, "")}</span> <span className="text-xl font-bold text-[#0a1f4d]">บาท</span></p>
           </div>
           <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">

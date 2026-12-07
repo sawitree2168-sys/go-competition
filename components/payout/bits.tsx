@@ -6,7 +6,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import { BUCKET, DOC_STATUS, PAY_STATUS, RECEIPT_STATUS } from "@/lib/payout-docs.mjs";
 
 export type PayoutItem = {
-  id: string; tournament_id: string; tournament: string; event_date: string | null; kind: "referee" | "prize"; recipient_label: string;
+  id: string; tournament_id: string; tournament: string; event_date: string | null; kind: "referee" | "staff" | "prize"; recipient_label: string;
   title: string; detail: string | null; amount: number; doc_no: string;
   id_name: string | null; address: string | null; phone: string | null; method: "cash" | "transfer" | null;
   bank_name: string | null; account_name: string | null; account_no: string | null;

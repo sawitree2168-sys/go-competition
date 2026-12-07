@@ -6,7 +6,7 @@ import { track } from "@/lib/track";
 import { saveFile } from "@/lib/save-file";
 
 export type ReceiptItem = {
-  doc_no: string; kind: "referee" | "prize"; title: string; detail: string | null; amount: number; tournament: string; event_date: string | null;
+  doc_no: string; kind: "referee" | "staff" | "prize"; title: string; detail: string | null; amount: number; tournament: string; event_date: string | null;
   id_name: string | null; address: string | null; phone: string | null; method: "cash" | "transfer" | null;
   bank_name: string | null; account_name: string | null; account_no: string | null;
   guardian: boolean; guardian_name: string | null; guardian_relation: string | null;

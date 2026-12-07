@@ -18,7 +18,7 @@ import { BUCKET, DOC_STATUS, FIELD_LABEL, KIND_LABEL, MAX_FILE, METHOD_LABEL, PA
 type Ev = { id: string; title: string; event_date: string | null };
 type PrizeRow = { athlete_id: string; go_id: string | null; name: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null };
 type MissFilter = "" | "missing" | "paid_missing" | "all3" | "account" | "id_copy" | "receipt";
-type Cand = { referees: { user_id: string; name: string }[]; volunteers?: number; winners: { athlete_id: string; name: string; go_id: string | null; division: string; pool: string | null; place: number; cash: number; has_account: boolean }[]; title: string };
+type Cand = { referees: { user_id: string; name: string }[]; volunteers?: number; staff?: { user_id: string; name: string; duty: string | null }[]; staff_volunteers?: number; winners: { athlete_id: string; name: string; go_id: string | null; division: string; pool: string | null; place: number; cash: number; has_account: boolean }[]; title: string };
 
 const input = "min-h-11 w-full rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base";
 const placeText = (p: number) => (p === 1 ? "ชนะเลิศ" : `รองชนะเลิศอันดับ ${p - 1}`);
@@ -63,7 +63,8 @@ function Payouts() {
   useEffect(() => {
     queueMicrotask(() => {
       const ev = new URLSearchParams(location.search).get("event");
-      if (ev) setF((x) => ({ ...x, event: ev }));
+      const kind = new URLSearchParams(location.search).get("kind");
+      if (ev) setF((x) => ({ ...x, event: ev, kind: kind && kind in KIND_LABEL ? kind : x.kind }));
       void load();
     });
   }, [load]);
@@ -242,7 +243,7 @@ function EventReceiptSettings({ events, initial, onSaved }: { events: Ev[]; init
 function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string; onAdded: () => Promise<void> }) {
   const [ev, setEv] = useState(initial || events[0]?.id || "");
   const [cand, setCand] = useState<Cand | null>(null);
-  const [draft, setDraft] = useState<{ kind: "referee" | "prize"; user?: string; athlete?: string; label: string; title: string; detail: string; amount: string } | null>(null);
+  const [draft, setDraft] = useState<{ kind: "referee" | "staff" | "prize"; user?: string; athlete?: string; label: string; title: string; detail: string; amount: string } | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -264,7 +265,7 @@ function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string;
     <section className="gt-card space-y-3 border-2 border-[var(--gt-cta)] p-4">
       <label className="block space-y-1"><span className="font-semibold">งาน</span>
         <select className={input} value={ev} onChange={(e) => { setEv(e.target.value); setDraft(null); }}>{events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}</select></label>
-      {!cand ? <p className="text-[var(--gt-muted)]">กำลังโหลด…</p> : <div className="grid gap-3 lg:grid-cols-2">
+      {!cand ? <p className="text-[var(--gt-muted)]">กำลังโหลด…</p> : <div className="grid gap-3 lg:grid-cols-3">
         <div className="space-y-2">
           <h3 className="font-bold">กรรมการของงานนี้</h3>
           {(cand.volunteers ?? 0) > 0 && <p className="text-sm text-[var(--gt-muted)]">🤝 กรรมการจิตอาสา {cand.volunteers} คนไม่แสดงในรายการนี้ (ไม่มีค่าตอบแทน) · เปลี่ยนประเภทได้ที่หน้า “จัดการกรรมการ”</p>}
@@ -273,6 +274,17 @@ function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string;
             <button key={r.user_id} type="button" onClick={() => setDraft({ kind: "referee", user: r.user_id, label: r.name, title: cand.title, detail: "กรรมการ", amount: "" })}
               className="flex min-h-12 w-full items-center justify-between rounded-xl border-2 border-[var(--gt-line)] px-3 text-left hover:border-[var(--gt-cta)]">
               <span><b>{r.name}</b> <span className="text-sm text-[var(--gt-muted)]">· {KIND_LABEL.referee}</span></span><span aria-hidden="true">＋</span>
+            </button>
+          ))}
+        </div>
+        <div className="space-y-2">
+          <h3 className="font-bold">สต๊าฟของงานนี้</h3>
+          {(cand.staff_volunteers ?? 0) > 0 && <p className="text-sm text-[var(--gt-muted)]">🤝 สต๊าฟจิตอาสา {cand.staff_volunteers} คนไม่แสดงในรายการนี้</p>}
+          {(cand.staff ?? []).length === 0 && <p className="text-sm text-[var(--gt-muted)]">ยังไม่มีสต๊าฟที่ได้ค่าตอบแทน (เพิ่มได้ที่หน้า “จัดการกรรมการ” ส่วนสต๊าฟ)</p>}
+          {(cand.staff ?? []).map((r) => (
+            <button key={r.user_id} type="button" onClick={() => setDraft({ kind: "staff", user: r.user_id, label: r.name, title: cand.title, detail: r.duty ? `สต๊าฟ · ${r.duty}` : "สต๊าฟ", amount: "" })}
+              className="flex min-h-12 w-full items-center justify-between rounded-xl border-2 border-[var(--gt-line)] px-3 text-left hover:border-[var(--gt-cta)]">
+              <span><b>{r.name}</b> <span className="text-sm text-[var(--gt-muted)]">· {KIND_LABEL.staff}{r.duty ? ` · ${r.duty}` : ""}</span></span><span aria-hidden="true">＋</span>
             </button>
           ))}
         </div>
@@ -291,7 +303,7 @@ function AddItems({ events, initial, onAdded }: { events: Ev[]; initial: string;
         <div className="space-y-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3">
           <p className="font-bold">{KIND_LABEL[draft.kind]} · {draft.label}</p>
           <label className="block space-y-1"><span className="text-sm font-semibold">ชื่องาน (แสดงบนใบรับเงิน)</span><input className={input} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
-          <label className="block space-y-1"><span className="text-sm font-semibold">{draft.kind === "referee" ? "หน้าที่กรรมการ" : "รุ่นการแข่งขันและรางวัล"}</span><input className={input} value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.target.value })} /></label>
+          <label className="block space-y-1"><span className="text-sm font-semibold">{draft.kind === "prize" ? "รุ่นการแข่งขันและรางวัล" : draft.kind === "staff" ? "หน้าที่สต๊าฟ" : "หน้าที่กรรมการ"}</span><input className={input} value={draft.detail} onChange={(e) => setDraft({ ...draft, detail: e.target.value })} /></label>
           <label className="block space-y-1"><span className="text-sm font-semibold">จำนวนเงิน (บาท)</span><input className={input} inputMode="decimal" value={draft.amount} onChange={(e) => setDraft({ ...draft, amount: e.target.value.replace(/[^0-9.]/g, "") })} /></label>
           {Number(draft.amount) > 0 && <p className="text-sm">({bahtText(Number(draft.amount))})</p>}
           <div className="flex gap-2"><button type="button" disabled={busy} onClick={() => void save()} className="gt-cta-btn min-h-11 px-5 font-bold disabled:opacity-60">บันทึกรายการ</button><button type="button" onClick={() => setDraft(null)} className="gt-outline-btn min-h-11 px-4">ยกเลิก</button></div>
