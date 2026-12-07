@@ -6,6 +6,9 @@ import AthleteAvatar from '@/components/AthleteAvatar';
 import ChooseAcademy from '@/components/ChooseAcademy';
 import Certificates from '@/app/athletes/[id]/Certificates';
 import {PrizeMoneyCards} from '@/app/account/PrizeMoneyCards';
+import MyPrizes from '@/app/account/prizes/MyPrizes';
+import MyPayouts from '@/app/account/payouts/MyPayouts';
+import MyAcademies from '@/app/account/photo/MyAcademies';
 import {awardOf} from '@/lib/certificate.mjs';
 import {staffDb} from '@/app/organizer/_lib/staff';
 import {DisplayModeToggle,type DisplayMode} from '@/app/institution/_ui/DisplayMode';
@@ -19,7 +22,9 @@ import {Icon,Cup,TabIcon} from './ProfileIcons';
 import './athlete-profile.css';
 
 export type ProfileExtras={athleteId?:string|null;institution?:string|null;
-  /** site level (current_rank) when the association directory has none */ rank?:string|null;certs?:Cert[];ranking?:{rank:number;delta:number|null}|null;posters?:Record<string,string>;
+  /** site level (current_rank) when the association directory has none */ rank?:string|null;
+  /** institutions linked in the institution system (gt_academy_memberships) */ academies?:{id:string;name:string}[];
+  /** award places per imported event (event_id → last place that receives an award); events without a rule use DEFAULT_AWARD_PLACES */ awardRules?:Record<string,number>;certs?:Cert[];ranking?:{rank:number;delta:number|null}|null;posters?:Record<string,string>;
   /** design preview only (never set by real pages): show the owner layout without signing in */ previewOwner?:boolean};
 type Tab='overview'|'history'|'certificates'|'money'|'roles';
 type Access={athlete?:{id:string;go_id:string}|null;academies?:unknown[];referee?:unknown[];events?:unknown[];organizers?:{status:string}[];platform_role?:string|null};
@@ -28,25 +33,40 @@ type Access={athlete?:{id:string;go_id:string}|null;academies?:unknown[];referee
 function useOwner(athleteId:string|null|undefined,goId:string|null|undefined){
   const [access,setAccess]=useState<Access|null>(null);
   const [level,setLevel]=useState<string|null>(null);
+  const [academies,setAcademies]=useState<{id:string;name:string}[]|null>(null);
   useEffect(()=>{
     const db=staffDb();if(!db)return;let live=true;
     void db.auth.getSession().then(async({data})=>{if(!data.session)return;const r=await db.rpc('gt_my_access_v1');if(!live||r.error)return;setAccess(r.data as Access);
       // the owner's own level setting (kyu chosen in their profile) when the directory has none
-      const l=await db.rpc('gt_my_level_v1');const v=l.data as {dan:boolean;dan_rank:string|null;kyu:number|null}|null;if(live&&v)setLevel(v.dan?v.dan_rank:v.kyu!=null?`${v.kyu} คิว`:null);});
+      const l=await db.rpc('gt_my_level_v1');const v=l.data as {dan:boolean;dan_rank:string|null;kyu:number|null}|null;if(live&&v)setLevel(v.dan?v.dan_rank:v.kyu!=null?`${v.kyu} คิว`:null);
+      const m=await db.rpc('gt_my_student_academies_v1');if(live&&m.data?.ok)setAcademies(((m.data.mine??[]) as {id:string;name:string}[]).map(x=>({id:x.id,name:x.name})));});
     return()=>{live=false;};
   },[]);
   const a=access?.athlete;
   const owner=!!a&&((!!athleteId&&a.id===athleteId)||(!!goId&&a.go_id===goId));
-  return {owner,access:owner?access:null,level:owner?level:null};
+  return {owner,access:owner?access:null,level:owner?level:null,academies:owner?academies:null};
 }
 
-/** Highlights: real certificates with an award, then real history placings 1–3 (never invented). */
-function highlights(certs:Cert[],events:Event[]){
-  const out:{key:string;title:string;place:string;tone:'gold'|'silver'|'bronze';date:string|null}[]=[];
-  for(const c of certs){const a=awardOf(c);if(!a.ready||a.template!=='award')continue;const tone=(['gold','silver','bronze'] as const).includes(a.tone as 'gold')?a.tone as 'gold':'gold';out.push({key:`c:${c.tournament_id}|${c.division_id}`,title:`${c.title} (${c.division})`,place:a.award,tone,date:c.event_date});}
-  for(const e of events){const pl=e.placing;if(!pl||pl.place>3)continue;if(out.some(o=>o.title.startsWith(e.title)))continue;out.push({key:`h:${e.id}|${e.division}`,title:`${e.title} (${e.division})`,place:pl.place===1?'ชนะเลิศ':`อันดับ ${pl.place}`,tone:pl.place===1?'gold':pl.place===2?'silver':'bronze',date:e.date});}
+/** Award places for imported events whose organiser rule is not recorded yet (site events use their own certificate rules). */
+export const DEFAULT_AWARD_PLACES=3;
+type Tone='gold'|'silver'|'bronze'|'award';
+/**
+ * Awards by each event's own rule, never invented:
+ * - this site's events: the certificate the organiser confirmed (placement 1–6 by that division's prize rule, Friendship medals by wins)
+ * - imported events: placings within that event's award places (awardRules, default DEFAULT_AWARD_PLACES)
+ */
+export function awardsOf(certs:Cert[],events:Event[],rules:Record<string,number>={}){
+  const out:{key:string;title:string;place:string;tone:Tone;date:string|null;source:'certificate'|'history'}[]=[];
+  for(const c of certs){const a=awardOf(c);if(!a.ready||a.template!=='award')continue;
+    const tone:Tone=a.tone==='gold'||a.tone==='silver'||a.tone==='bronze'?a.tone:'award';
+    out.push({key:`c:${c.tournament_id}|${c.division_id}`,title:`${c.title} (${c.division})`,place:a.award,tone,date:c.event_date,source:'certificate'});}
+  for(const e of events){const pl=e.placing;if(!pl)continue;
+    const limit=rules[e.id]??DEFAULT_AWARD_PLACES;if(pl.place>limit)continue;
+    if(e.id.startsWith('web:')||out.some(o=>o.source==='certificate'&&o.title.startsWith(e.title)))continue;
+    out.push({key:`h:${e.id}|${e.division}`,title:`${e.title} (${e.division})`,place:pl.place===1?'ชนะเลิศ':`อันดับ ${pl.place}`,tone:pl.place===1?'gold':pl.place===2?'silver':pl.place===3?'bronze':'award',date:e.date,source:'history'});}
   return out.sort((a,b)=>String(b.date??'').localeCompare(String(a.date??'')));
 }
+function AwardIcon({tone,className}:{tone:Tone;className?:string}){return tone==='award'?<Icon.award className={`${className} text-[#6d3fc9]`}/>:<Cup tone={tone} className={className}/>;}
 
 function SectionHeader({icon,title,right}:{icon:'home'|'trophy'|'certificate'|'money'|'institution'|'chart';title:string;right?:React.ReactNode}){
   const bg=assetUrl(PROFILE_ASSETS.sectionHeader);
@@ -75,11 +95,14 @@ export default function AthleteProfileV1({profile:all,extras={}}:{profile:Athlet
   const certs=(extras.certs??[]).filter(c=>year==null||(c.event_date??'').startsWith(String(year)));
   const signed=useOwner(extras.athleteId,all.go_id);
   const owner=signed.owner||!!extras.previewOwner,access=signed.access;
+  // institution system first (owner sees own live list), then the public link list, then the registration text
+  const academyList=signed.academies?.length?signed.academies:extras.academies??[];
   const [tab,setTab]=useState<Tab>('overview');
   const [sub,setSub]=useState<'events'|'rounds'|'rivals'|'level'>('events');
+  const [money,setMoney]=useState<'cards'|'account'|'docs'>('cards');
   const [mode,setModeState]=useState<DisplayMode>(()=>{try{return typeof window!=='undefined'&&window.localStorage.getItem('gt-profile-view')==='table'?'table':'cards';}catch{return 'cards';}});
   const setMode=(v:DisplayMode)=>{setModeState(v);try{window.localStorage.setItem('gt-profile-view',v);}catch{}};
-  const s=p.stats;const hl=highlights(certs,events);
+  const s=p.stats;const hl=awardsOf(certs,events,extras.awardRules);
   const rankLabel=lv?.current?.label??extras.rank??signed.level??null;
   const tabs:{id:Tab;label:string;short:string;icon:'home'|'trophy'|'certificate'|'money'|'institution'}[]=[
     {id:'overview',label:'ภาพรวม',short:'ภาพรวม',icon:'home'},
@@ -109,7 +132,7 @@ export default function AthleteProfileV1({profile:all,extras={}}:{profile:Athlet
         <h1><Words text={p.full_name}/></h1>
         <ul className="ap-facts">
           {p.go_id&&<li><Icon.id/><span>รหัส GO : {p.go_id}</span></li>}
-          <li><Icon.school/><span>สังกัด : {extras.institution||'ไม่ระบุสถาบัน'}</span></li>
+          <li><Icon.school/><span>สังกัด : {academyList.length?academyList.map((a,i)=><span key={a.id}>{i>0&&', '}<Link href={`/institutions/${a.id}`} className="underline underline-offset-2">{a.name}</Link></span>):(extras.institution||'ไม่ระบุสถาบัน')}</span></li>
         </ul>
         {owner&&<Link href="/account/photo" className="ap-edit"><Icon.edit/>แก้ไขรูปโปรไฟล์</Link>}
       </div>
@@ -152,9 +175,11 @@ export default function AthleteProfileV1({profile:all,extras={}}:{profile:Athlet
             <li><Cup tone="gold" className="h-5 w-5"/>เข้าร่วม<b>{s.events} รายการ</b></li>
             <li><Icon.check className="h-5 w-5 text-[#1f9d55]"/>ชนะ<b>{s.wins} กระดาน</b></li>
             <li><Icon.x className="h-5 w-5 text-[#d6324f]"/>แพ้<b>{s.losses} กระดาน</b></li>
+            {s.draws>0&&<li><span className="h-5 w-5 text-center font-bold text-[#41556f]">=</span>เสมอ<b>{s.draws} กระดาน</b></li>}
           </ul></div>
           <div className="ap-awards"><h3><Cup tone="gold" className="h-5 w-5"/>รางวัลสำคัญ</h3>
-            {hl.length?<ul>{hl.slice(0,5).map(h=><li key={h.key}><Cup tone={h.tone} className="h-5 w-5"/><span><b>{h.place}</b> – <Words text={h.title}/></span></li>)}</ul>:<p className="ap-empty">ยังไม่มีรางวัลที่บันทึกในระบบ</p>}
+            {hl.length?<ul>{hl.slice(0,6).map(h=><li key={h.key}><AwardIcon tone={h.tone} className="h-5 w-5"/><span><b>{h.place}</b> – <Words text={h.title}/></span></li>)}</ul>:<p className="ap-empty">ยังไม่มีรางวัลที่บันทึกในระบบ</p>}
+            {hl.length>6&&<button type="button" className="ap-link" onClick={()=>setTab('history')}>ดูทั้งหมด {hl.length} รายการ →</button>}
           </div>
         </div>
         <div className="ap-overview-grid">
@@ -197,18 +222,21 @@ export default function AthleteProfileV1({profile:all,extras={}}:{profile:Athlet
 
       {tab==='money'&&owner&&<>
         <SectionHeader icon="money" title="เงินรางวัล"/>
-        <PrizeMoneyCards/>
-        <div className="ap-links"><Link href="/account/prizes">บัญชีรับเงินรางวัล / รูปยืนยันรางวัล →</Link><Link href="/account/payouts">เอกสารการรับเงิน →</Link></div>
-        <p className="ap-note">เห็นเฉพาะเจ้าของบัญชี · สถานะ “ได้รับแล้ว” ขึ้นเมื่อผู้จัดบันทึกการโอนเท่านั้น</p>
+        <div className="ap-subbar"><div className="ap-subtabs" role="group" aria-label="เงินรางวัล">
+          {([['cards','ประวัติเงินรางวัล'],['account','บัญชีรับเงิน / รูปยืนยัน'],['docs','เอกสารรับเงิน']] as const).map(([k,t])=><button key={k} type="button" aria-pressed={money===k} onClick={()=>setMoney(k)}>{t}</button>)}
+        </div></div>
+        <div className="ap-money">{money==='cards'?<><PrizeMoneyCards/><p className="ap-note">สถานะ “ได้รับแล้ว” ขึ้นเมื่อผู้จัดบันทึกการโอนเท่านั้น · ยอดเงินตามที่ผู้จัดกำหนดในแต่ละรุ่น</p></>:money==='account'?<MyPrizes/>:<MyPayouts/>}</div>
+        <p className="ap-note">🔒 เห็นเฉพาะเจ้าของบัญชี · เลขบัญชี บัตรประชาชน และเอกสารรับเงิน ไม่แสดงในโปรไฟล์สาธารณะ</p>
       </>}
 
       {tab==='roles'&&owner&&<>
         <SectionHeader icon="institution" title="สังกัด / บทบาท"/>
         <div className="ap-roles">
-          <p><b>สังกัดปัจจุบัน :</b> {extras.institution||'ยังไม่ระบุ'}</p>
+          <p><b>สังกัดปัจจุบัน :</b> {academyList.length?academyList.map(a=>a.name).join(', '):(extras.institution||'ยังไม่ระบุ')}</p>
           <div className="ap-role-chips"><span>นักกีฬา</span>{(access?.referee?.length??0)>0&&<span>กรรมการ</span>}{(access?.academies?.length??0)>0&&<span>สถาบัน</span>}{(access?.events?.length??0)>0&&<span>แอดมินจับคู่ประจำงาน</span>}{(access?.organizers??[]).some(o=>o.status==='active')&&<span>ผู้จัด</span>}</div>
           <p className="ap-note">สลับไปบทบาทอื่นได้ที่ปุ่ม “โหมด” ด้านบนของเว็บไซต์ (เฉพาะบทบาทที่ได้รับอนุญาต)</p>
-          <ChooseAcademy athleteId={extras.athleteId??undefined}/>
+          <div className="ap-academies"><MyAcademies/></div>
+          <details className="ap-more"><summary>ค้นหาสถาบันจากชื่อ / คุณครูที่สอน</summary><ChooseAcademy athleteId={extras.athleteId??undefined}/></details>
           <div className="ap-links"><Link href="/account">ตั้งค่าบัญชี / เปลี่ยนชื่อ →</Link><Link href="/my-applications">สถานะการสมัคร →</Link></div>
         </div>
       </>}

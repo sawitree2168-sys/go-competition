@@ -133,3 +133,5 @@
 .ap-portfolio-btn:disabled{opacity:.75;cursor:not-allowed}
 .ap-portfolio small{grid-column:3;justify-self:center;font-size:12px;color:#8a6a00;margin-top:-6px}
 @media(max-width:370px){.ap-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.ap-stat b{font-size:19px}.ap-stat span{font-size:13px}}
+.ap-money{display:grid;gap:12px}.ap-academies{border:1.5px solid #dbe4f2;border-radius:12px;padding:12px}
+.ap-more summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--ap-blue);cursor:pointer}.ap-academies{border:0;padding:0}
