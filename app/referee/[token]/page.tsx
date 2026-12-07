@@ -13,6 +13,7 @@ import { METHODS, buildResult, formFromResult, needsWinner, summaryLine } from "
 import { divisionLabel, divisionSortValue } from "@/lib/division-display";
 import RefereeStatus from "./RefereeStatus";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import { saveMode } from "@/lib/modes.mjs";
 
 type Side = { id: string; name: string | null; institution: string | null; rank?: string | null; photo?: string | null; score?: number; checked_in: boolean };
 type Table = {
@@ -111,7 +112,28 @@ export default function RefereePage({ params }: { params: Promise<{ token: strin
   );
 }
 
+/** Signed-in account's own athlete profile (from gt_my_access_v1), so a referee can jump to it from the referee menu. */
+function useMyProfile() {
+  const [me, setMe] = useState<{ user: string; athlete: { id: string; name: string | null; go_id: string | null } | null } | null>(null);
+  useEffect(() => {
+    const db = staffDb();
+    if (!db) return;
+    let live = true;
+    (async () => {
+      const { data: s } = await db.auth.getSession();
+      const user = s.session?.user.id;
+      if (!user) return;
+      const { data } = await db.rpc("gt_my_access_v1");
+      const a = data?.athlete;
+      if (live) setMe({ user, athlete: a && a.id ? { id: String(a.id), name: a.name ?? null, go_id: a.go_id ?? null } : null });
+    })();
+    return () => { live = false; };
+  }, []);
+  return me;
+}
+
 function TopBar({ opened, onSignOut }: { opened: Opened | null; onSignOut: () => void }) {
+  const me = useMyProfile();
   return (
     <header className="bg-[linear-gradient(180deg,#0d3f8f,#0a2f6e)] text-white shadow-md">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-3 sm:px-6">
@@ -133,6 +155,15 @@ function TopBar({ opened, onSignOut }: { opened: Opened | null; onSignOut: () =>
                   <p className="font-semibold">{opened.referee_name}</p>
                   <p className="text-xs text-[var(--gt-muted)]">ลิงก์ใช้ได้ถึง {new Date(opened.expires_at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</p>
                 </div>
+                {me?.athlete ? (
+                  <a href="/account" onClick={() => saveMode(me.user, "athlete", `athlete:${me.athlete!.id}`)}
+                    className="gt-cta-btn flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7Z" /></svg>
+                    โปรไฟล์นักกีฬาของฉัน
+                  </a>
+                ) : me ? (
+                  <a href="/account/link-athlete" className="gt-outline-btn flex min-h-11 w-full items-center justify-center text-sm">+ เชื่อมโปรไฟล์นักกีฬาของฉัน</a>
+                ) : null}
                 <div className="flex items-center justify-between text-sm">โหมดสี <ThemeToggle /></div>
                 <button type="button" onClick={onSignOut} className="gt-outline-btn min-h-11 w-full text-sm">ออกจากหน้ากรรมการ</button>
               </div>
