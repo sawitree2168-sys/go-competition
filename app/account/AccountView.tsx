@@ -12,6 +12,7 @@ import Welcome from "@/app/login/_ui/Welcome";
 import { RefereeEvents, type RefEvent } from "./RefereeEvents";
 import { RefereePayCards } from "./RefereePayCards";
 import { PrizeMoneyCards } from "./PrizeMoneyCards";
+import { MyCrewCertificates } from "./MyCrewCertificates";
 import NameEditor from "./NameEditor";
 import type { HistoryStats } from "@/lib/central-history";
 import { modesFromAccess } from "@/lib/modes.mjs";
@@ -128,6 +129,7 @@ export default function AccountView() {
       {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}
       {/* ค่าตอบแทนกรรมการ (own account only) — shown in the referee part, also for past events no longer in the list above */}
       {(!athleteMode || (typeof window !== "undefined" && window.location.hash === "#referee")) && <RefereePayCards />}
+      {me.athlete && <MyCrewCertificates athleteId={me.athlete.id} />}
       {!me.athlete && <section className="gt-card p-5">
         <h2 className="font-bold">เอกสารการรับเงิน</h2>
         <p className="mt-1 text-sm text-[var(--gt-muted)]">ค่าตอบแทนกรรมการ / เงินรางวัล · กรอกข้อมูลผู้รับ แนบสำเนาบัตร และดาวน์โหลดใบรับเงิน</p>

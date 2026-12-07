@@ -4,6 +4,9 @@ import PublicPage from '@/components/PublicPage';
 import HistoryProfileMobile from '@/components/HistoryProfileMobile';
 import BackLink from '@/components/BackLink';
 import {loadHistoryProfile} from '@/lib/central-history';
+import {publicDb} from '@/app/tournaments/[id]/_ui/data';
+import CrewCertificates from '@/app/athletes/[id]/CrewCertificates';
+import type {CrewCert} from '@/app/athletes/[id]/crew-certificate';
 // Served from cache and rebuilt at most every 60 s (was rebuilt on every visit; parents reopen these pages a lot).
 export const revalidate=60;
 export async function generateStaticParams(){return [];}
@@ -12,10 +15,19 @@ export async function generateMetadata({params}:{params:Promise<{goId:string}>})
  return {title:p?`${p.full_name} · โปรไฟล์นักกีฬา`:'โปรไฟล์นักกีฬา'};
 }
 /** Every athlete profile uses the same layout (approved 30 พ.ย. 2569): header card, development %, tabs, card/table views. */
+/** ใบประกาศกรรมการ / สต๊าฟ ของบัญชีที่ผูกกับ GO ID นี้ (เฉพาะงานที่ผู้จัดเปิดให้ดาวน์โหลด) */
+async function loadCrew(goId:string):Promise<{athleteId:string;certs:CrewCert[]}|null>{
+ const db=publicDb();if(!db||!/^GO[0-9-]{6,24}$/.test(goId))return null;
+ const {data,error}=await db.rpc('gt_crew_certificates_by_go_id_v1',{p_go_id:goId});
+ const r=data as {athlete_id:string|null;certs:CrewCert[]}|null;
+ return error||!r?.athlete_id||!r.certs?.length?null:{athleteId:r.athlete_id,certs:r.certs};
+}
 export default async function HistoryPage({params}:{params:Promise<{goId:string}>}){
- const p=await loadHistoryProfile(decodeURIComponent((await params).goId));if(!p)notFound();
+ const goId=decodeURIComponent((await params).goId);
+ const [p,crew]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null)]);if(!p)notFound();
  return <PublicPage fullWidth icon="athlete" title="โปรไฟล์นักกีฬา" sub={`ประวัติการแข่งขันปี ${p.coverage.year+543}`} current="/athletes">
   <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
   <div className="mt-3"><HistoryProfileMobile profile={p}/></div>
+  {crew&&<div className="mx-auto mt-4 max-w-2xl"><CrewCertificates certs={crew.certs} athleteId={crew.athleteId}/></div>}
  </PublicPage>;
 }
