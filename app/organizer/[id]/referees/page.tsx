@@ -292,6 +292,14 @@ function Referees({ id }: { id: string }) {
                 <button type="button" onClick={() => remove(r)} disabled={action.busy} className={`${dangerBtn} font-['Prompt',sans-serif]`}>ลบออก</button>
               </span>
               {r.pay_type !== "volunteer" && r.kind === "account" && "payout" in r && <div className="basis-full"><PayBox eventId={id} kind="referee" payout={r.payout ?? null} onChanged={load} /></div>}
+              {r.kind === "link" && <div className="basis-full rounded-xl border-2 border-dashed border-[#e3b23c] bg-[#fffaf0] p-3 text-sm">
+                <b>กรรมการคนนี้ยังไม่มีบัญชี</b> จึงยังทำ{r.pay_type !== "volunteer" ? "เอกสารรับเงินค่าตอบแทน และ" : ""}ใบประกาศกรรมการไม่ได้ (ใช้ลิงก์ลงผลได้อย่างเดียว)
+                <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+                  <li>ให้กรรมการเข้าสู่ระบบที่หน้า “เข้าสู่ระบบ” ด้วยชื่อ–นามสกุลหรือ GO ID ของตัวเอง + รหัสเริ่มต้นของนักกีฬา (ระบบเปิดบัญชีให้เอง)</li>
+                  <li>กลับมาหน้านี้ กด <b>“ผูกกับบัญชี”</b> ที่การ์ดนี้ — หรือค้นชื่อในช่องด้านบนแล้วกด “+ เพิ่มเป็นกรรมการ” (ใช้ได้แม้ลิงก์หมดอายุแล้ว)</li>
+                  <li>{r.pay_type !== "volunteer" ? "เพิ่มรายการค่าตอบแทนที่หน้าเอกสารการรับเงิน → กล่องค่าตอบแทนจะขึ้นที่การ์ดนี้" : "ใบประกาศกรรมการจะขึ้นในโปรไฟล์ของคนนี้"}</li>
+                </ol>
+              </div>}
             </li>
           ))}
         </ul>
