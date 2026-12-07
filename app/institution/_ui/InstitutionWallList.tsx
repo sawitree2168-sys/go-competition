@@ -1,6 +1,8 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import AthletePhotoViewer from "@/components/AthletePhotoViewer";
+import AthleteAvatar from "@/components/AthleteAvatar";
+import pattern from "@/components/ResultsPattern.module.css";
 import type {HistoryWall} from "@/lib/history-walllist";
 import type {FanData} from "@/lib/go-fan-data";
 import {roundsOf} from "@/lib/competition-day.mjs";
@@ -10,7 +12,9 @@ import "@/app/competition/competition.css";
 import styles from "./InstitutionResults.module.css";
 
 export type WallCell={round:number;opponent:string;board:number|null;colour:string;label:string;kind:string};
-export type WallRow={key:string;student?:Student;record:Rec;rounds:number;cells:WallCell[];score:number|null;sos:number|null;sosos:number|null;pos:number|null;roundLabel?:string};
+export type WallRow={key:string;student?:Student;record:Rec;rounds:number;cells:WallCell[];score:number|null;sos:number|null;sosos:number|null;pos:number|null;roundLabel?:string;
+ /** Award once the organizer confirmed results (same as the prizes page): 🏆 place or 🥇/🥈/🥉 medal. */
+ award?:string|null;medal?:"gold"|"silver"|"bronze"|null;wins?:number|null};
 
 /** Preserve source scores/rank; missing details never become invented wins, opponents or totals. */
 export function buildWallRow(record:Rec,student?:Student,data?:FanData,history?:HistoryWall):WallRow {
@@ -55,6 +59,7 @@ export default function InstitutionWallList({rows,mode}:{rows:WallRow[];mode:"ca
  const groups=new Map<string,WallRow[]>();
  for(const row of rows){const key=`${row.record.tournament_id}:${row.record.division_id}`;groups.set(key,[...(groups.get(key)??[]),row]);}
  if(!groups.size)groups.set("empty",[]);
+ const wins=(row:WallRow)=>row.wins??(row.record.games>0||row.record.wins>0?row.record.wins:"—");
  const who=(row?:WallRow)=><div className={styles.athlete}>{row?.student?<><AthletePhotoViewer name={row.student.name} src={row.student.photo}/><span><strong>{row.student.name}</strong><small>{row.student.rank??"—"}</small></span></>:<span>—</span>}</div>;
  const cell=(row:WallRow,round:number)=>{const c=row.cells.find(c=>c.round===round);return c?<button type="button" className={`${styles.roundResult} ${c.kind==="win"?styles.win:c.kind==="loss"?styles.loss:""}`} onClick={()=>setDetail({row,cell:c})} aria-label={`รอบ ${round} ${row.student?.name??"นักกีฬา"} ${c.label} พบ ${c.opponent}`}><b>{c.label}</b><small>{c.opponent}</small></button>:<span aria-label={`รอบ ${round} รอข้อมูล`}>—</span>;};
  return <>
@@ -62,9 +67,15 @@ export default function InstitutionWallList({rows,mode}:{rows:WallRow[];mode:"ca
      <h2>{first?.record.title??"รอข้อมูลรายการแข่งขัน"}<small style={{color:"#fff"}}>รุ่น {first?.record.division??"—"}</small></h2>
      {!group.length||group.every(r=>!r.cells.length)?<p className={styles.waiting}>ยังไม่มีรายละเอียดรายเกมที่โหลดได้ · แสดงเฉพาะข้อมูลที่ตรวจสอบแล้ว</p>:null}
      {mode==="table"?<div data-wall-scroll className={styles.tableScroll} tabIndex={0} role="region" aria-label={`ตารางวอลิส ${first?.record.title??"รอข้อมูล"}`}><table className={styles.wallTable}>
-       <thead><tr><th scope="col">อันดับ</th><th scope="col">รูป–ชื่อนักกีฬา</th><th scope="col">รุ่น</th>{nums.map(n=><th scope="col" key={n}>{first?.roundLabel??"รอบ"} {n}</th>)}<th scope="col">คะแนนรวม</th><th scope="col">SOS</th><th scope="col">SOSOS</th></tr></thead>
-       <tbody>{group.length?group.map(row=><tr key={row.key}><td>{row.pos??"—"}</td><td>{who(row)}</td><td>{row.record.division}</td>{nums.map(n=><td key={n}>{cell(row,n)}</td>)}<td>{row.score??"—"}</td><td>{row.sos??"—"}</td><td>{row.sosos??"—"}</td></tr>):<tr><td>—</td><td>—</td><td>—</td>{nums.map(n=><td key={n}>—</td>)}<td>—</td><td>—</td><td>—</td></tr>}</tbody>
-     </table></div>:<div className={styles.cards}>{(group.length?group:[null]).map((row,i)=><article key={row?.key??i}>{who(row??undefined)}<p>อันดับ {row?.pos??"—"} · รุ่น {row?.record.division??"—"}</p><div className={styles.roundGrid}>{nums.map(n=><div key={n}><b>รอบ {n}</b>{row?cell(row,n):"—"}</div>)}</div><dl className={styles.scores}><div><dt>คะแนนรวม</dt><dd>{row?.score??"—"}</dd></div><div><dt>SOS</dt><dd>{row?.sos??"—"}</dd></div><div><dt>SOSOS</dt><dd>{row?.sosos??"—"}</dd></div></dl></article>)}</div>}
+       <thead><tr><th scope="col">อันดับ</th><th scope="col">รูป–ชื่อนักกีฬา</th><th scope="col">รุ่น</th>{nums.map(n=><th scope="col" key={n}>{first?.roundLabel??"รอบ"} {n}</th>)}<th scope="col">ชนะ</th><th scope="col">คะแนนรวม</th><th scope="col">SOS</th><th scope="col">SOSOS</th><th scope="col">รางวัล</th></tr></thead>
+       <tbody>{group.length?group.map(row=><tr key={row.key}><td>{row.pos??"—"}</td><td>{who(row)}</td><td>{row.record.division}</td>{nums.map(n=><td key={n}>{cell(row,n)}</td>)}<td>{wins(row)}</td><td>{row.score??"—"}</td><td>{row.sos??"—"}</td><td>{row.sosos??"—"}</td><td>{row.award?<b style={{color:"#775900",whiteSpace:"nowrap"}}>{row.award}</b>:"—"}</td></tr>):<tr><td>—</td><td>—</td><td>—</td>{nums.map(n=><td key={n}>—</td>)}<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>}</tbody>
+     </table></div>:<div className={pattern.cards} data-results-view="cards">{group.length?group.map(row=><article key={row.key} className={pattern.card} data-top={row.medal==="gold"||(row.award&&row.pos!=null&&row.pos<=3)||undefined}>
+       <header><b data-place={row.medal==="gold"?1:row.medal==="silver"?2:row.medal==="bronze"?3:row.award?row.pos??undefined:undefined}>{row.pos!=null?`อันดับ ${row.pos}`:"อันดับ —"}</b><span>ชนะ {wins(row)}</span></header>
+       <div className={pattern.portrait} data-athlete-photo="true"><AthleteAvatar src={row.student?.photo} name={row.student?.name??""} variant="portrait" zoom/></div>
+       <h3 title={row.student?.name}>{row.student?.name??"—"}</h3>
+       <p className={pattern.school}>{row.student?.rank??"—"} • รุ่น {row.record.division}{row.award?<span className={pattern.award}>{row.award}</span>:null}</p>
+       <footer>คะแนน <b>{row.score??"—"}</b><span>SOS {row.sos??"—"}</span><span>SOSOS {row.sosos??"—"}</span></footer>
+      </article>):<p className={styles.waiting}>ยังไม่มีข้อมูล</p>}</div>}
    </section>;})}
    {detail&&<dialog ref={dialog} data-export-ignore="true" aria-label="รายละเอียดผลรายรอบ" className={styles.detail} onClose={()=>setDetail(null)} onClick={e=>{if(e.target===e.currentTarget)setDetail(null);}}><button type="button" autoFocus onClick={()=>setDetail(null)}>ปิด ✕</button><h2>{detail.row.student?.name??"นักกีฬา"} · รอบ {detail.cell.round}</h2><p>{detail.row.record.title} · {detail.row.record.division}</p><p>คู่แข่งขัน: {detail.cell.opponent}</p><p>โต๊ะ {detail.cell.board??"—"} · {detail.cell.colour}</p><strong>{detail.cell.label}</strong></dialog>}
  </>;

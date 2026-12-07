@@ -24,3 +24,5 @@
 .pattern .card{background:#fff;color:#12335e}.pattern .card[data-top]{background:#fffdf2}
 .pattern .card h3,.pattern .heading h2{color:#0a1f4d}.pattern .school{color:#3f5677}.pattern .card footer{color:#12335e}
 .pattern h3 a,.pattern .identity a{color:#0b3f86}
+
+.card[data-mine]{border:3px solid #16a34a;background:#effcf3}.pattern .card[data-mine]{background:#effcf3}.mine{display:block;font-style:normal;font-weight:700;color:#11733a;font-size:clamp(7px,1.9cqi,11px);line-height:1.3}.wall tbody tr[data-mine]{background:#dcf7e5!important;box-shadow:inset 6px 0 0 #16a34a}.wall tbody tr[data-mine] .mine{font-size:12px;margin-bottom:2px}
