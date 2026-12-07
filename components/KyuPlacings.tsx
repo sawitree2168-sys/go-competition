@@ -30,7 +30,7 @@ export default function KyuPlacings({ data }: { data: KyuPlacingsData }) {
   return (
     <section className="mt-4 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-3.5 shadow-[0_3px_0_#c7d9f2]" aria-label="ผลงานจากทำเนียบคิวสมาคม">
       <h2 className="text-[17px] font-bold text-[#0f3570]">🏅 ผลงานจากทำเนียบคิวสมาคม ({list.length})</h2>
-      <p className="mb-3 text-xs text-[#5b6f88]">เลขทะเบียนคิว {data.kyu_no}{data.kyu_level ? ` · ระดับ ${data.kyu_level}` : ""} · อันดับ/รางวัลที่สมาคมบันทึก (ไม่มีผลรายเกม จึงไม่นับในสถิติชนะ–แพ้)</p>
+      <p className="mb-3 text-xs text-[#5b6f88]">เลขทะเบียนคิว {data.kyu_no}{data.kyu_level ? ` · ระดับ ${data.kyu_level}${/^\d+$/.test(data.kyu_level) ? " คิว" : ""}` : ""} · อันดับ/รางวัลที่สมาคมบันทึก (ไม่มีผลรายเกม จึงไม่นับในสถิติชนะ–แพ้)</p>
       <ul className="grid gap-2 sm:grid-cols-2">{list.slice(0, 8).map(row)}</ul>
       {list.length > 8 && (
         <details className="mt-2">
