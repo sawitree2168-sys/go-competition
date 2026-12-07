@@ -1,5 +1,5 @@
 -- =====================================================================================================
--- GO ATHLETE PORTFOLIO V1 + Athlete Profile V1 support            (draft for owner review — NOT applied)
+-- GO ATHLETE PORTFOLIO V1 + Athlete Profile V1 support            (draft v2 for owner review — NOT applied)
 -- Owner request 7 Dec 2026. Additive only: new tables, new functions, one new private storage bucket.
 -- No existing table, column, row or function is changed or dropped.
 --
@@ -79,6 +79,15 @@ create table if not exists public.gt_event_award_rules (
 alter table public.gt_event_award_rules enable row level security;
 revoke all on public.gt_event_award_rules from anon, authenticated;
 
+-- ---------- 4b. Athlete privacy choices (public profile) ----------
+create table if not exists public.gt_athlete_privacy (
+  athlete_id uuid primary key references public.gt_athletes(id) on delete cascade,
+  show_institution boolean not null default true,   -- owner may hide the institution name on the public profile
+  updated_at timestamptz not null default now()
+);
+alter table public.gt_athlete_privacy enable row level security;
+revoke all on public.gt_athlete_privacy from anon, authenticated;
+
 -- ---------- 5. Private storage for portfolio photos / stored PDFs: portfolios/<uid>/... ----------
 insert into storage.buckets (id, name, public) values ('gt-portfolios', 'gt-portfolios', false) on conflict (id) do nothing;
 drop policy if exists "gt portfolios owner read" on storage.objects;
@@ -97,24 +106,51 @@ language sql stable security definer set search_path = public, gt_private as $$
   select a.* from public.gt_athletes a where a.claimed_by = auth.uid() and auth.uid() is not null limit 1
 $$;
 
-/** Verified data built on the server only (the browser cannot add results or awards). */
+/**
+ * Verified data built on the server only (the browser cannot add results or awards), every year:
+ * imported history (gt_history_profile_v1) + this site's verified games in published, non-test events
+ * (a site event that was also imported — same date and title — is counted once, from the import).
+ */
 create or replace function gt_private.portfolio_verified_v1(p_athlete uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, gt_private as $$
-declare a public.gt_athletes; v_hist jsonb;
+declare a public.gt_athletes; v_hist jsonb; v_events jsonb;
 begin
   select * into a from public.gt_athletes where id = p_athlete;
   if a.id is null then return null; end if;
-  v_hist := case when a.go_id ~ '^GO[0-9-]{6,24}$' then public.gt_history_profile_v1(a.go_id, null) end;   -- every year
+  v_hist := case when a.go_id ~ '^GO[0-9-]{6,24}$' then public.gt_history_profile_v1(a.go_id, null) end;
+  with hev as (
+    select g->>'event_id' event_id, g->>'title' title, g->>'event_date' d, (g->>'event_year')::int y, g->>'division' division,
+      count(*) filter (where g->>'kind' in ('played','walkover') and g->>'outcome' = 'win') w,
+      count(*) filter (where g->>'kind' in ('played','walkover') and g->>'outcome' = 'loss') l,
+      count(*) filter (where g->>'kind' in ('played','walkover') and g->>'outcome' = 'draw') dr
+    from jsonb_array_elements(coalesce(v_hist->'games', '[]'::jsonb)) g group by 1, 2, 3, 4, 5
+  ), sev as (
+    select 'web:' || t.id event_id, t.title, t.event_date::text d, extract(year from t.event_date)::int y, dv.name division,
+      count(*) filter (where m.winner_athlete_id = a.id) w,
+      count(*) filter (where m.winner_athlete_id is not null and m.winner_athlete_id <> a.id) l,
+      count(*) filter (where m.result_code = 'draw') dr
+    from public.gt_matches m
+    join public.gt_tournaments t on t.id = m.tournament_id and t.published and not coalesce(t.pairing_preview, false)
+    join public.gt_divisions dv on dv.id = m.division_id
+    where a.id in (m.black_athlete_id, m.white_athlete_id) and m.state = 'verified'
+      and not exists (select 1 from hev where hev.d = t.event_date::text
+        and lower(regexp_replace(hev.title, '\s', '', 'g')) = lower(regexp_replace(t.title, '\s', '', 'g')))
+    group by 1, 2, 3, 4, 5
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('event_id', e.event_id, 'title', e.title, 'date', e.d, 'year', e.y, 'division', e.division,
+      'wins', e.w, 'losses', e.l, 'draws', e.dr,
+      'placing', (select p from jsonb_array_elements(coalesce(v_hist->'placings', '[]'::jsonb)) p
+                  where p->>'event_id' = e.event_id and p->>'division' = e.division limit 1))
+    order by e.d desc nulls last), '[]'::jsonb) into v_events
+  from (select * from hev union all select * from sev) e;
   return jsonb_build_object(
     'athlete', jsonb_build_object('id', a.id, 'go_id', a.go_id, 'name', a.full_name, 'photo', a.avatar_url,
-       'level', v_hist->'level_history'->'current'),
-    'stats', v_hist->'stats',
-    'placings', coalesce(v_hist->'placings', '[]'::jsonb),
-    'events', coalesce((select jsonb_agg(distinct jsonb_build_object('event_id', g->>'event_id', 'title', g->>'title',
-        'date', g->>'event_date', 'division', g->>'division')) from jsonb_array_elements(v_hist->'games') g), '[]'::jsonb),
-    'certificates', coalesce((select jsonb_agg(to_jsonb(c)) from public.gt_athlete_certificates_v1(a.id) c), '[]'::jsonb),
+       'level', v_hist->'level_history'->'current', 'institution', a.school_name),
+    'events', v_events,
+    -- gt_athlete_certificates_v1 returns one jsonb array (not a set of rows)
+    'certificates', case when jsonb_typeof(public.gt_athlete_certificates_v1(a.id)) = 'array' then public.gt_athlete_certificates_v1(a.id) else '[]'::jsonb end,
     'award_rules', coalesce((select jsonb_object_agg(r.event_id, r.award_places) from public.gt_event_award_rules r
-        where r.event_id in (select g->>'event_id' from jsonb_array_elements(v_hist->'games') g)), '{}'::jsonb),
+        where r.event_id in (select e->>'event_id' from jsonb_array_elements(v_events) e)), '{}'::jsonb),
     'built_at', now());
 end $$;
 
@@ -233,21 +269,65 @@ begin
   select * into e from public.gt_portfolio_exports where id = l.export_id;
   update public.gt_portfolio_links set views = views + 1 where token = p_token;
   return jsonb_build_object('ok', true, 'created_at', e.created_at, 'fingerprint', e.fingerprint,
-    'athlete', (e.snapshot->'verified'->'athlete') - 'photo', 'stats', e.snapshot->'verified'->'stats',
-    'placings', e.snapshot->'verified'->'placings',
+    'athlete', (e.snapshot->'verified'->'athlete') - 'photo' - 'institution',
+    'events', coalesce((select jsonb_agg(jsonb_build_object('title', x->>'title', 'date', x->>'date', 'division', x->>'division',
+        'wins', x->'wins', 'losses', x->'losses', 'draws', x->'draws', 'placing', x->'placing'))
+      from jsonb_array_elements(e.snapshot->'verified'->'events') x), '[]'::jsonb),
     'certificates', coalesce((select jsonb_agg(jsonb_build_object('title', c->>'title', 'date', c->>'event_date', 'division', c->>'division',
         'kind', c->>'kind', 'pos', c->'pos', 'medal', c->>'medal', 'number', c->>'number'))
       from jsonb_array_elements(e.snapshot->'verified'->'certificates') c), '[]'::jsonb),
     'note', 'ข้อมูลจากผลการแข่งขันที่บันทึกในระบบ GO TOURNAMENT ณ วันที่สร้างเอกสาร ไม่ใช่การรับรองจากสถานศึกษา');
 end $$;
 
-/** Institutions of an athlete from the institution system (verified memberships of active academies). */
-create or replace function public.gt_public_athlete_academies_v1(p_athlete uuid) returns jsonb
+/** Public affiliation: institutions from the institution system, hidden when the athlete turned it off. Names only. */
+create or replace function public.gt_public_athlete_affiliation_v1(p_athlete uuid) returns jsonb
 language sql stable security definer set search_path = public, gt_private as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', ac.id, 'name', ac.name) order by ac.name), '[]'::jsonb)
-  from public.gt_academy_memberships m join public.gt_academies ac on ac.id = m.academy_id
-  where m.athlete_id = p_athlete and m.membership_status = 'verified' and ac.status = 'active' and ac.workspace_type = 'academy'
+  select case when coalesce((select show_institution from public.gt_athlete_privacy where athlete_id = p_athlete), true)
+    then jsonb_build_object('show', true, 'academies', coalesce((select jsonb_agg(jsonb_build_object('id', ac.id, 'name', ac.name) order by ac.name)
+      from public.gt_academy_memberships m join public.gt_academies ac on ac.id = m.academy_id
+      where m.athlete_id = p_athlete and m.membership_status = 'verified' and ac.status = 'active' and ac.workspace_type = 'academy'), '[]'::jsonb))
+    else jsonb_build_object('show', false, 'academies', '[]'::jsonb) end
 $$;
+
+create or replace function public.gt_my_privacy_v1() returns jsonb
+language plpgsql stable security definer set search_path = public, gt_private as $$
+declare a public.gt_athletes := gt_private.my_athlete_v1();
+begin
+  if a.id is null then return jsonb_build_object('ok', false, 'error', 'NO_ATHLETE'); end if;
+  return jsonb_build_object('ok', true, 'show_institution', coalesce((select show_institution from public.gt_athlete_privacy where athlete_id = a.id), true));
+end $$;
+
+create or replace function public.gt_my_privacy_set_v1(p_show_institution boolean) returns jsonb
+language plpgsql security definer set search_path = public, gt_private as $$
+declare a public.gt_athletes := gt_private.my_athlete_v1();
+begin
+  if a.id is null or p_show_institution is null then return jsonb_build_object('ok', false, 'error', 'NO_ATHLETE'); end if;
+  insert into public.gt_athlete_privacy (athlete_id, show_institution) values (a.id, p_show_institution)
+  on conflict (athlete_id) do update set show_institution = excluded.show_institution, updated_at = now();
+  return jsonb_build_object('ok', true, 'show_institution', p_show_institution);
+end $$;
+
+/** Owner reads one frozen export (used by the server PDF route with the owner's own token). */
+create or replace function public.gt_my_portfolio_snapshot_v1(p_export uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, gt_private as $$
+declare a public.gt_athletes := gt_private.my_athlete_v1(); e public.gt_portfolio_exports;
+begin
+  select * into e from public.gt_portfolio_exports where id = p_export and athlete_id = a.id;
+  if e.id is null then return jsonb_build_object('ok', false, 'error', 'NOT_FOUND'); end if;
+  return jsonb_build_object('ok', true, 'export_id', e.id, 'created_at', e.created_at, 'fingerprint', e.fingerprint, 'snapshot', e.snapshot, 'pdf_path', e.pdf_path,
+    'link', (select l.token from public.gt_portfolio_links l where l.export_id = e.id and l.revoked_at is null order by l.created_at desc limit 1));
+end $$;
+
+/** Remember where the generated PDF of an export is stored (owner's own folder only). */
+create or replace function public.gt_my_portfolio_set_pdf_v1(p_export uuid, p_path text) returns jsonb
+language plpgsql security definer set search_path = public, gt_private as $$
+declare a public.gt_athletes := gt_private.my_athlete_v1();
+begin
+  if p_path is null or p_path !~ ('^portfolios/' || auth.uid()::text || '/[A-Za-z0-9_-]+\.pdf$') then
+    return jsonb_build_object('ok', false, 'error', 'BAD_PATH'); end if;
+  update public.gt_portfolio_exports set pdf_path = p_path where id = p_export and athlete_id = a.id;
+  return jsonb_build_object('ok', found);
+end $$;
 
 create or replace function public.gt_public_award_rules_v1(p_events text[]) returns jsonb
 language sql stable security definer set search_path = public as $$
@@ -271,11 +351,12 @@ revoke all on function gt_private.portfolio_verified_v1(uuid) from public;
 do $$ declare f text; begin
   foreach f in array array['gt_my_portfolios_v1()','gt_my_portfolio_get_v1(uuid)','gt_my_portfolio_save_v1(uuid, jsonb, int)',
     'gt_my_portfolio_delete_v1(uuid)','gt_my_portfolio_export_v1(uuid)','gt_my_portfolio_exports_v1(uuid)',
-    'gt_my_portfolio_link_v1(uuid, boolean)','gt_staff_set_award_rule_v1(text, int, text)'] loop
+    'gt_my_portfolio_link_v1(uuid, boolean)','gt_staff_set_award_rule_v1(text, int, text)','gt_my_privacy_v1()',
+    'gt_my_privacy_set_v1(boolean)','gt_my_portfolio_snapshot_v1(uuid)','gt_my_portfolio_set_pdf_v1(uuid, text)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
-  foreach f in array array['gt_portfolio_verify_v1(text)','gt_public_athlete_academies_v1(uuid)','gt_public_award_rules_v1(text[])'] loop
+  foreach f in array array['gt_portfolio_verify_v1(text)','gt_public_athlete_affiliation_v1(uuid)','gt_public_award_rules_v1(text[])'] loop
     execute format('revoke all on function public.%s from public', f);
     execute format('grant execute on function public.%s to anon, authenticated', f);
   end loop;

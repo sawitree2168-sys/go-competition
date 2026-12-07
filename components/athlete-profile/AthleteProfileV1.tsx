@@ -9,7 +9,10 @@ import {PrizeMoneyCards} from '@/app/account/PrizeMoneyCards';
 import MyPrizes from '@/app/account/prizes/MyPrizes';
 import MyPayouts from '@/app/account/payouts/MyPayouts';
 import MyAcademies from '@/app/account/photo/MyAcademies';
+import InstitutionPrivacy from './InstitutionPrivacy';
 import {awardOf} from '@/lib/certificate.mjs';
+import {awardsOf,type AwardTone} from '@/lib/awards';
+export {awardsOf};
 import {staffDb} from '@/app/organizer/_lib/staff';
 import {DisplayModeToggle,type DisplayMode} from '@/app/institution/_ui/DisplayMode';
 import {Words} from '@/app/institution/_ui/RoundCard';
@@ -47,25 +50,7 @@ function useOwner(athleteId:string|null|undefined,goId:string|null|undefined){
   return {owner,access:owner?access:null,level:owner?level:null,academies:owner?academies:null};
 }
 
-/** Award places for imported events whose organiser rule is not recorded yet (site events use their own certificate rules). */
-export const DEFAULT_AWARD_PLACES=3;
-type Tone='gold'|'silver'|'bronze'|'award';
-/**
- * Awards by each event's own rule, never invented:
- * - this site's events: the certificate the organiser confirmed (placement 1–6 by that division's prize rule, Friendship medals by wins)
- * - imported events: placings within that event's award places (awardRules, default DEFAULT_AWARD_PLACES)
- */
-export function awardsOf(certs:Cert[],events:Event[],rules:Record<string,number>={}){
-  const out:{key:string;title:string;place:string;tone:Tone;date:string|null;source:'certificate'|'history'}[]=[];
-  for(const c of certs){const a=awardOf(c);if(!a.ready||a.template!=='award')continue;
-    const tone:Tone=a.tone==='gold'||a.tone==='silver'||a.tone==='bronze'?a.tone:'award';
-    out.push({key:`c:${c.tournament_id}|${c.division_id}`,title:`${c.title} (${c.division})`,place:a.award,tone,date:c.event_date,source:'certificate'});}
-  for(const e of events){const pl=e.placing;if(!pl)continue;
-    const limit=rules[e.id]??DEFAULT_AWARD_PLACES;if(pl.place>limit)continue;
-    if(e.id.startsWith('web:')||out.some(o=>o.source==='certificate'&&o.title.startsWith(e.title)))continue;
-    out.push({key:`h:${e.id}|${e.division}`,title:`${e.title} (${e.division})`,place:pl.place===1?'ชนะเลิศ':`อันดับ ${pl.place}`,tone:pl.place===1?'gold':pl.place===2?'silver':pl.place===3?'bronze':'award',date:e.date,source:'history'});}
-  return out.sort((a,b)=>String(b.date??'').localeCompare(String(a.date??'')));
-}
+type Tone=AwardTone;
 function AwardIcon({tone,className}:{tone:Tone;className?:string}){return tone==='award'?<Icon.award className={`${className} text-[#6d3fc9]`}/>:<Cup tone={tone} className={className}/>;}
 
 function SectionHeader({icon,title,right}:{icon:'home'|'trophy'|'certificate'|'money'|'institution'|'chart';title:string;right?:React.ReactNode}){
@@ -152,12 +137,11 @@ export default function AthleteProfileV1({profile:all,extras={}}:{profile:Athlet
       {stats.map(x=><div key={x.label} className="ap-card ap-stat">{x.icon}<div><span>{x.label}</span><b>{x.value}{x.unit&&<small> {x.unit}</small>}</b></div></div>)}
     </section>
 
-    {/* Athlete Portfolio: ตำแหน่งปุ่มใต้สถิติ (เจ้าของบัญชีเท่านั้น) — เปิดใช้เมื่อระบบ Portfolio อนุมัติแล้ว */}
+    {/* Athlete Portfolio: ตำแหน่งปุ่มใต้สถิติ (เจ้าของบัญชีเท่านั้น) → /account/portfolio */}
     {owner&&<section className="ap-card ap-portfolio" aria-label="พอร์ตนักกีฬา">
       <TabIcon name="portfolio" className="h-8 w-8 text-[#0754b8]"/>
       <div><b>พอร์ตนักกีฬา (Athlete Portfolio)</b><span>รวมผลงาน สถิติ และใบประกาศ เป็นแฟ้ม PDF ขนาด A4 สำหรับสมัครเรียน โควตานักกีฬา และขอทุน</span></div>
-      <button type="button" className="ap-portfolio-btn" disabled aria-describedby="ap-portfolio-soon">สร้างพอร์ตของฉัน</button>
-      <small id="ap-portfolio-soon">เร็ว ๆ นี้</small>
+      <Link href="/account/portfolio" className="ap-portfolio-btn">สร้างพอร์ตของฉัน</Link>
     </section>}
 
     {/* เมนูแท็บ */}
@@ -235,6 +219,7 @@ export default function AthleteProfileV1({profile:all,extras={}}:{profile:Athlet
           <p><b>สังกัดปัจจุบัน :</b> {academyList.length?academyList.map(a=>a.name).join(', '):(extras.institution||'ยังไม่ระบุ')}</p>
           <div className="ap-role-chips"><span>นักกีฬา</span>{(access?.referee?.length??0)>0&&<span>กรรมการ</span>}{(access?.academies?.length??0)>0&&<span>สถาบัน</span>}{(access?.events?.length??0)>0&&<span>แอดมินจับคู่ประจำงาน</span>}{(access?.organizers??[]).some(o=>o.status==='active')&&<span>ผู้จัด</span>}</div>
           <p className="ap-note">สลับไปบทบาทอื่นได้ที่ปุ่ม “โหมด” ด้านบนของเว็บไซต์ (เฉพาะบทบาทที่ได้รับอนุญาต)</p>
+          <InstitutionPrivacy/>
           <div className="ap-academies"><MyAcademies/></div>
           <details className="ap-more"><summary>ค้นหาสถาบันจากชื่อ / คุณครูที่สอน</summary><ChooseAcademy athleteId={extras.athleteId??undefined}/></details>
           <div className="ap-links"><Link href="/account">ตั้งค่าบัญชี / เปลี่ยนชื่อ →</Link><Link href="/my-applications">สถานะการสมัคร →</Link></div>

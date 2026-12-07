@@ -1,8 +1,9 @@
-# Athlete Profile UI V1 — approved design system (7 December 2026)
+# Athlete Profile UI V1 — structure and functions (7 December 2026)
 
-Owner approval: Sawitree approved the structure and design direction of Athlete Profile V1 on 7 Dec 2026 and asked
-that it become the shared standard. Do not redesign it. Source of truth for layout: the owner's Google Doc
-"GO TOURNAMENT — Athlete Profile UI V1" and the components below.
+Status (updated 7 Dec 2026, 10:52): the owner approved the **structure and functions** (tabs, data, permissions,
+portfolio flow). The **visual design is NOT approved** — she is preparing a new design reference for the profile,
+portfolio, prize money and receipt documents (mobile + desktop). Keep business logic, data and API separate from the
+UI so the look can be replaced without touching functions. Do not treat the current colours/layout as final.
 
 ## Components (single implementation)
 - `components/athlete-profile/AthleteProfileV1.tsx` — the profile page used by `/athletes/[id]` and

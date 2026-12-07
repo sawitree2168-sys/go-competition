@@ -8,6 +8,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 The owner approved the shared results pattern on 6 December 2026. Read `docs/results-pattern.md` before changing competition results UI. Use `ResultsContent`/`EventResults` from `components/ResultsPattern.tsx` for athlete standings across news, live events, archives and organizer reports. Keep four card columns and the default fitted full wall list; do not implement page-specific alternatives.
 
-# Approved athlete profile design system
+# Athlete profile and portfolio (structure approved, visual design pending)
 
-Athlete Profile UI V1 was approved on 7 December 2026 as the shared standard. Read `docs/athlete-profile-v1.md` before changing athlete profile, account or portfolio UI. Reuse `components/athlete-profile/*`, keep the PNG slot names in `lib/profile-assets.ts`, and do not redesign.
+Read `docs/athlete-profile-v1.md` before changing athlete profile, account or portfolio code. The owner approved the structure and functions on 7 December 2026 but will send a new visual design. Keep business logic (`lib/portfolio/*`, `lib/awards.ts`), database (`supabase-migrations/gt_athlete_portfolio_v1.sql`), API (`app/api/portfolio/*`) and UI (`components/athlete-profile/*`, `components/portfolio/*`) separate, keep the PNG slot names in `lib/profile-assets.ts`, and do not invent a new look without her design reference.

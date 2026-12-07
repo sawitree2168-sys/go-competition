@@ -45,3 +45,6 @@
 .pf-note{font-size:9pt;color:#5b6f88;line-height:1.6;margin:0}.pf-empty{font-size:11pt;color:#5b6f88;text-align:center;padding:10mm 0}
 @media print{.pf-doc{display:block;padding:0}.pf-page{box-shadow:none;margin:0}[data-print-hide]{display:none!important}body *{visibility:visible}}
 @media screen and (max-width:820px){.pf-doc{zoom:.46}}
+/* "พิมพ์" from the editor: print only the document preview */
+@media print{body.pf-printing *{visibility:hidden!important}body.pf-printing .pf-doc,body.pf-printing .pf-doc *{visibility:visible!important}
+  body.pf-printing .pf-doc{position:absolute;left:0;top:0;zoom:1}body.pf-printing [data-print-hide]{display:none!important}}
