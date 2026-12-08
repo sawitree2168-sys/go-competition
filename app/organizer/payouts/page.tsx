@@ -10,6 +10,7 @@ import { staffDb } from "../_lib/staff";
 import { Chip, SignedFile, thaiDate, withPrizeTransfer, type PayoutItem } from "@/components/payout/bits";
 import ReceiptPreview from "@/components/payout/ReceiptPreview";
 import EvidenceSheet from "@/components/payout/EvidenceSheet";
+import StaffFill from "@/components/payout/StaffFill";
 import { downloadReceipt, printReceipt, receiptPdfBlob } from "@/components/payout/receipt";
 import { missingText, receiptMissing, thaiLongDate } from "@/lib/payout-receipt.mjs";
 import { MISSING_LABEL, groupMissing, lineMessage, payoutMissing } from "@/lib/payout-missing.mjs";
@@ -323,6 +324,7 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
   const [edit, setEdit] = useState<{ title: string; detail: string; amount: string } | null>(null);
   const [preview, setPreview] = useState(false);
   const [evidence, setEvidence] = useState(false);
+  const [fill, setFill] = useState(false);
   const [sheet, setSheet] = useState<"" | "id-pdf" | "id-crop" | "receipt-pdf" | "receipt-crop">("");
   const closeSheet = useCallback(() => setSheet(""), []);
   const closeEvidence = useCallback(() => setEvidence(false), []);
@@ -406,8 +408,10 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
       {open && cancelled && <p className="border-t-2 border-[var(--gt-line)] p-4 text-sm text-[var(--gt-muted)]">รายการที่ยกเลิกแล้วแก้ไขหรือพิมพ์ใบรับเงินไม่ได้ · เก็บไว้เพื่อให้เลขที่เอกสารไม่ถูกนำกลับมาใช้</p>}
       {open && !cancelled && (
         <div className="space-y-4 border-t-2 border-[var(--gt-line)] p-4">
+          {fill ? <StaffFill it={it} onDone={reload} onClose={() => setFill(false)} />
+            : <button type="button" onClick={() => setFill(true)} className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-4 font-bold sm:w-auto">✍ กรอกข้อมูล / แนบหลักฐานแทนผู้รับ (ส่งมาทางไลน์)</button>}
           <section className="space-y-2">
-            <h3 className="font-bold">ข้อมูลผู้รับ{it.submitted_at ? ` · ส่งเมื่อ ${new Date(it.submitted_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}` : " · ยังไม่ได้ส่ง"}</h3>
+            <h3 className="font-bold">ข้อมูลผู้รับ{it.filled_by_staff ? " · ✍ ผู้จัดกรอกแทน" : ""}{it.submitted_at ? ` · ส่งเมื่อ ${new Date(it.submitted_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" })}` : " · ยังไม่ได้ส่ง"}</h3>
             <dl className="grid gap-1 text-sm sm:grid-cols-2">
               <div><dt className="inline text-[var(--gt-muted)]">ชื่อตามบัตร: </dt><dd className="inline font-semibold">{it.id_name ?? "—"}</dd></div>
               <div><dt className="inline text-[var(--gt-muted)]">เบอร์: </dt><dd className="inline">{it.phone ?? "—"}</dd></div>

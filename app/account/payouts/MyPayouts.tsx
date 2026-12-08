@@ -238,6 +238,7 @@ function PayoutCard({ it, uid, prefill, reload }: { it: PayoutItem; uid: string;
           </div>
         )}
 
+        {it.filled_by_staff && !cancelled && <p className="rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3 text-sm font-semibold">✍ ผู้จัดได้รับหลักฐานที่ส่งมาทางไลน์ และบันทึกให้ในระบบแล้ว{locked ? " — ไม่ต้องส่งซ้ำ" : " · ส่วนที่ยังขาดกรอกเพิ่มได้ด้านล่าง"}</p>}
         {locked && (
           <details className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] px-3">
             <summary className="min-h-12 cursor-pointer py-3 font-semibold text-[#17643a]">✓ ข้อมูลผู้รับ (ผ่านการตรวจแล้ว แก้ไขไม่ได้)</summary>
