@@ -10,7 +10,7 @@ export default function Account() {
     <div className="min-h-screen">
       <Shell fullWidth>
         <SiteBar />
-        <main className="mx-auto w-full max-w-3xl px-3 py-4 sm:px-6 sm:py-6"><AccountView /></main>
+        <main className="mx-auto w-full max-w-[1600px] px-3 py-4 sm:px-6 sm:py-6"><AccountView /></main>
       </Shell>
     </div>
   );

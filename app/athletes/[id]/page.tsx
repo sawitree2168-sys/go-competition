@@ -1,6 +1,6 @@
 import {athletePortrait} from '@/lib/athlete-portraits';
 import ChooseAcademy from "@/components/ChooseAcademy";
-import { PageHero, SiteFooter } from "@/components/SiteDesign";
+import { AthleteHomeBanner, SiteFooter } from "@/components/SiteDesign";
 import {loadCrowdGames} from "@/lib/crowd-results";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -66,7 +66,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
     <div className="min-h-screen">
       <Shell wide>
         <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/athletes" /></div>
-        <PageHero title="โปรไฟล์นักกีฬา" sub="ประวัติและผลงานการแข่งขันหมากล้อม"/>
+        <AthleteHomeBanner/>
         <div className="site-profile px-4 pt-4 sm:px-8">
           <HistoryProfileMobile profile={profile} />
           <div className="mx-auto max-w-2xl">

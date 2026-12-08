@@ -1,7 +1,7 @@
 "use client";
 
 import ChooseAcademy from "@/components/ChooseAcademy";
-import AthleteAvatar from "@/components/AthleteAvatar";
+import ProfileV3 from "./ProfileV3";
 import AthleteProfileHelp from "@/components/AthleteProfileHelp";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -104,11 +104,11 @@ export default function AccountView() {
   return (
     <div className="space-y-4">
       {me.athlete ? (
-        <MyAthleteProfile athlete={me.athlete} details={details?.athleteId === me.athlete.id ? details : null}>
-          {me.referee.length > 0 && me.easy?.kind !== "referee" && <span className="rounded-full bg-[var(--gt-cta-soft)] px-3 py-1">กรรมการ</span>}
-          {me.events.length > 0 && <span className="rounded-full bg-[var(--gt-cta-soft)] px-3 py-1">แอดมินจับคู่ประจำงาน</span>}
-          {me.institution && <span className="rounded-full bg-[var(--gt-cta-soft)] px-3 py-1">{me.institution}</span>}
-        </MyAthleteProfile>
+        <MyAthleteProfile athlete={me.athlete} details={details?.athleteId === me.athlete.id ? details : null}
+          roles={["นักกีฬา",
+            ...(me.referee.length > 0 && me.easy?.kind !== "referee" ? ["กรรมการ"] : []),
+            ...(me.events.length > 0 ? ["แอดมินจับคู่ประจำงาน"] : []),
+            ...(me.institution ? [me.institution] : [])]} />
       ) : <section className="gt-card p-5">
         <p className="text-sm text-[var(--gt-muted)]">บัญชีของฉัน</p>
         <h1 className="text-2xl font-bold">{me.name}</h1>
@@ -179,54 +179,15 @@ export default function AccountView() {
   );
 }
 
-function MyAthleteProfile({ athlete, details, children }: { athlete: Athlete; details: AthleteDetails | null; children: React.ReactNode }) {
-  const rank = details?.rank || athlete.rank;
+function MyAthleteProfile({ athlete, details, roles }: { athlete: Athlete; details: AthleteDetails | null; roles: string[] }) {
   const history = details?.history;
   const publicHistory = history && /^GO[0-9-]{6,24}$/.test(athlete.go_id) ? `/athletes/history/${athlete.go_id}` : null;
   const competitionProfile = athlete.has_profile ? `/athletes/${athlete.id}` : null;
   const historyHref = publicHistory ?? competitionProfile;
-  const metrics = history && [
-    { label: "แข่งจริง", value: history.games },
-    { label: "ชนะ", value: history.wins },
-    { label: "แพ้", value: history.losses },
-    { label: "อัตราชนะ", value: history.win_percent == null ? "—" : `${history.win_percent.toLocaleString("th-TH")}%` },
-  ];
-
   return (
     <div className="space-y-3 sm:space-y-4">
-      <section className="gt-card border-t-4 border-t-[var(--gt-cta)] p-3 sm:p-5" aria-labelledby="my-profile">
-        <h1 id="my-profile" className="mb-3 text-xl font-bold sm:text-2xl">โปรไฟล์ของฉัน</h1>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
-          <AthleteAvatar src={details?.photo} name={athlete.name} className="h-20 w-20 sm:h-28 sm:w-28" zoom />
-          <div className="min-w-0">
-            <p className="break-words text-xl font-bold leading-tight sm:text-2xl">{athlete.name}</p>
-            <p className="mt-1 w-fit break-all rounded-md bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-950">{athlete.go_id}</p>
-            <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-950">{rank || "ยังไม่ระบุระดับฝีมือ"}</p>
-          </div>
-        </div>
-        <Link href="/account/photo" className="gt-cta-btn mt-3 inline-flex min-h-11 items-center justify-center px-4 text-sm sm:text-base">เปลี่ยนรูปโปรไฟล์</Link>
-        <div className="mt-3 flex flex-wrap gap-2 text-sm empty:hidden">{children}</div>
-      </section>
-      {history && metrics && history.games > 0 && (
-        <section className="gt-card space-y-2 p-3 sm:p-4" aria-labelledby="my-competition-stats">
-          <div>
-            <h2 id="my-competition-stats" className="font-bold">สถิติการแข่งขัน</h2>
-            <p className="text-sm text-[var(--gt-muted)]">ปี 2569 · จากผลที่ตรวจสอบแล้ว{history.draws > 0 ? ` · เสมอ ${history.draws} เกม` : ""}</p>
-          </div>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {metrics.map(({ label, value }) => <div key={label} className="rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface-2)] p-2 text-center">
-              <dt className="text-sm text-[var(--gt-muted)]">{label}</dt>
-              <dd className="text-xl font-bold tabular-nums">{value}</dd>
-            </div>)}
-          </dl>
-        </section>
-      )}
-      <nav aria-label="เมนูนักกีฬา" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {historyHref && <Link href={historyHref} className="gt-outline-btn col-span-2 flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold sm:col-span-1">ประวัติและสถิติ →</Link>}
-        <Link href="/account/prizes" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">รางวัลของฉัน</Link>
-        <Link href="/account/payouts" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">เอกสารการรับเงิน</Link>
-        <Link href="/my-applications" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">สถานะการสมัคร</Link>
-      </nav>
+      <ProfileV3 athlete={athlete} details={details} roles={roles} />
+      <Link href="/my-applications" className="gt-outline-btn inline-flex min-h-11 items-center px-4">สถานะการสมัคร</Link>
       {details && !historyHref && <p className="px-1 text-sm text-[var(--gt-muted)]">ยังไม่มีประวัติที่แสดงได้ ผลอาจอยู่ระหว่างตรวจสอบหรือยังไม่ได้เชื่อมกับรหัส GO นี้ · <Link href="/login/guide#athlete-profile-help" className="font-semibold text-[var(--gt-brand)] underline">ดูวิธีตรวจสอบ</Link></p>}
       <div className="flex flex-wrap gap-x-4 text-sm font-semibold text-[var(--gt-brand)]">
         {publicHistory && competitionProfile && <Link href={competitionProfile} className="inline-flex min-h-11 items-center underline">ผลแข่งและใบประกาศในระบบ</Link>}
