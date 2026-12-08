@@ -125,8 +125,10 @@ function Overview({ id }: { id: string }) {
           {cards.map((m) => (
             <li key={m.key}>
               <Link href={m.href(id)} className="group flex h-full min-h-[120px] flex-col items-center justify-center gap-2 rounded-2xl border border-[#dbe3ef] bg-white p-3 text-center shadow-[0_2px_8px_rgba(11,42,92,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(11,42,92,0.14)] sm:min-h-[132px] lg:flex-row lg:justify-start lg:gap-4 lg:p-5 lg:text-left">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={m.icon} alt="" className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14" />
+                {m.icon.startsWith("/")
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={m.icon} alt="" className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14" />
+                  : <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center text-[40px] leading-none sm:h-14 sm:w-14">{m.icon}</span>}
                 <span className="min-w-0 lg:flex-1">
                   <span className={`${head} block text-[18px] font-semibold leading-snug text-black sm:text-[21px]`}>{m.label}</span>
                   <span className={`${body} mt-0.5 hidden text-[15px] text-slate-600 sm:block`}>{m.hint}</span>
