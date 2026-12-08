@@ -16,7 +16,7 @@ const PLACES = [1, 2, 3, 4, 5, 6];
 type Winner = {
   division_id: string; division: string; pool: string | null; place: number; confirmed?: boolean; athlete_id: string; name: string; institution: string | null;
   photo: string | null; go_id: string | null; cash: number; trophy: boolean; item?: string; has_account: boolean;
-  payout: { bank: string | null; account_name: string | null; account_no: string | null; promptpay: string | null; qr_path: string | null } | null;
+  payout: { bank: string | null; account_name: string | null; account_no: string | null; promptpay: string | null; qr_path: string | null; updated_at?: string | null } | null;
   proof_path: string | null; proof_at: string | null; trophy_given_at: string | null; paid_at: string | null; paid_amount: number | null; slip_path: string | null;
 };
 
@@ -136,7 +136,7 @@ function Prizes({ id }: { id: string }) {
           <li key={l} className="gt-card p-3 text-center"><span className="gt-num block text-lg font-bold">{v}</span><span className="text-xs text-[var(--gt-muted)]">{l}</span></li>
         ))}
       </ul>
-      {totals.noAccount > 0 && <p className="rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-surface)] p-3 text-sm text-[var(--gt-warn)]">ยังไม่กรอกบัญชีรับเงิน {totals.noAccount} คน · นักกีฬากรอกเองได้ในหน้า “บัญชีของฉัน” หลังประกาศรางวัล</p>}
+      {totals.noAccount > 0 && <p className="rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-surface)] p-3 text-sm text-[var(--gt-warn)]">ยังไม่กรอกบัญชีรับเงิน {totals.noAccount} คน · นักกีฬากรอกเองได้ในหน้า “บัญชีของฉัน” หลังประกาศรางวัล · ถ้าส่งเลขบัญชีมาทางไลน์ กด “✏ เพิ่มบัญชีรับเงินแทน” ในการ์ดของคนนั้นได้เลย</p>}
 
       <div role="tablist" className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-1.5">
         <button type="button" role="tab" aria-selected={tab === "winners"} onClick={() => setTab("winners")} className="min-h-12 rounded-xl font-bold">ผู้ได้รางวัล</button>
@@ -214,6 +214,8 @@ function Prizes({ id }: { id: string }) {
                       {acc.promptpay && <p className="flex flex-wrap items-center gap-2">พร้อมเพย์ {acc.promptpay}<button type="button" onClick={() => copy(acc.promptpay!, `p${w.athlete_id}`)} className="rounded-full border px-2 text-xs">{copied === `p${w.athlete_id}` ? "คัดลอกแล้ว" : "คัดลอก"}</button></p>}
                       {acc.qr_path && <PrivateImage path={acc.qr_path} label="QR รับเงิน" />}
                     </div> : <p className="mt-1 text-sm text-[var(--gt-warn)]">ยังไม่ได้กรอกบัญชี</p>}
+                    {acc && (acc.account_no || acc.promptpay || acc.qr_path) && acc.updated_at && <p className="mt-1 text-xs text-[var(--gt-muted)]">อัปเดต {when(acc.updated_at)}</p>}
+                    <AccountEdit tournament={id} w={w} onSaved={load} />
                   </div>}
                 </div>
 
@@ -257,6 +259,67 @@ function RuleRow({ place, rule, busy, onSave }: { place: number; rule?: Rule; bu
       <button type="button" disabled={busy || !changed} onClick={() => onSave(Number(cash || 0), item)} className="gt-cta-btn min-h-11 px-4 font-semibold disabled:opacity-40">{rule ? (none ? "ลบรางวัลอันดับนี้" : "บันทึก") : "ตั้งรางวัล"}</button>
       {rule ? <span className="text-xs text-[var(--gt-ok)]">✓ {[prizeItemText(saved), rule.cash ? baht(rule.cash) : "ไม่มีเงิน"].filter(Boolean).join(" + ")}</span>
         : <span className="text-xs text-[var(--gt-muted)]">ยังไม่มีรางวัล</span>}
+    </div>
+  );
+}
+
+const BANKS = ["กสิกรไทย", "ไทยพาณิชย์", "กรุงเทพ", "กรุงไทย", "กรุงศรีอยุธยา", "ทหารไทยธนชาต (ttb)", "ออมสิน", "ธ.ก.ส.", "ยูโอบี", "ซีไอเอ็มบี", "เกียรตินาคินภัทร", "แลนด์ แอนด์ เฮ้าส์", "อื่น ๆ"];
+const ACC_ERR: Record<string, string> = {
+  NOT_ALLOWED: "บัญชีนี้ไม่มีสิทธิ์แก้บัญชีรับเงิน (เฉพาะทีมผู้จัดของงานและผู้ดูแลระบบ)", NOT_WINNER: "คนนี้ไม่ได้อยู่ในรายชื่อผู้ได้เงินรางวัลของงานนี้",
+  BAD_FILE: "ไฟล์ QR ต้องเป็นรูปภาพ", ACCOUNT_NO: "เลขบัญชีต้องมีอย่างน้อย 10 หลัก", NEED_BANK: "กรุณาเลือกธนาคารและใส่ชื่อบัญชี", EMPTY: "กรุณาใส่เลขบัญชี พร้อมเพย์ หรือแนบรูป QR อย่างน้อย 1 อย่าง",
+};
+
+/** แอดมิน / ผู้จัดเพิ่มหรือแก้บัญชีรับเงินแทนนักกีฬา (คนที่ส่งเลขบัญชีมาทางไลน์) — บันทึกลงบัญชีรับเงินในโปรไฟล์นักกีฬา */
+function AccountEdit({ tournament, w, onSaved }: { tournament: string; w: Winner; onSaved: () => Promise<void> }) {
+  const acc = w.payout;
+  const has = !!(acc && (acc.account_no || acc.promptpay || acc.qr_path));
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ bank: acc?.bank ?? "", name: acc?.account_name ?? (w.name || ""), no: acc?.account_no ?? "", pp: acc?.promptpay ?? "" });
+  const [qr, setQr] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const field = "min-h-11 w-full rounded-lg border-2 border-[var(--gt-line)] bg-white px-2 text-base";
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    let qrPath: string | null = null;
+    if (qr) {
+      if (!qr.type.startsWith("image/")) { setMsg({ text: ACC_ERR.BAD_FILE, bad: true }); setBusy(false); return; }
+      const ext = qr.type === "image/png" ? "png" : qr.type === "image/webp" ? "webp" : "jpg";
+      qrPath = `prize-slip/${crypto.randomUUID()}.${ext}`;
+      const up = await staffDb()!.storage.from(BUCKET).upload(qrPath, qr, { contentType: qr.type, upsert: false });
+      if (up.error) { setMsg({ text: "อัปโหลดรูป QR ไม่สำเร็จ", bad: true }); setBusy(false); return; }
+    }
+    const { data, error } = await staffDb()!.rpc("gt_staff_set_athlete_payout_v1", { p_tournament: tournament, p_athlete: w.athlete_id,
+      p_bank: f.no ? f.bank : null, p_account_name: f.no ? f.name : null, p_account_no: f.no || null, p_promptpay: f.pp || null, p_qr_path: qrPath });
+    setBusy(false);
+    if (error || !data?.ok) { setMsg({ text: ACC_ERR[data?.error] ?? `บันทึกไม่สำเร็จ${error ? `: ${error.message}` : ""}`, bad: true }); return; }
+    setMsg({ text: `บันทึกบัญชีรับเงินแล้ว ✓${data.docs_updated ? " · เติมเลขบัญชีในเอกสารการรับเงินให้แล้ว" : ""}` });
+    setQr(null); setOpen(false); await onSaved();
+  };
+  return (
+    <div className="mt-2 space-y-2">
+      {!open ? <button type="button" onClick={() => setOpen(true)} className="min-h-11 rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] px-3 text-sm font-bold">{has ? "✏ แก้บัญชีรับเงิน" : "✏ เพิ่มบัญชีรับเงินแทน"}</button>
+        : <div className="space-y-2 rounded-xl border-2 border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-2">
+          <p className="text-sm font-bold">บัญชีรับเงินของ {w.name}</p>
+          <select aria-label="ธนาคาร" className={field} value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>
+            <option value="">เลือกธนาคาร</option>{BANKS.map((b) => <option key={b}>{b}</option>)}{f.bank && !BANKS.includes(f.bank) && <option>{f.bank}</option>}
+          </select>
+          <input aria-label="ชื่อบัญชี" placeholder="ชื่อบัญชี" className={field} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+          <input aria-label="เลขบัญชี" placeholder="เลขบัญชี" inputMode="numeric" className={field} value={f.no} onChange={(e) => setF({ ...f, no: e.target.value.replace(/[^0-9-]/g, "") })} />
+          <input aria-label="พร้อมเพย์ (ไม่บังคับ)" placeholder="พร้อมเพย์ (ไม่บังคับ)" inputMode="numeric" className={field} value={f.pp} onChange={(e) => setF({ ...f, pp: e.target.value.replace(/[^0-9]/g, "") })} />
+          <div tabIndex={0} onPaste={(e) => { const x = [...e.clipboardData.files][0]; if (x) { e.preventDefault(); setQr(x); } }} className="rounded-lg border-2 border-dashed border-[#0b4f9e] bg-white p-2 text-sm outline-none focus:border-[var(--gt-gold)]">
+            <label className="inline-flex min-h-10 cursor-pointer items-center rounded-lg bg-[#0b3f86] px-3 font-semibold text-white">📎 {qr ? "เปลี่ยนรูป QR" : acc?.qr_path ? "เปลี่ยนรูป QR (มีแล้ว)" : "แนบรูป QR (ไม่บังคับ)"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { setQr(e.target.files?.[0] ?? null); e.target.value = ""; }} />
+            </label>
+            <span className="ml-2 text-[var(--gt-muted)]">{qr ? `✓ ${qr.name || "รูปที่วาง"}` : "หรือคลิกในกรอบแล้วกด Ctrl+V วางรูปจากไลน์"}</span>
+          </div>
+          <p className="text-xs text-[var(--gt-muted)]">บันทึกลงบัญชีรับเงินในโปรไฟล์นักกีฬา (นักกีฬาเห็นและแก้เองได้) · ถ้าเอกสารการรับเงินยังไม่มีเลขบัญชี ระบบเติมให้ด้วย</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => void save()} className="gt-cta-btn min-h-11 px-4 font-bold disabled:opacity-60">{busy ? "กำลังบันทึก…" : "💾 บันทึกบัญชี"}</button>
+            <button type="button" onClick={() => { setOpen(false); setMsg(null); }} className="gt-outline-btn min-h-11 px-3">ยกเลิก</button>
+          </div>
+        </div>}
+      {msg && <p role={msg.bad ? "alert" : "status"} className={`rounded-lg p-2 text-sm font-semibold ${msg.bad ? "bg-[#fff1f1] text-[#7d1d15]" : "bg-[#eefaf2] text-[#17643a]"}`}>{msg.text}</p>}
     </div>
   );
 }
