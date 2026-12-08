@@ -117,7 +117,7 @@ export function WallExample() {
     <div className="mt-2 overflow-hidden rounded-lg border border-slate-300">
       <p className="bg-[#0b3a8c] px-2 py-1 text-center text-xs font-bold text-white">ตัวอย่าง • ผลการแข่งขัน รุ่น 7-8 คิว</p>
       <table className="w-full table-fixed text-center text-[11px] leading-tight">
-        <colgroup><col style={{ width: "9%" }} /><col style={{ width: "25%" }} /><col /><col /><col /><col /><col style={{ width: "12%" }} /><col style={{ width: "12%" }} /></colgroup>
+        <colgroup><col style={{ width: "8%" }} /><col style={{ width: "29%" }} /><col /><col /><col /><col /><col style={{ width: "11%" }} /><col style={{ width: "11%" }} /></colgroup>
         <thead className="bg-slate-100"><tr>{["ที่", "ชื่อ", "ร.1", "ร.2", "ร.3", "ร.4", "แต้ม", "SOS"].map(h => <th key={h} className="whitespace-nowrap border-b border-slate-300 px-0 py-1 text-[11px] font-semibold">{h}</th>)}</tr></thead>
         <tbody>{rows.map(r => <tr key={r[0]} className={r[1] === "ลูกของคุณ" ? "bg-yellow-100 font-bold" : "odd:bg-white even:bg-slate-50"}>
           {r.map((c, i) => <td key={i} className={`py-1 ${i === 1 ? "truncate text-left" : ""}`}>{c}</td>)}</tr>)}</tbody>
