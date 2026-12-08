@@ -11,9 +11,12 @@ export const runtime = "nodejs";
  * (central history + this site's results, merged without double counting). Public data only (anon reads).
  */
 export async function GET(request: Request) {
-  const id = new URL(request.url).searchParams.get("id") ?? "";
+  const params = new URL(request.url).searchParams;
+  const id = params.get("id") ?? "", ownGoId = params.get("goId") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(id)) return NextResponse.json({ error: "bad id" }, { status: 400 });
-  const [site, goId] = await Promise.all([loadSiteAthlete(id).catch(() => null), historyGoId(id).catch(() => null)]);
+  const [site, linkedGoId] = await Promise.all([loadSiteAthlete(id).catch(() => null), historyGoId(id).catch(() => null)]);
+  const goId = linkedGoId ?? (/^GO[0-9-]{6,24}$/.test(ownGoId) ? ownGoId : null);
+  // Without a site profile: exactly the public history page /athletes/history/[goId] (history + live site results).
   const hist = goId ? await loadHistoryProfile(goId, !site).catch(() => null) : null;
   if (!site && !hist) return NextResponse.json({ stats: null }, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" } });
   const profile = site

@@ -57,7 +57,7 @@ export default function AccountView() {
         db.rpc("gt_my_level_v1"),
         db.rpc("gt_history_stats_v1", { p_go_ids: [athlete.go_id], p_year: 2026 }),
         // Same numbers as the public profile page (central history + this site's results).
-        fetch(`/api/athletes/summary?id=${athlete.id}`).then((r) => (r.ok ? r.json() as Promise<Summary> : null)).catch(() => null),
+        fetch(`/api/athletes/summary?id=${athlete.id}&goId=${encodeURIComponent(athlete.go_id)}`).then((r) => (r.ok ? r.json() as Promise<Summary> : null)).catch(() => null),
       ]);
       const lv = level.data as DisplayLevel | null;
       const central = (history.data?.[athlete.go_id] ?? null) as HistoryStats | null;
