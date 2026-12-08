@@ -6,7 +6,7 @@
 .v3-ic{display:block;width:28px;height:28px;flex:none}
 
 /* ---------- hero ---------- */
-.v3-top{position:relative;background:var(--navy) url('/assets/v3/v3-bg-mobile.png') center 62%/cover no-repeat;padding:18px 14px 0}
+.v3-top{position:relative;background:var(--navy) url('/assets/v3/v3-bg-mobile-bright.png') center 62%/cover no-repeat;padding:18px 14px 0}
 .v3-hero{display:grid;grid-template-columns:1fr 31% 1fr;grid-template-areas:"title title title" ". photo rank" "name name name" "id id id";align-items:center;text-align:center;color:#fff}
 .v3-title{grid-area:title;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 14px;font-weight:700;font-size:clamp(17px,5vw,34px);letter-spacing:.2em;line-height:1;color:#f6d77e;
   background:linear-gradient(180deg,#fff4c9 10%,#e8bb52 55%,#c99025);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 1px #00163a)}
@@ -96,7 +96,7 @@ a.v3-tile:hover{transform:translateY(-2px);box-shadow:0 8px 16px #0b2d631f}
 
 /* ---------- desktop ---------- */
 @media (min-width:900px){
-  .v3-top{background-image:url('/assets/v3/v3-bg-desktop.png');background-position:center 58%;padding:26px 40px 70px}
+  .v3-top{background-image:url('/assets/v3/v3-bg-desktop-bright.png');background-position:center 58%;padding:26px 40px 70px}
   .v3-hero{grid-template-columns:clamp(170px,16vw,230px) minmax(0,1fr) clamp(130px,12vw,170px);grid-template-areas:"photo title rank" "photo name rank" "photo id rank";column-gap:clamp(20px,3vw,48px);max-width:1180px;margin:0 auto;align-items:center}
   .v3-title{margin:0}
   .v3-photo{align-self:center}
@@ -132,3 +132,6 @@ a.v3-tile:hover{transform:translateY(-2px);box-shadow:0 8px 16px #0b2d631f}
   .v3-tile-label{font-size:clamp(15px,1.25vw,19px)}
   .v3-ribbon{height:56px}
 }
+
+/* Approved brighter artwork; keep the existing live profile logic and vector UI. */
+.v3-top{background-position:center center;background-size:cover}.v3-title{letter-spacing:.15em;margin-bottom:12px}.v3-under{padding-top:22px}.v3-name{text-shadow:0 2px 5px #06204e}.v3-photo{box-shadow:0 0 0 1px #fff3c855,0 0 9px #f5cf6a88,0 4px 12px #00122e55}@media(min-width:900px){.v3-top{background-position:center center}.v3-under{padding-top:0}.v3-title{margin-bottom:0}}
