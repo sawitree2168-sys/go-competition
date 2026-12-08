@@ -110,8 +110,8 @@ as $$
     'payer_name', coalesce(nullif(s.payer_name, ''), o.name, 'ผู้จัดการแข่งขัน'), 'payer_detail', s.payer_detail, 'payer_signer', s.payer_signer,
     'receive_date', s.receive_date, 'work_date', coalesce(s.work_date, t.event_date),
     'receipt_missing', to_jsonb(gt_private.payout_receipt_missing_v2(i)),
-    'cancelled_at', i.cancelled_at, 'cancel_reason', i.cancel_reason,
-    'filled_by_staff', i.filled_by is not null, 'filled_at', i.filled_at)
+    'cancelled_at', i.cancelled_at, 'cancel_reason', i.cancel_reason)
+    || jsonb_build_object('filled_by_staff', i.filled_by is not null, 'filled_at', i.filled_at)
   from gt_tournaments t
   left join gt_organizers o on o.id = t.organizer_id
   left join gt_private.payout_event_v2 s on s.tournament_id = t.id
