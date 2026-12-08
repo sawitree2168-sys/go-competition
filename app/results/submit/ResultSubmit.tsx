@@ -53,6 +53,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   const [more, setMore] = useState<More>("");
   const [moreNote, setMoreNote] = useState("");
   const [mine, setMine] = useState<PhotoReceipt[]>([]);
+  const [eventDate, setEventDate] = useState("");
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const pending = useRef<Pending | null>(null);
@@ -162,7 +163,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
     setMore("");
     setMoreNote("");
     setNote("");
-    if (!keepEvent) { setEvent(""); setPicked(null); }
+    if (!keepEvent) { setEvent(""); setPicked(null); setEventDate(""); }
     history.replaceState(null, "", location.pathname + location.search);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -220,7 +221,8 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
             })
           : await (staffDb() ?? db()).rpc("gt_photo_intake_start_v2", {
               p_token: token, p_event: event, p_history_event_id: picked?.history_id ?? null, p_divisions: divisions,
-              p_more: more, p_more_note: more === "yes" ? moreNote : "", p_athlete: athlete, p_note: note,
+              p_more: more, p_more_note: more === "yes" ? moreNote : "", p_athlete: athlete,
+              p_note: [eventDate && !picked?.history_id ? `วันที่แข่งขัน: ${eventDate}` : "", note].filter(Boolean).join("\n"),
             });
         if (result.error || !result.data) throw new Error(result.error?.message);
         submission = { id: result.data, token, files: [] };
@@ -340,6 +342,13 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   if (!context) return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
       <div className="min-w-0 space-y-6">
+      <section className="gt-card overflow-hidden p-2 sm:p-3">
+        <a href="/design/result-submit-poster.webp" target="_blank" rel="noopener" aria-label="เปิดภาพประกาศขนาดใหญ่">
+          <img src="/design/result-submit-poster.webp" width="1122" height="1402" className="mx-auto h-auto w-full max-w-xl rounded-xl"
+            alt="ร่วมด้วยช่วยกันเติมสถิติการแข่งขันของลูก ๆ — ขอความร่วมมือผู้ปกครองส่งภาพผลการแข่งขันหรือวอลล์ลิสต์ที่ยังไม่ได้บันทึกในระบบ โดยเฉพาะรุ่นคิว: ภาพผลที่อ่านชัด ชื่อรายการและวันที่แข่งขัน ชื่อ-นามสกุลนักกีฬาและรุ่นที่ลงแข่ง หากมีส่งภาพผลครบทั้งรุ่น" />
+        </a>
+        <a href="#submit-form" className="gt-cta-btn mt-2 flex min-h-12 items-center justify-center text-lg">กรอกฟอร์มส่งผลด้านล่าง ↓</a>
+      </section>
       <MyReceipts items={mine} onOpen={r => {
         const key = receiptStoreKeys().find(k => k.id === r.id)?.key;
         if (!key) return;
@@ -347,7 +356,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         history.replaceState(null, "", `#receipt=${r.id}&key=${key}`);
         window.scrollTo({ top: 0 });
       }} />
-      <form onSubmit={send} className="gt-card space-y-6 p-5">
+      <form id="submit-form" onSubmit={send} className="gt-card scroll-mt-4 space-y-6 p-5">
         <SectionHeading icon="upload">แนบภาพผลการแข่งขัน</SectionHeading>
         <fieldset disabled={busy} className="min-w-0 space-y-7">
           <section className="space-y-3">
@@ -355,6 +364,9 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
             <EventPicker value={event} picked={picked} search={searchEvents}
               onType={v => { pending.current = null; setPicked(null); setEvent(v); }}
               onPick={c => { pending.current = null; setPicked(c); setEvent(c.title); }} />
+            {event.trim().length >= 3 && !picked?.history_id && <label className="block text-sm font-semibold">วันที่แข่งขัน (ถ้าทราบ)
+              <input type="date" className={control} value={eventDate} max={new Date().toISOString().slice(0, 10)} onChange={e => { pending.current = null; setEventDate(e.target.value); }} />
+            </label>}
             {event.trim().length >= 3 && <ReceivedList coverage={coverage} loading={coverageLoading} sending={divisions} />}
           </section>
           <section className="space-y-3">

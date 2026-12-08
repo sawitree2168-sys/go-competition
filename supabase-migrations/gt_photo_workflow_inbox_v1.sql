@@ -8,10 +8,14 @@ alter table public.gt_photo_inbox_v1
   add column if not exists submitter_user uuid,
   add column if not exists submitter_go_id text,
   add column if not exists resend_reasons text[] not null default '{}',
-  add column if not exists imported_divisions text[] not null default '{}';
-alter table public.gt_photo_inbox_v1 drop constraint if exists gt_photo_inbox_v1_status_check;
-alter table public.gt_photo_inbox_v1 add constraint gt_photo_inbox_v1_status_check
-  check (status in ('uploading','pending','processing','needs_resend','imported','draft','approved','rejected'));
+  add column if not exists imported_divisions text[] not null default '{}',
+  -- Workflow stage kept beside the original status (the original status rule is left untouched).
+  add column if not exists workflow_status text check (workflow_status in ('processing','needs_resend','imported'));
+
+create or replace function gt_private.photo_status_v1(p_status text, p_workflow text) returns text
+language sql immutable set search_path to 'pg_catalog' as $$
+  select case when p_status in ('approved','rejected','uploading') then p_status else coalesce(p_workflow, p_status) end
+$$;
 
 -- 2. Notifications (athlete inbox). Read only through RPCs.
 create table if not exists gt_private.notifications_v1 (
@@ -115,7 +119,7 @@ end $$;
 -- 4. Receipt for the parent (capability link): status, reasons, what was sent.
 create or replace function public.gt_photo_receipt_v2(p_id uuid, p_token uuid) returns jsonb
 language sql stable security definer set search_path to 'pg_catalog' as $$
-  select jsonb_build_object('id', i.id, 'status', i.status, 'files', jsonb_array_length(i.files), 'created_at', i.created_at,
+  select jsonb_build_object('id', i.id, 'status', gt_private.photo_status_v1(i.status, i.workflow_status), 'files', jsonb_array_length(i.files), 'created_at', i.created_at,
     'updated_at', i.updated_at, 'admin_note', i.admin_note, 'reasons', to_jsonb(i.resend_reasons), 'event', i.event_name,
     'divisions', to_jsonb(i.divisions), 'imported_divisions', to_jsonb(i.imported_divisions), 'history_event_id', i.history_event_id)
   from public.gt_photo_inbox_v1 i where i.id = p_id and i.token_hash = md5(p_token::text)
@@ -137,7 +141,7 @@ grant execute on function public.gt_photo_receipts_v1(jsonb) to anon, authentica
 -- Signed-in sender's own submissions (no capability link needed).
 create or replace function public.gt_my_photo_submissions_v1() returns jsonb
 language sql stable security definer set search_path to 'pg_catalog' as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'status', i.status, 'event', i.event_name, 'divisions', to_jsonb(i.divisions),
+  select coalesce(jsonb_agg(jsonb_build_object('id', i.id, 'status', gt_private.photo_status_v1(i.status, i.workflow_status), 'event', i.event_name, 'divisions', to_jsonb(i.divisions),
     'reasons', to_jsonb(i.resend_reasons), 'admin_note', i.admin_note, 'created_at', i.created_at, 'updated_at', i.updated_at,
     'history_event_id', i.history_event_id, 'imported_divisions', to_jsonb(i.imported_divisions)) order by i.created_at desc), '[]'::jsonb)
   from public.gt_photo_inbox_v1 i
@@ -157,7 +161,9 @@ begin
   if not found then raise exception 'NOT_FOUND'; end if;
   v_reasons := array(select left(btrim(r),200) from unnest(coalesce(p_reasons,'{}')) r where btrim(r) <> '' limit 10);
   if p_status = 'needs_resend' and cardinality(v_reasons) = 0 and btrim(coalesce(p_note,'')) = '' then raise exception 'REASON_REQUIRED'; end if;
-  update public.gt_photo_inbox_v1 set status = p_status,
+  update public.gt_photo_inbox_v1 set
+    status = case when p_status = 'rejected' then 'rejected' when status in ('approved','rejected') then 'pending' else status end,
+    workflow_status = case when p_status in ('pending','rejected') then null else p_status end,
     resend_reasons = case when p_status = 'needs_resend' then v_reasons else '{}' end,
     admin_note = nullif(left(btrim(coalesce(p_note,'')),1000), ''), reviewed_by = auth.uid(), updated_at = now()
   where id = p_id;
@@ -231,20 +237,28 @@ create or replace function gt_private.photo_walllist_import_v1(
 declare
   pl jsonb; g jsonb; v_key text; v_name text; v_k text; v_dan text; v_dir text; v_go text; v_cands jsonb; v_cnt int;
   v_map jsonb := '{}'; v_linked jsonb := '[]'; v_created jsonb := '[]'; v_review jsonb := '[]';
-  v_a text; v_b text; v_w text; v_kind text; v_round text; v_games int := 0; v_batch text := 'parent-photo-' || to_char(now(), 'YYYYMMDD');
+  v_a text; v_b text; v_w text; v_kind text; v_round text; v_games int := 0; v_batch text := 'parent-photo-' || to_char(now(), 'YYYYMMDD') || '-' || left(md5(p_event_id || '|' || p_division), 8);
   v_rid uuid; v_go_ids text[]; v_title text; v_link text; s record;
 begin
   if p_event_id !~ '^[a-z0-9]+:[A-Za-z0-9_-]{1,40}$' or btrim(coalesce(p_division,'')) = '' then raise exception 'BAD_EVENT_OR_DIVISION'; end if;
   if exists (select 1 from public.gt_history_matches m where m.event_id = p_event_id and m.division = p_division and m.import_batch not like 'parent-photo-%') then
     raise exception 'DIVISION_ALREADY_FROM_OTHER_SOURCE';
   end if;
+  -- A division already imported is never overwritten here.
+  if exists (select 1 from public.gt_history_matches m where m.event_id = p_event_id and m.division = p_division) then
+    raise exception 'DIVISION_ALREADY_IMPORTED';
+  end if;
+  insert into gt_private.history_central_batches_v1(id, payload_hash, summary)
+  values (v_batch, md5(p_players::text || p_games::text), jsonb_build_object('source', 'parent photos read by Claude, checked by admin',
+    'event_id', p_event_id, 'division', p_division, 'players', jsonb_array_length(p_players), 'games', jsonb_array_length(p_games)))
+  on conflict (id) do nothing;
   insert into public.gt_history_events(id, title, event_year, event_date, date_status, source_url)
   values (p_event_id, p_title, extract(year from p_date)::int, p_date, 'verified', 'parent-photo')
   on conflict (id) do nothing;
 
   for pl in select value from jsonb_array_elements(p_players) loop
     v_key := pl->>'key'; v_name := btrim(regexp_replace(pl->>'name', '\s+', ' ', 'g')); v_k := gt_private.photo_name_key_v1(v_name);
-    v_dan := nullif(btrim(coalesce(pl->>'dan','')), ''); v_go := null;
+    v_dan := nullif(btrim(coalesce(pl->>'dan','')), ''); v_go := null; v_dir := null;
     if v_key is null or v_k is null then raise exception 'BAD_PLAYER %', pl; end if;
     -- (a) dan number → association dan directory name → GO ID
     if v_dan is not null then
@@ -269,7 +283,7 @@ begin
            or (length(v_k) >= 6 and extensions.levenshtein(left(k.k,250), left(v_k,250)) <= 2)
            or (position(' ' in v_k) > 0 and k.k = split_part(v_k,' ',2) || ' ' || split_part(v_k,' ',1))
            or (position(' ' in v_k) > 0 and split_part(k.k,' ',2) <> '' and split_part(k.k,' ',2) = split_part(v_k,' ',2)
-               and extensions.levenshtein(split_part(k.k,' ',1), split_part(v_k,' ',1)) <= 2)
+               and extensions.levenshtein(left(split_part(k.k,' ',1),250), left(split_part(v_k,' ',1),250)) <= 2)
         order by dist limit 5) c;
       if jsonb_array_length(v_cands) > 0 then
         select r.placeholder_id into v_go from gt_private.photo_name_review_v1 r
@@ -290,7 +304,6 @@ begin
     v_map := v_map || jsonb_build_object(v_key, v_go);
   end loop;
 
-  delete from public.gt_history_matches where event_id = p_event_id and division = p_division and import_batch like 'parent-photo-%';
   for g in select value from jsonb_array_elements(p_games) loop
     v_round := g->>'round'; v_kind := coalesce(g->>'kind', 'played');
     v_a := v_map->>(g->>'a'); v_b := case when g->>'b' is null then null else v_map->>(g->>'b') end;
@@ -312,7 +325,8 @@ begin
     update public.gt_photo_inbox_v1 set
       imported_divisions = array(select distinct x from unnest(imported_divisions || p_division) x),
       history_event_id = p_event_id,
-      status = case when (select count(*) from unnest(s.divisions) d where gt_private.photo_text_key_v1(d) not in
+      status = case when status in ('rejected','draft') then 'pending' else status end,
+      workflow_status = case when (select count(*) from unnest(s.divisions) d where gt_private.photo_text_key_v1(d) not in
                  (select gt_private.photo_text_key_v1(x) from unnest(s.imported_divisions || p_division) x)) = 0
                  or s.divisions = array['ไม่ทราบชื่อรุ่น'] then 'imported' else 'processing' end,
       updated_at = now()
@@ -376,9 +390,9 @@ grant execute on function public.gt_admin_name_review_decide_v1(uuid,text) to au
 create or replace function public.gt_admin_photo_alerts_v1() returns jsonb
 language sql stable security definer set search_path to 'pg_catalog' as $$
   select case when not public.gt_is_platform_admin_v1() then null else jsonb_build_object(
-    'pending', (select count(*) from public.gt_photo_inbox_v1 where status = 'pending'),
-    'processing', (select count(*) from public.gt_photo_inbox_v1 where status = 'processing'),
-    'more_divisions', (select count(*) from public.gt_photo_inbox_v1 where status in ('pending','processing') and more_divisions = 'yes'),
+    'pending', (select count(*) from public.gt_photo_inbox_v1 where gt_private.photo_status_v1(status, workflow_status) = 'pending'),
+    'processing', (select count(*) from public.gt_photo_inbox_v1 where gt_private.photo_status_v1(status, workflow_status) = 'processing'),
+    'more_divisions', (select count(*) from public.gt_photo_inbox_v1 where gt_private.photo_status_v1(status, workflow_status) in ('pending','processing') and more_divisions = 'yes'),
     'name_reviews', (select count(*) from gt_private.photo_name_review_v1 where status = 'open')) end
 $$;
 revoke all on function public.gt_admin_photo_alerts_v1() from public, anon;
