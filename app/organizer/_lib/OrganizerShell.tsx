@@ -7,7 +7,7 @@ import "@fontsource/sarabun/600.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OrganizerArea } from "./lock";
-import { staffDb, useStaff } from "./staff";
+import { isPlatformAdmin, staffDb, useStaff } from "./staff";
 
 export type AreaKey = "overview" | "settings" | "finance" | "prizes" | "payouts" | "receipts" | "certificates" | "referees" | "photos";
 export const OPEN_MENU_EVENT = "gt:organizer-menu";
@@ -29,6 +29,7 @@ function HomeIcon() {
 }
 
 function MenuList({ eventId, active, onPick }: { eventId: string; active: AreaKey; onPick?: () => void }) {
+  const staff = useStaff();
   return (
     <ul className="space-y-1">
       {AREA_MENU.map((m) => {
@@ -49,6 +50,7 @@ function MenuList({ eventId, active, onPick }: { eventId: string; active: AreaKe
           </li>
         );
       })}
+      {isPlatformAdmin(staff) && <li><Link href="/organizer/platform#photo-inbox" onClick={onPick} className="mt-3 flex min-h-12 items-center rounded-xl border-2 border-[#d4a634] bg-[#fdf6e3] px-3 font-['Prompt',sans-serif] text-[16px] font-medium text-[#0b2a5c]">ตรวจผลที่ผู้ปกครองส่ง</Link></li>}
     </ul>
   );
 }
