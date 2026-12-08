@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { OrganizerArea } from "./lock";
 import { staffDb, useStaff } from "./staff";
 
-export type AreaKey = "overview" | "settings" | "finance" | "prizes" | "payouts" | "receipts" | "certificates" | "referees";
+export type AreaKey = "overview" | "settings" | "finance" | "prizes" | "payouts" | "receipts" | "certificates" | "referees" | "photos";
 export const OPEN_MENU_EVENT = "gt:organizer-menu";
 
 export const AREA_MENU: { key: AreaKey; label: string; hint: string; icon: string; href: (id: string) => string }[] = [
@@ -21,6 +21,7 @@ export const AREA_MENU: { key: AreaKey; label: string; hint: string; icon: strin
   { key: "receipts", label: "ใบเสร็จค่าสมัคร", hint: "ออกใบเสร็จให้ครูไปเบิก", icon: "/organizer-ui/icon-document.png", href: (id) => `/organizer/${id}/receipts` },
   { key: "certificates", label: "ใบประกาศ", hint: "แม่แบบและการเผยแพร่", icon: "/organizer-ui/icon-certificate.png", href: (id) => `/organizer/${id}/certificates` },
   { key: "referees", label: "จัดการกรรมการ", hint: "รายชื่อและมอบหมายหน้าที่", icon: "/organizer-ui/icon-people.png", href: (id) => `/organizer/${id}/referees` },
+  { key: "photos", label: "อัลบั้มภาพ", hint: "ลิงก์รูปภาพในงาน (Google Drive)", icon: "📸", href: (id) => `/organizer/${id}/photos` },
 ];
 
 function HomeIcon() {
@@ -37,7 +38,8 @@ function MenuList({ eventId, active, onPick }: { eventId: string; active: AreaKe
             <Link href={m.href(eventId)} onClick={onPick} aria-current={on ? "page" : undefined}
               className={`flex min-h-12 items-center gap-3 rounded-xl px-3 font-['Prompt',sans-serif] text-[16px] ${on ? "bg-[linear-gradient(90deg,#0b3d91,#1556c0)] font-medium text-white shadow" : "text-black hover:bg-[#eef3fb]"}`}>
               <span className={`grid h-8 w-8 shrink-0 place-items-center ${on ? "text-white" : "text-[#0b3d91]"}`}>
-                {m.icon
+                {m.icon && !m.icon.startsWith("/") ? <span className="text-2xl leading-none" aria-hidden="true">{m.icon}</span>
+                  : m.icon
                   // eslint-disable-next-line @next/next/no-img-element
                   ? <img src={m.icon} alt="" className={`max-h-7 max-w-7 object-contain ${on ? "brightness-0 invert" : ""}`} />
                   : <HomeIcon />}
