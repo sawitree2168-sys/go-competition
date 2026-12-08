@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
+import {isPlatformAdmin,useStaff} from '@/app/organizer/_lib/staff';
 import MenuIcon,{type MenuIconName} from '@/components/MenuIcon';
 type Item={label:string;href:string;icon:MenuIconName|'meeting'|'board'|'heart'|'id'|'school';desc:string};
 const groups:{title:string;items:Item[]}[]=[
@@ -37,6 +38,7 @@ function Icon({name}:{name:Item['icon']}){
 const norm=(s:string)=>s.replace(/\s+/g,'').toLocaleLowerCase('th');
 export default function MenuCards(){
  const router=useRouter();
+ const staff=useStaff();
  const [selected,setSelected]=useState<string|null>(null);
  const [q,setQ]=useState('');const query=norm(q);
  const activate=(event:React.MouseEvent<HTMLAnchorElement>,href:string)=>{
@@ -47,7 +49,8 @@ export default function MenuCards(){
   window.setTimeout(()=>router.push(href),280);
  };
  const matches=(a:Item)=>!query||norm(`${a.label}${a.desc}`).includes(query);
- const visible=groups.map(g=>({...g,items:g.items.filter(matches)})).filter(g=>g.items.length);
+ const adminGroups=isPlatformAdmin(staff)?[{title:'แอดมิน',items:[{label:'ตรวจผลที่ผู้ปกครองส่ง',href:'/organizer/platform#photo-inbox',icon:'gallery' as const,desc:'เปิดภาพวอลล์ลิสต์ ตรวจสอบและอนุมัติผลที่ผู้ปกครองและคุณครูส่งมา'}]}]:[];
+ const visible=[...adminGroups,...groups].map(g=>({...g,items:g.items.filter(matches)})).filter(g=>g.items.length);
  const links=quick.filter(matches);const count=visible.reduce((n,g)=>n+g.items.length,0)+links.length;
  return <><div className="menu-intro"><div><h1>เมนูทั้งหมด</h1><p>ทุกบริการหมากล้อมในที่เดียว</p></div><div className="menu-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><label className="sr-only" htmlFor="menu-search">ค้นหาเมนู</label><input id="menu-search" type="search" placeholder="ค้นหาเมนูที่ต้องการ…" value={q} onChange={e=>setQ(e.target.value)}/></div></div>
  {q&&<p className="menu-search-status" role="status">พบ {count} เมนู <button onClick={()=>setQ('')}>ล้างคำค้น</button></p>}
