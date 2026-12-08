@@ -53,7 +53,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
     <div className="v3-profile">
       <div className="v3-top">
         <section className="v3-hero" aria-labelledby="my-profile">
-          <h1 id="my-profile" className="v3-title"><Laurel /><span>ATHLETE PROFILE</span><Laurel flip /></h1>
+          <h1 id="my-profile" className="v3-title" lang="th" style={{ letterSpacing: "normal", lineHeight: 1.4 }}><Laurel /><span>โปรไฟล์นักกีฬา</span><Laurel flip /></h1>
           <div className="v3-photo">
             <div className="v3-photo-in"><AthleteAvatar src={details?.photo} name={athlete.name} variant="portrait" className="h-full w-full" zoom /></div>
           </div>
