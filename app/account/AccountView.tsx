@@ -1,5 +1,6 @@
 "use client";
 
+import "./profile-v3.css";
 import ChooseAcademy from "@/components/ChooseAcademy";
 import AthleteAvatar from "@/components/AthleteAvatar";
 import AthleteProfileHelp from "@/components/AthleteProfileHelp";
@@ -185,48 +186,49 @@ function MyAthleteProfile({ athlete, details, children }: { athlete: Athlete; de
   const publicHistory = history && /^GO[0-9-]{6,24}$/.test(athlete.go_id) ? `/athletes/history/${athlete.go_id}` : null;
   const competitionProfile = athlete.has_profile ? `/athletes/${athlete.id}` : null;
   const historyHref = publicHistory ?? competitionProfile;
-  const metrics = history && [
-    { label: "แข่งจริง", value: history.games },
-    { label: "ชนะ", value: history.wins },
-    { label: "แพ้", value: history.losses },
-    { label: "อัตราชนะ", value: history.win_percent == null ? "—" : `${history.win_percent.toLocaleString("th-TH")}%` },
+  const metrics = [
+    { label: "กระดาน", value: history?.games ?? "—", icon: "match" },
+    { label: "ชนะ", value: history?.wins ?? "—", icon: "win" },
+    { label: "แพ้", value: history?.losses ?? "—", icon: "lose" },
+    { label: "อัตราชนะ", value: history?.win_percent == null ? "—" : `${history.win_percent.toLocaleString("th-TH")}%`, icon: "rate" },
   ];
-
+  const items = [
+    { label: "ประวัติการแข่งขัน", href: historyHref, icon: "history" },
+    { label: "ผลงานและรางวัล", href: historyHref, icon: "achievement" },
+    { label: "ใบประกาศ", href: competitionProfile, icon: "certificate" },
+    { label: "เงินรางวัล", href: "/account/prizes", icon: "prize" },
+    { label: "บัญชีรับเงิน", href: "/account/payouts", icon: "bank" },
+    { label: "เอกสาร", href: "/account/payouts", icon: "document" },
+    { label: "สังกัดและบทบาท", href: "#v3-affiliation", icon: "team" },
+    { label: "Portfolio แฟ้มสะสมผลงาน", href: historyHref, icon: "portfolio" },
+  ];
+  const icon = (name: string) => <span aria-hidden="true" className="v3-icon" style={{backgroundImage: `url('/assets/v3/v3-ic-${name}.png')`}} />;
   return (
     <div className="space-y-3 sm:space-y-4">
-      <section className="gt-card border-t-4 border-t-[var(--gt-cta)] p-3 sm:p-5" aria-labelledby="my-profile">
-        <h1 id="my-profile" className="mb-3 text-xl font-bold sm:text-2xl">โปรไฟล์ของฉัน</h1>
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:gap-5">
-          <AthleteAvatar src={details?.photo} name={athlete.name} className="h-20 w-20 sm:h-28 sm:w-28" zoom />
-          <div className="min-w-0">
-            <p className="break-words text-xl font-bold leading-tight sm:text-2xl">{athlete.name}</p>
-            <p className="mt-1 w-fit break-all rounded-md bg-amber-100 px-2 py-0.5 text-sm font-semibold text-amber-950">{athlete.go_id}</p>
-            <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-950">{rank || "ยังไม่ระบุระดับฝีมือ"}</p>
+      <div className="v3-profile">
+        <section className="v3-hero" aria-labelledby="my-profile">
+          <h1 id="my-profile" className="v3-title">ATHLETE PROFILE</h1>
+          <div className="v3-identity">
+            <div className="v3-portrait"><AthleteAvatar src={details?.photo} name={athlete.name} variant="portrait" className="h-full w-full" zoom /></div>
+            <div className="v3-name"><p>{athlete.name}</p><span>GO ID : {athlete.go_id}</span></div>
+            <div className="v3-rank"><small>ระดับฝีมือ</small><strong>{rank || "—"}</strong></div>
+          </div>
+          <div id="v3-affiliation" className="v3-affiliation"><div>{icon("school")}<span>สถานศึกษา<br/><b>—</b></span></div><div>{icon("academy")}<span>สังกัดและบทบาท<br/><b className="v3-roles">{children}</b></span></div></div>
+          <Link href="/account/photo" className="v3-edit">แก้ไขรูปโปรไฟล์</Link>
+        </section>
+        <div className="v3-body">
+          <aside className="v3-sidebar" aria-label="ทางลัดนักกีฬา"><b>โปรไฟล์นักกีฬา</b>{items.map(i => i.href ? <Link key={i.icon} href={i.href}>{icon(i.icon)}{i.label}</Link> : <span key={i.icon}>{icon(i.icon)}{i.label}</span>)}</aside>
+          <div className="v3-content">
+            <section className="v3-stats" aria-labelledby="my-competition-stats">
+              <h2 id="my-competition-stats">สถิติการแข่งขัน</h2>
+              <dl>{metrics.map(m => <div key={m.icon}>{icon(m.icon)}<dd>{m.value}</dd><dt>{m.label}</dt></div>)}</dl>
+              <p>ปี 2569 · จากผลที่ตรวจสอบแล้ว{history && history.draws > 0 ? ` · เสมอ ${history.draws} เกม` : ""}</p>
+            </section>
+            <nav className="v3-menu" aria-label="เมนูนักกีฬา">{items.map(i => i.href ? <Link key={i.icon} href={i.href}>{icon(i.icon)}<span>{i.label}</span></Link> : <span key={i.icon} aria-disabled="true">{icon(i.icon)}<span>{i.label}</span></span>)}</nav>
           </div>
         </div>
-        <Link href="/account/photo" className="gt-cta-btn mt-3 inline-flex min-h-11 items-center justify-center px-4 text-sm sm:text-base">เปลี่ยนรูปโปรไฟล์</Link>
-        <div className="mt-3 flex flex-wrap gap-2 text-sm empty:hidden">{children}</div>
-      </section>
-      {history && metrics && history.games > 0 && (
-        <section className="gt-card space-y-2 p-3 sm:p-4" aria-labelledby="my-competition-stats">
-          <div>
-            <h2 id="my-competition-stats" className="font-bold">สถิติการแข่งขัน</h2>
-            <p className="text-sm text-[var(--gt-muted)]">ปี 2569 · จากผลที่ตรวจสอบแล้ว{history.draws > 0 ? ` · เสมอ ${history.draws} เกม` : ""}</p>
-          </div>
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {metrics.map(({ label, value }) => <div key={label} className="rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface-2)] p-2 text-center">
-              <dt className="text-sm text-[var(--gt-muted)]">{label}</dt>
-              <dd className="text-xl font-bold tabular-nums">{value}</dd>
-            </div>)}
-          </dl>
-        </section>
-      )}
-      <nav aria-label="เมนูนักกีฬา" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {historyHref && <Link href={historyHref} className="gt-outline-btn col-span-2 flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold sm:col-span-1">ประวัติและสถิติ →</Link>}
-        <Link href="/account/prizes" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">รางวัลของฉัน</Link>
-        <Link href="/account/payouts" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">เอกสารการรับเงิน</Link>
-        <Link href="/my-applications" className="gt-outline-btn flex min-h-11 items-center justify-center px-2 text-center text-sm font-semibold">สถานะการสมัคร</Link>
-      </nav>
+      </div>
+      <Link href="/my-applications" className="gt-outline-btn inline-flex min-h-11 items-center px-4">สถานะการสมัคร</Link>
       {details && !historyHref && <p className="px-1 text-sm text-[var(--gt-muted)]">ยังไม่มีประวัติที่แสดงได้ ผลอาจอยู่ระหว่างตรวจสอบหรือยังไม่ได้เชื่อมกับรหัส GO นี้ · <Link href="/login/guide#athlete-profile-help" className="font-semibold text-[var(--gt-brand)] underline">ดูวิธีตรวจสอบ</Link></p>}
       <div className="flex flex-wrap gap-x-4 text-sm font-semibold text-[var(--gt-brand)]">
         {publicHistory && competitionProfile && <Link href={competitionProfile} className="inline-flex min-h-11 items-center underline">ผลแข่งและใบประกาศในระบบ</Link>}
