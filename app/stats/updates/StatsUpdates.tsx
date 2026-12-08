@@ -37,7 +37,7 @@ export default function StatsUpdates({ data }: { data: StatsUpdatesData }) {
   return (
     <div className="mx-auto max-w-[1240px] space-y-5 font-['Prompt',sans-serif] text-[#0b2a5c]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 min-w-0 flex-[999_1_420px] text-[16px] text-[#47607f] sm:text-[17px]">ผลวอลล์ลิสต์ที่ผู้ปกครองและคุณครูช่วยกันส่งมา นำเข้าสถิตินักกีฬาแล้ว ขอบคุณทุกท่านที่ร่วมเติมประวัติการแข่งขันให้ครบถ้วน</p>
+        <p className="m-0 min-w-0 flex-[999_1_420px] text-[16px] text-[#47607f] sm:text-[17px]">เช็กรุ่นที่มีผู้ส่งข้อมูลแล้ว และช่วยเติมรุ่นของลูกหรือเพื่อนที่ยังไม่มีในรายชื่อ ภาพที่ได้รับต้องผ่านการตรวจก่อนเพิ่มเข้าสถิตินักกีฬา</p>
         <Link href="/results/submit" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#f5c542] px-6 text-[18px] font-bold text-[#0b2a5c] no-underline sm:w-auto">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>ส่งผลการแข่งขัน</Link>
       </div>
@@ -55,12 +55,6 @@ export default function StatsUpdates({ data }: { data: StatsUpdatesData }) {
     </div>
   );
 }
-
-const LOOK = {
-  ok: { mark: "✓", cls: "border-solid border-[#7cc49a] bg-[#eefaf2] text-[#17643a]" },
-  wait: { mark: "⏳", cls: "border-solid border-[#8fb3e6] bg-[#eef4fd] text-[#0b3f86]" },
-  none: { mark: "✗", cls: "border-dashed border-[#e6a3a3] bg-white text-[#a1251b]" },
-};
 
 function covState(e: StatsCoverage): "done" | "missing" | "wait" | "has" {
   if (e.complete) return "done";
@@ -84,13 +78,13 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="cov-h" className="m-0 flex items-center gap-2 text-[20px] font-bold sm:text-[22px]">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#17643a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
-          เช็กก่อนส่ง · รายการที่ได้รับผลแล้ว</h2>
+          เช็กก่อนส่ง · รุ่นที่มีผู้แจ้งข้อมูลแล้ว</h2>
         <div className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto" role="group" aria-label="สถานะรายการ">
           {tabs.map(([t, label, n, tone]) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setMore(8); }} style={pill(tab === t, tone)}
             className="min-h-11 rounded-xl border-2 px-2 text-[13px] font-semibold sm:px-4 sm:text-[15px]">{label} ({n})</button>)}
         </div>
       </div>
-      <p className="m-0 text-[14px] text-[#47607f] sm:text-[15px]">รายการที่ขึ้น <b className="text-[#17643a]">✓ ครบทุกรุ่น</b> ไม่ต้องส่งเพิ่มแล้ว · รุ่นที่มี <b className="text-[#17643a]">✓</b> อยู่ในสถิติแล้ว ไม่ต้องส่งซ้ำ · ถ้ารายการนี้ยังมีรุ่นอื่นที่ไม่อยู่ในรายชื่อ ส่งเพิ่มได้เลยค่ะ</p>
+      <p className="m-0 rounded-xl bg-blue-50 p-3 text-[14px] text-[#47607f] sm:text-[15px]">แต่ละงานอาจมีรุ่นอื่นที่เรายังไม่ทราบ รายชื่อนี้คือรุ่นที่มีข้อมูลแล้ว ไม่ใช่รายชื่อทุกรุ่นของงาน รู้เฉพาะรุ่นของลูกก็ช่วยส่งได้ค่ะ</p>
       <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setMore(8); }} aria-label="ค้นหารายการแข่งขัน"
         placeholder="พิมพ์ชื่อรายการที่จะส่ง เช่น Rayong / เยาวชน / Congress"
         className="min-h-12 w-full rounded-xl border-2 border-[#17643a] bg-white px-3.5 text-[17px] text-[#0b2a5c]" />
@@ -103,7 +97,7 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
         <div className="grid gap-3 md:grid-cols-2">
           {shown.slice(0, more).map(({ e, st }) => {
             const tone = st === "done" ? "#7cc49a" : st === "missing" ? "#e6a3a3" : st === "wait" ? "#8fb3e6" : "#c9d4e5";
-            const badge = st === "done" ? ["✓ ครบทุกรุ่น", "#17643a"] : st === "missing" ? [`ยังขาด ${e.missing.length} รุ่น`, "#a1251b"] : st === "wait" ? ["⏳ กำลังนำเข้า", "#0b3f86"] : [`มีผล ${e.ok.length} รุ่น`, "#47607f"];
+            const badge = st === "done" ? ["✓ ครบทุกรุ่น", "#17643a"] : st === "missing" ? [`ยังขาด ${e.missing.length} รุ่น`, "#a1251b"] : st === "wait" ? ["📥 ได้รับภาพ · รอตรวจ", "#0b3f86"] : [`มีผล ${e.ok.length} รุ่น`, "#47607f"];
             return (
               <article key={e.event_id} className="flex flex-col gap-2 rounded-2xl border-2 p-3 sm:p-4" style={{ borderColor: tone, background: st === "done" ? "#f6fcf8" : "#fff" }}>
                 <div className="flex items-start justify-between gap-2">
@@ -113,14 +107,13 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
                   </div>
                   <span className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-bold text-white sm:text-[14px]" style={{ background: badge[1] }}>{badge[0]}</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {e.ok.map((d) => <Div key={`o${d}`} name={d} look="ok" />)}
-                  {e.wait.map((d) => <Div key={`w${d}`} name={d} look="wait" />)}
-                  {e.missing.map((d) => <Div key={`m${d}`} name={d} look="none" />)}
+                <div className="overflow-x-auto rounded-xl border border-blue-100">
+                  <table className="w-full text-left text-sm"><thead className="bg-blue-50"><tr><th className="p-2">รุ่นที่ทราบ</th><th className="p-2">สถานะข้อมูล</th><th className="p-2"><span className="sr-only">ส่งข้อมูล</span></th></tr></thead><tbody>
+                    {([...e.ok.map(name => ({name,look:"ok" as const})), ...e.wait.filter(d=>!e.ok.includes(d)).map(name => ({name,look:"wait" as const})), ...e.missing.filter(d=>!e.ok.includes(d)&&!e.wait.includes(d)).map(name => ({name,look:"none" as const}))]).map(({name,look}) => <tr key={name} className="border-t border-blue-100"><th scope="row" className="p-2 font-semibold">{name}</th><td className="p-2">{look === "ok" ? "มีผลในระบบแล้ว" : look === "wait" ? "ได้รับภาพ · รอตรวจความครบ" : "ยังไม่มีภาพที่ใช้ได้"}</td><td className="p-2"><Link href={look === "ok" ? historyWallHref(e.event_id,name) : `/results/submit?title=${encodeURIComponent(e.event)}&unit=${encodeURIComponent(name)}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-blue-300 px-2 font-semibold">{look === "ok" ? "ดูผล" : "ส่งเพิ่ม"}</Link></td></tr>)}
+                  </tbody></table>
                 </div>
-                <p className="m-0 text-[13px] text-[#47607f] sm:text-[14px]">{st === "done" ? "ได้รับผลครบทุกรุ่นแล้ว ไม่ต้องส่งซ้ำ ขอบคุณค่ะ"
-                  : [e.missing.length ? `ยังไม่มีใครส่ง ${e.missing.length} รุ่น` : "", e.wait.length ? `ได้รับภาพแล้ว ${e.wait.length} รุ่น กำลังทำวอลล์ลิสต์ (ไม่ต้องส่งซ้ำ)` : "", e.more_said && !e.missing.length ? "ผู้ปกครองแจ้งว่ารายการนี้ยังมีรุ่นอื่น" : ""].filter(Boolean).join(" · ") || "ถ้ามีรุ่นอื่นที่ยังไม่อยู่ในรายชื่อ ส่งเพิ่มได้ค่ะ"}</p>
-                {st !== "done" && <Link href="/results/submit" className="inline-flex min-h-11 items-center justify-center self-stretch rounded-xl bg-[#f5c542] px-4 text-[15px] font-bold text-[#0b2a5c] no-underline sm:self-start">{st === "missing" ? "ส่งรุ่นที่ยังขาด →" : "ส่งรุ่นอื่นของรายการนี้ →"}</Link>}
+                <p className="m-0 text-[13px] text-[#47607f] sm:text-[14px]">{e.complete ? "แอดมินยืนยันรายชื่อรุ่นครบแล้ว" : "ยังไม่ยืนยันจำนวนรุ่นทั้งหมดของงาน"} · ได้รับภาพแล้วไม่ได้หมายถึงเพิ่มเข้าสถิติแล้ว หากมีภาพเต็มหรือชัดกว่า ส่งเพิ่มเติมได้ค่ะ</p>
+                <Link href={`/results/submit?title=${encodeURIComponent(e.event)}`} className="inline-flex min-h-11 items-center justify-center self-stretch rounded-xl bg-[#f5c542] px-4 text-[15px] font-bold text-[#0b2a5c] no-underline sm:self-start">ไม่พบรุ่นของลูก? แจ้งรุ่นและส่งภาพ →</Link>
                 {admin && <CoverageAdmin item={e} onSaved={onChanged} />}
               </article>
             );
@@ -128,13 +121,9 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
         </div>
       )}
       {shown.length > more && <button type="button" onClick={() => setMore((n) => n + 12)} className="min-h-11 w-full rounded-xl border-2 border-[#17643a] bg-white font-semibold text-[#17643a]">ดูเพิ่ม ({shown.length - more} รายการ)</button>}
-      <p className="m-0 text-[13px] text-[#47607f]">✓ เขียว = มีผลในสถิติแล้ว · ⏳ น้ำเงิน = ได้รับภาพแล้ว กำลังทำวอลล์ลิสต์ · ✗ เส้นประ = ยังไม่มีใครส่ง</p>
+      <p className="m-0 text-[13px] text-[#47607f]">มีผลในระบบแล้ว = เปิดดูผลได้ · ได้รับภาพ = ยังรอตรวจความครบ · ส่งเพิ่มได้แม้ยังไม่ทราบรุ่นทั้งหมด</p>
     </section>
   );
-}
-
-function Div({ name, look }: { name: string; look: keyof typeof LOOK }) {
-  return <span className={`inline-flex min-h-8 items-center rounded-[9px] border-2 px-2.5 text-[13px] font-semibold sm:text-[14px] ${LOOK[look].cls}`}>{LOOK[look].mark} {name}</span>;
 }
 
 function Thanks({ data }: { data: StatsUpdatesData }) {
