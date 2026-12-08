@@ -3,6 +3,7 @@ import PublicPage from "@/components/PublicPage";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { thaiDate } from "@/lib/division-display";
 import StatsBoard, { type WinStats } from "./StatsBoard";
+import StatsUpdatesLink from "@/components/StatsUpdatesLink";
 
 // Rebuilt at most every 5 minutes; all switching (ดั้ง/คิว/ระดับ) happens in the browser, so taps are instant.
 export const revalidate = 300;
@@ -17,6 +18,7 @@ export default async function StatsPage() {
   const range = data.from && data.to ? ` · ${thaiDate(data.from, "short")} – ${thaiDate(data.to, "short")}` : "";
   return (
     <PublicPage icon="stats" title="อันดับและสถิติ" sub={`เปอร์เซ็นต์ชนะ ปี ${year}${range}`}>
+      <StatsUpdatesLink className="mb-4" />
       <StatsBoard data={data} />
     </PublicPage>
   );
