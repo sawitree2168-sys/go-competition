@@ -8,7 +8,7 @@ import { RESEND_REASONS } from "@/lib/photo-workflow";
 
 type Alerts = { pending: number; processing: number; more_divisions: number; name_reviews: number };
 type Review = { id: string; event: string | null; event_id: string; division: string; name: string; dan: string | null; candidates: { go_id: string; name: string }[] };
-type Item = { id: string; event_name: string; files: { path: string; name: string }[]; status: string };
+type Item = { id: string; event_name: string; files: { path: string; name: string; drive_file_id?: string; storage_pruned_at?: string }[]; status: string };
 
 export function PhotoAlerts({ items, reload }: { items: Item[]; reload: () => void }) {
   const [alerts, setAlerts] = useState<Alerts | null>(null);
@@ -49,6 +49,8 @@ export function PhotoAlerts({ items, reload }: { items: Item[]; reload: () => vo
       const folder = `${it.event_name.replace(/[\\/:*?"<>|]/g, " ").slice(0, 60) || "ไม่ระบุรายการ"}_${it.id.slice(0, 8)}`;
       lines.push(`${folder}\t${it.id}`);
       for (const [n, f] of it.files.entries()) {
+        if (f.drive_file_id) zip.file(`${folder}/${n+1}_Google_Drive.url`, `[InternetShortcut]\nURL=https://drive.google.com/file/d/${encodeURIComponent(f.drive_file_id)}/view\n`);
+        if (f.storage_pruned_at) continue;
         const s = await staffDb()!.storage.from("gt-result-intake").download(f.path);
         if (s.data) zip.file(`${folder}/${n + 1}.${f.path.split(".").pop()}`, s.data);
       }
@@ -61,7 +63,7 @@ export function PhotoAlerts({ items, reload }: { items: Item[]; reload: () => vo
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     setBusy("");
-    setMsg(`ดาวน์โหลดแล้ว ${waiting.length} เรื่อง • ส่งไฟล์นี้ให้ Claude ในแชทเพื่อทำวอลล์ลิสต์`);
+    setMsg(`รวมแล้ว ${waiting.length} เรื่อง • ภาพที่ย้ายแล้วมีลิงก์ส่วนตัว Google Drive ในชุดนี้`);
     reload();
   }
 
