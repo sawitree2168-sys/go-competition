@@ -388,6 +388,12 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
       <div className="min-w-0 space-y-6">
       <StatsUpdatesLink />
+      <section className="gt-card overflow-hidden p-2 sm:p-3" aria-label="ประชาสัมพันธ์ร่วมส่งผลการแข่งขัน">
+        <a href="/design/result-submit-poster.webp" target="_blank" rel="noopener" aria-label="เปิดภาพประชาสัมพันธ์ขนาดใหญ่">
+          <img src="/design/result-submit-poster.webp" alt="ร่วมด้วยช่วยกัน เติมสถิติการแข่งขันของลูก ๆ ส่งภาพวอลล์ลิสต์ที่อ่านชัด พร้อมชื่อรายการ วันที่ และรุ่นแข่งขัน" width={1122} height={1402} className="mx-auto block h-auto w-full max-w-xl rounded-xl" />
+        </a>
+        <a href="#submit-form" className="gt-cta-btn mt-3 flex min-h-12 items-center justify-center text-lg">กรอกฟอร์มส่งตารางผล ↓</a>
+      </section>
       <div className="rounded-2xl border-2 border-[#d4a634] bg-[#fffaf0] p-4 text-[#0b2a5c]">
         <p className="font-bold">ส่งรุ่นของลูกก็ได้ หรือช่วยส่งของเพื่อนด้วยก็ได้ค่ะ</p>
         <p className="mt-1 text-sm">ขอภาพตารางผลทั้งรุ่นที่เห็นรายชื่อและผลทุกรอบ ไม่ใช้ใบประกาศหรือภาพรับรางวัลแทนตารางผล</p>
