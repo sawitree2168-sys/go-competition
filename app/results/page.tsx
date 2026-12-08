@@ -6,6 +6,7 @@ import EventOrganizer from "@/components/EventOrganizer";
 import Link from "next/link";
 import type { Metadata } from "next";
 import PublicPage from "@/components/PublicPage";
+import StatsUpdatesLink from "@/components/StatsUpdatesLink";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { loadResults, type ResultPerson } from "@/lib/public-site";
 import { thaiDate } from "@/lib/division-display";
@@ -50,6 +51,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
     <PublicPage icon="results" title="ผลการแข่งขัน" sub="อันดับและผลชนะ–แพ้ของทุกรุ่น จากผลการแข่งขันที่บันทึกไว้" current="/results">
       <SubmitResultsBanner className="mb-4" />
       <Link href="/results/history" className="gt-card mb-4 block border-l-4 border-blue-600 p-4 font-bold text-blue-900">ดูวอลล์ลิสต์ย้อนหลังทุกรายการ (ผลรายรอบ · SOS · SOSOS) →</Link>
+      <StatsUpdatesLink className="mb-4" />
       {(athleteName||goId)&&<div className="gt-card mb-4 p-5"><h2 className="text-xl font-bold">ผลงานของ {athleteName||goId}</h2><p>{goId} · {events.length} รายการที่มีผลเผยแพร่ในระบบ</p><Link href="/athletes" className="text-blue-800 underline">กลับรายชื่อนักกีฬา</Link></div>}
       <div className="flex flex-wrap gap-2">
         {selectedEvent && <Link href="/results" className="gt-outline-btn inline-flex min-h-11 items-center px-4 font-semibold">ผลการแข่งขันทุกรายการ</Link>}

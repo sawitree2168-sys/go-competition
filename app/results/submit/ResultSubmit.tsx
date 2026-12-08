@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SectionHeading } from "@/components/SiteDesign";
+import StatsUpdatesLink from "@/components/StatsUpdatesLink";
 import { historyWallHref } from "@/lib/history-wall-href";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import {
@@ -377,6 +378,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   if (!context) return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
       <div className="min-w-0 space-y-6">
+      <StatsUpdatesLink />
       <section className="gt-card overflow-hidden p-2 sm:p-3">
         <a href="/design/result-submit-poster.webp" target="_blank" rel="noopener" aria-label="เปิดภาพประกาศขนาดใหญ่">
           <img src="/design/result-submit-poster.webp" width="1122" height="1402" className="mx-auto h-auto w-full max-w-xl rounded-xl"
