@@ -165,7 +165,7 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
   </>;
 }
 
-export default function CompetitionDashboard({ event, divisions, entrants, initialTab = "pairings" }: { event: EventInfo; divisions: DashboardDivision[]; entrants: Entrant[]; initialTab?: Tab }) {
+export default function CompetitionDashboard({ event, divisions, entrants, initialTab = "pairings", albumUrl = null }: { event: EventInfo; divisions: DashboardDivision[]; entrants: Entrant[]; initialTab?: Tab; albumUrl?: string | null }) {
   const [selectedId, setSelectedId] = useState(divisions[0]?.division.id ?? "");
   const [active, setActive] = useState<Tab>(initialTab === "overview" ? "pairings" : initialTab);
   // ?tab= is read here in the browser so the event page itself can be served from cache (it no longer reads the URL on the server).
@@ -201,6 +201,7 @@ export default function CompetitionDashboard({ event, divisions, entrants, initi
           <h1 className="sr-only">{event.title}</h1>
           <p>{thaiDate(event.event_date) ?? "รอประกาศวันแข่งขัน"} <span>│</span> {event.venue ?? "รอประกาศสถานที่"}</p>
           <Link href={`/tournaments/${event.id}`}>รายละเอียดงานและการสมัคร →</Link>
+          {albumUrl && <a href={albumUrl} target="_blank" rel="noopener noreferrer" className="cd-album-btn">📸 ดูรูปภาพและดาวน์โหลด ↗</a>}
         </div></div>
       </header>
     ) : <header className="cd-event-hero"><img src="/event-hero-board.webp" alt="" className="cd-hero-art" /><div className="cd-hero-inner">
@@ -209,6 +210,7 @@ export default function CompetitionDashboard({ event, divisions, entrants, initi
         <h1>{event.title}</h1><p>{thaiDate(event.event_date) ?? "รอประกาศวันแข่งขัน"} <span>│</span> {event.venue ?? "รอประกาศสถานที่"}</p>
         <p className="cd-hero-caption">ค้นหาคู่แข่งขัน ตรวจโต๊ะ และติดตามอันดับได้ในหน้าเดียว</p>
         <Link href={`/tournaments/${event.id}`}>รายละเอียดงานและการสมัคร →</Link>
+          {albumUrl && <a href={albumUrl} target="_blank" rel="noopener noreferrer" className="cd-album-btn">📸 ดูรูปภาพและดาวน์โหลด ↗</a>}
       </div></div></header>}
     <main className="competition-content cd-content">
       <div className="cd-stat-grid">

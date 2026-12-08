@@ -17,7 +17,7 @@ const groups:{title:string;items:Item[]}[]=[
  {label:'อันดับและสถิติ',href:'/stats',icon:'stats',desc:'อันดับนักกีฬาและสถิติที่น่าสนใจ'}]},
  {title:'ข่าวสารและบริการ',items:[
  {label:'ข่าวสาร',href:'/news',icon:'news',desc:'ข่าวประกาศและกิจกรรมล่าสุด'},
- {label:'แกลเลอรี',href:'/gallery',icon:'gallery',desc:'ภาพกิจกรรมและบรรยากาศแข่งขัน'},
+ {label:'อัลบั้มภาพการแข่งขัน',href:'/gallery',icon:'gallery',desc:'ดูและดาวน์โหลดรูปจากการแข่งขัน'},
  {label:'เอกสารดาวน์โหลด',href:'/documents',icon:'documents',desc:'ดาวน์โหลดเอกสารและแบบฟอร์ม'},
  {label:'หน้าสถาบัน',href:'/institution',icon:'school',desc:'ดูแลนักเรียนและติดตามการแข่งขัน'}]}
 ];

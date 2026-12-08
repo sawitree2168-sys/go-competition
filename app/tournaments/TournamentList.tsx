@@ -1,5 +1,6 @@
 import "./directory.css";
 import SubmitResultsBanner from "@/components/SubmitResultsBanner";
+import AlbumStrip from "@/components/AlbumStrip";
 import Link from "next/link";
 import { SiteFooter, SiteShortcuts } from "@/components/SiteDesign";
 import { Shell } from "./[id]/_ui/chrome";
@@ -89,6 +90,7 @@ export async function TournamentList({ current }: { current: string }) {
           <div className="gt-directory-content relative mx-auto max-w-6xl px-4 sm:px-8">
             {current === "/" && <SiteShortcuts />}
             {current === "/" && <SubmitResultsBanner className="my-5" />}
+            {current === "/" && <AlbumStrip />}
             {current === "/" && <PosterArchive events={archive} home compactOnMobile />}
             <div className={current === "/" && archive.length ? "mt-10" : undefined}>
               <EventBrowser events={events} serverToday={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date())} />

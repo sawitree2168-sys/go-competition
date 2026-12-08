@@ -110,6 +110,8 @@ export default function PosterArchive({
                     <PosterArchiveLinkLabel label={event.id === "association:241169" ? "ดูผลการแข่งขัน" : undefined} className={`mt-auto pt-2 text-sm font-semibold text-[var(--gt-brand)] ${compactCards ? "max-md:pt-1 max-md:text-[clamp(0.42rem,1.95vw,0.8rem)]" : ""}`} />
                   </div>
                 </Link>
+                {event.album_url && <a href={event.album_url} target="_blank" rel="noopener noreferrer"
+                  className={`mt-1.5 flex min-h-10 items-center justify-center rounded-xl border-2 border-[#e3b23c] bg-[linear-gradient(#ffe27a,#ffcf32)] px-2 text-center text-sm font-bold text-[#0b3a8c] ${compactCards ? "max-md:min-h-8 max-md:text-[clamp(0.5rem,2.3vw,0.85rem)]" : ""}`}>📸 รูปภาพ ↗</a>}
               </li>
             );
           })}

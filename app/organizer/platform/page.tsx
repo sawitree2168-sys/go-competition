@@ -8,6 +8,7 @@ import PhotoAdmin from "./PhotoAdmin";
 import ActivityAdmin from "./ActivityAdmin";
 import PhotoInbox from "./PhotoInbox";
 import PosterAdmin from "./PosterAdmin";
+import AlbumAdmin from "./AlbumAdmin";
 import ResultsAdmin from "./ResultsAdmin";
 import AthleteLinkAdmin from "./AthleteLinkAdmin";
 import NameChangesAdmin from "../_lib/NameChangesAdmin";
@@ -72,10 +73,12 @@ function Platform() {
         <Link href="/tournaments" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">◉ หน้าสาธารณะ</Link>
         <a href="#poster-admin" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">จัดการโปสเตอร์</a>
         <a href="#photo-inbox" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">✓ ตรวจภาพผล</a>
+        <a href="#album-admin" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">📸 อัลบั้มภาพ</a>
         <Link href="/news" className="flex min-h-16 items-center justify-center rounded-xl border-2 border-[var(--gt-cta)] px-2 text-center text-sm font-bold">▥ ข่าวสาร / สรุปผล</Link>
       </nav>
       <div className="site-metrics"><div>รายการแข่งขัน<b>{events.length}</b></div><div>ผู้จัด<b>{orgs?.length??0}</b></div><div><a href="#photo-inbox">ตรวจภาพผลที่ส่งมา →</a></div><div><a href="/news">ข่าวสารและสรุปผล →</a></div></div>
       <PosterAdmin />
+      <AlbumAdmin />
       <PhotoInbox/>
       <AthleteAccounts />
       <AthleteLinkAdmin />
