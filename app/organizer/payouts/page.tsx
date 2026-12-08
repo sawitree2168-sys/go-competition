@@ -169,16 +169,10 @@ function MissingPanel({ items, events, event, miss, setMiss }: { items: PayoutIt
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={missing.length === 0} onClick={() => void copy(live, "all")} className="min-h-12 rounded-xl bg-[#06c755] px-4 font-bold text-white disabled:opacity-50">{copied === "all" ? "✓ คัดลอกแล้ว — วางในกลุ่มไลน์ได้เลย" : `📋 คัดลอกรายชื่อทุกคนที่ยังขาด (${missing.length}) ไปแจ้งไลน์`}</button>
-        <button type="button" aria-pressed={table} onClick={() => setTable((v) => !v)} className="min-h-12 rounded-xl border-2 border-[#0b3f86] bg-white px-4 font-bold text-[#0b3f86]">📊 {table ? "ซ่อนตาราง" : "ดูเป็นตาราง / บันทึก PNG"}</button>
+        <button type="button" aria-pressed={table} onClick={() => setTable((v) => !v)} className="min-h-12 rounded-xl border-2 border-[#0b3f86] bg-white px-4 font-bold text-[#0b3f86]">📊 {table ? "ซ่อนตาราง" : "ตารางสถานะ โอนเงิน × เอกสาร (PNG / PDF)"}</button>
         {paidMissing.length > 0 && <button type="button" onClick={() => void copy(paidMissing, "paid")} className="min-h-12 rounded-xl border-2 border-[#06c755] bg-white px-4 font-bold text-[#067a36]">{copied === "paid" ? "✓ คัดลอกแล้ว" : `📋 คัดลอกเฉพาะคนที่โอนแล้ว (${paidMissing.length})`}</button>}
       </div>
-      {table && <MissingTable title={title} onClose={() => setTable(false)} items={missing.filter((i) => {
-        const m = payoutMissing(i);
-        if (!miss || miss === "missing") return true;
-        if (miss === "paid_missing") return i.pay_status === "paid";
-        if (miss === "all3") return m.length === 3;
-        return m.includes(miss);
-      })} />}
+      {table && <MissingTable title={title} items={live} initial={miss === "paid_missing" ? "paid_missing" : "all"} onClose={() => setTable(false)} />}
       {groups.length > 0 && <details className="rounded-xl bg-[#fafcff] p-3 text-sm">
         <summary className="cursor-pointer font-semibold">ดูตัวอย่างรายชื่อตามกลุ่ม</summary>
         <div className="mt-2 space-y-2">{groups.map((g) => (
