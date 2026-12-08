@@ -20,7 +20,8 @@ import { modesFromAccess } from "@/lib/modes.mjs";
 type Easy = { kind: string; name: string; using_default: boolean; has_recovery: boolean } | null;
 type Athlete = { id: string; go_id: string; name: string; rank: string | null; has_profile: boolean };
 type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null; multi: boolean };
-type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null };
+type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null; school: string | null };
+type Summary = { stats: HistoryStats | null; level: string | null; rank: string | null; division_kyu: number | null; institution: string | null };
 type DisplayLevel = { dan: boolean; dan_rank: string | null; kyu: number | null };
 
 /** Signed-in member's page: role, GO ID for athletes, and where to go next. */
@@ -51,17 +52,25 @@ export default function AccountView() {
         multi: modesFromAccess(access).length > 1,
       });
       if (!athlete) return;
-      const [photo, level, history] = await Promise.all([
+      const [photo, level, history, summary] = await Promise.all([
         db.rpc("gt_my_photo_v1"),
         db.rpc("gt_my_level_v1"),
         db.rpc("gt_history_stats_v1", { p_go_ids: [athlete.go_id], p_year: 2026 }),
+        // Same numbers as the public profile page (central history + this site's results).
+        fetch(`/api/athletes/summary?id=${athlete.id}`).then((r) => (r.ok ? r.json() as Promise<Summary> : null)).catch(() => null),
       ]);
       const lv = level.data as DisplayLevel | null;
+      const central = (history.data?.[athlete.go_id] ?? null) as HistoryStats | null;
+      const stats = summary?.stats && summary.stats.games >= (central?.games ?? 0) ? summary.stats : central;
+      const rank = (lv?.dan && lv.dan_rank) || (lv?.kyu != null ? `${lv.kyu} คิว` : null)
+        || summary?.level || athlete.rank || summary?.rank
+        || (summary?.division_kyu != null ? `${summary.division_kyu} คิว` : null);
       if (active) setDetails({
         athleteId: athlete.id,
         photo: photo.data?.athlete_id === athlete.id ? photo.data.photo : null,
-        rank: lv?.dan ? lv.dan_rank : lv?.kyu != null ? `${lv.kyu} คิว` : null,
-        history: history.data?.[athlete.go_id] ?? null,
+        rank: rank || null,
+        history: stats && stats.games > 0 ? stats : central,
+        school: summary?.institution ?? null,
       });
     });
     return () => { active = false; };
@@ -186,7 +195,7 @@ function MyAthleteProfile({ athlete, details, roles }: { athlete: Athlete; detai
   const historyHref = publicHistory ?? competitionProfile;
   return (
     <div className="space-y-3 sm:space-y-4">
-      <ProfileV3 athlete={athlete} details={details} roles={roles} />
+      <ProfileV3 athlete={athlete} details={details} roles={roles} school={details ? details.school : undefined} />
       <Link href="/my-applications" className="gt-outline-btn inline-flex min-h-11 items-center px-4">สถานะการสมัคร</Link>
       {details && !historyHref && <p className="px-1 text-sm text-[var(--gt-muted)]">ยังไม่มีประวัติที่แสดงได้ ผลอาจอยู่ระหว่างตรวจสอบหรือยังไม่ได้เชื่อมกับรหัส GO นี้ · <Link href="/login/guide#athlete-profile-help" className="font-semibold text-[var(--gt-brand)] underline">ดูวิธีตรวจสอบ</Link></p>}
       <div className="flex flex-wrap gap-x-4 text-sm font-semibold text-[var(--gt-brand)]">

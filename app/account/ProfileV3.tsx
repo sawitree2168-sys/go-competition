@@ -7,8 +7,6 @@
 import "./profile-v3.css";
 import AthleteAvatar from "@/components/AthleteAvatar";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { staffDb } from "@/app/organizer/_lib/staff";
 import type { HistoryStats } from "@/lib/central-history";
 import { Laurel, V3Icon, type V3IconName } from "./ProfileIconsV3";
 
@@ -18,20 +16,7 @@ export type V3Details = { photo: string | null; rank: string | null; history: Hi
 type Item = { label: string; sub?: string; href: string | null; icon: V3IconName };
 
 export default function ProfileV3({ athlete, details, roles, school: schoolProp }: { athlete: V3Athlete; details: V3Details; roles: string[]; school?: string | null }) {
-  const [school, setSchool] = useState<string | null>(schoolProp ?? null);
-  useEffect(() => {
-    if (schoolProp !== undefined) return;
-    const db = staffDb();
-    if (!db) return;
-    let active = true;
-    // Read-only: the same public institution shown on the athlete's competition profile.
-    db.rpc("gt_athlete_public_v1", { p_athlete: athlete.id }).then(({ data }) => {
-      const row = ((data ?? []) as { institution: string | null }[])[0];
-      if (active && row?.institution) setSchool(row.institution);
-    });
-    return () => { active = false; };
-  }, [athlete.id, schoolProp]);
-
+  const school = schoolProp ?? null;
   const rank = details?.rank || athlete.rank;
   const history = details?.history ?? null;
   const publicHistory = history && /^GO[0-9-]{6,24}$/.test(athlete.go_id) ? `/athletes/history/${athlete.go_id}` : null;
@@ -84,7 +69,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
         </section>
         <div className="v3-under">
           <div id="v3-affiliation" className="v3-aff">
-            <div><V3Icon name="school" /><p><small>สถานศึกษา</small><b>{school || "ยังไม่ระบุ"}</b></p></div>
+            <div><V3Icon name="school" /><p><small>สถานศึกษา</small><b>{school || (schoolProp === undefined ? "…" : "ยังไม่ระบุ")}</b></p></div>
             <div><V3Icon name="academy" /><p><small>สังกัดและบทบาท</small><b>{roleText}</b></p></div>
           </div>
           <Link href="/account/photo" className="v3-edit"><V3Icon name="pencil" />แก้ไขโปรไฟล์</Link>
