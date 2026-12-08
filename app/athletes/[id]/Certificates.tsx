@@ -27,7 +27,7 @@ const Check = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w
 
 function Status({ ready }: { ready: boolean }) {
   return ready
-    ? <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--gt-ok)]/40 bg-[var(--gt-win-bg)] px-3 py-0.5 text-sm font-semibold text-[var(--gt-win-ink)]"><Check />พร้อมดาวน์โหลด</span>
+    ? <span className="inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--gt-ok)]/40 bg-[var(--gt-win-bg)] px-3 py-0.5 text-sm font-semibold text-[var(--gt-win-ink)]"><span className="shrink-0"><Check /></span>พร้อมดาวน์โหลด</span>
     : <span className="inline-flex items-center rounded-full bg-[var(--gt-surface-2)] px-3 py-0.5 text-sm text-[var(--gt-muted)]">ไม่มีไฟล์ให้ดาวน์โหลด</span>;
 }
 
@@ -83,7 +83,7 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
   };
 
   return (
-    <section className="gt-card relative overflow-hidden p-4 sm:p-6">
+    <section className="gt-card relative overflow-hidden p-3 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <DocIcon className="h-11 w-11 sm:h-14 sm:w-14" />
         <div className="mr-auto min-w-0">
@@ -104,14 +104,14 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
       {featured && (() => {
         const a = awardOf(featured);
         return (
-          <article className="mt-5 grid gap-4 rounded-2xl border border-[var(--gt-line)] p-3 sm:p-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-7">
+          <article className="mt-4 grid gap-3 rounded-2xl border border-[#d9bd78] p-2.5 sm:p-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-center lg:gap-7">
             <button type="button" onClick={() => setPreview(featured)} aria-label={`ดูตัวอย่างใบประกาศ ${featured.title}`}
               className="overflow-hidden rounded-lg border border-[var(--gt-line)] bg-white shadow-sm">
               {thumbs[keyOf(featured)] ? <img src={thumbs[keyOf(featured)]} alt="" className="block aspect-[2000/1414] w-full bg-white object-contain" />
                 : <span className="grid aspect-[2000/1414] w-full place-items-center text-sm text-[#5a6e8f]">กำลังสร้างตัวอย่าง…</span>}
             </button>
             <div className="min-w-0">
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2.5 sm:text-lg">
+              <dl className="grid grid-cols-1 gap-y-1 text-sm sm:text-base [&>dt]:mt-2 [&>dt]:text-[#64748b] [&>dt]:text-xs [&>dd]:m-0 [&>dd]:font-semibold [&>dd]:text-[#102c52] [&>dd]:break-words">
                 <dt className="font-medium">รายการแข่งขัน</dt><dd>{featured.title}</dd>
                 <dt className="font-medium">วันที่</dt><dd>{thaiDate(featured.event_date) ?? "—"}</dd>
                 <dt className="font-medium">รุ่นแข่งขัน</dt><dd>{certDivision(featured)}</dd>
@@ -138,7 +138,7 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
                     <p className="text-sm text-[var(--gt-muted)]">{[thaiDate(c.event_date), certDivision(c)].filter(Boolean).join("  |  ")}</p>
                   </div>
                 </div>
-                <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm lg:border-l lg:border-[var(--gt-line)] lg:pl-4">
+                <dl className="grid grid-cols-1 gap-y-1 text-sm [&>dt]:mt-1 [&>dt]:text-xs [&>dt]:text-[#64748b] [&>dd]:m-0 [&>dd]:font-semibold [&>dd]:text-[#102c52] lg:border-l lg:border-[var(--gt-line)] lg:pl-4">
                   <dt>ประเภทใบประกาศ :</dt>
                   <dd className="flex flex-wrap items-center gap-1.5">{a.type}{a.award && <span className={`rounded-full border px-2 text-xs font-semibold ${CHIP[a.tone]}`}>{a.award}</span>}</dd>
                   <dt>สถานะ :</dt><dd><Status ready={a.ready} /></dd>
