@@ -60,12 +60,11 @@ function EventPhotos({ id }: { id: string }) {
         const path = `photo-albums/${crypto.randomUUID()}.${ext}`;
         const bucket = db.storage.from("gt-site-assets");
         const up = await bucket.upload(path, file, { contentType: file.type, upsert: false });
-        if (up.error) throw new Error("อัปโหลดภาพปกไม่ได้ (เฉพาะผู้ดูแลระบบ)");
+        if (up.error) throw new Error("อัปโหลดภาพปกไม่ได้ กรุณาลองอีกครั้ง");
         cover = bucket.getPublicUrl(path).data.publicUrl;
       }
-      const values = { title: ev.title, event_date: ev.event_date, cover_url: cover, drive_url: drive, published: form.published, updated_at: new Date().toISOString() };
-      const r = form.id ? await db.from("gt_photo_albums_v1").update(values).eq("id", form.id).select("id") : await db.from("gt_photo_albums_v1").insert(values).select("id");
-      if (r.error || !r.data?.length) throw new Error("บันทึกไม่ได้ — อัลบั้มภาพเพิ่ม/แก้ได้เฉพาะบัญชีผู้ดูแลระบบ");
+      const { data: r, error } = await db.rpc("gt_staff_save_event_album_v1", { p_tournament: id, p_drive_url: drive, p_cover_url: cover, p_published: form.published });
+      if (error || !r?.ok) throw new Error(r?.error === "NOT_ALLOWED" ? "บันทึกไม่ได้ — เฉพาะทีมผู้จัดของงานนี้และผู้ดูแลระบบ" : r?.error === "BAD_LINK" ? "ลิงก์ต้องเป็นโฟลเดอร์ Google Drive" : "บันทึกไม่ได้ กรุณาลองอีกครั้ง");
       setMsg({ text: "บันทึกแล้ว ✓ ปุ่ม “📸 รูปภาพ” ขึ้นในหน้างาน หน้าข่าว และหน้าอัลบั้มภาพ (อัปเดตภายในประมาณ 1 นาที)" });
       setFile(null); setPreview(""); await load();
     } catch (cause) {
@@ -83,7 +82,7 @@ function EventPhotos({ id }: { id: string }) {
         <h1 className="mt-1 text-xl font-bold">📸 อัลบั้มภาพของงาน</h1>
         <p className="text-sm text-[var(--gt-muted)]">{ev.title}{ev.event_date ? ` • ${albumDate(ev.event_date)}` : ""} · วางลิงก์โฟลเดอร์รูปใน Google Drive แล้วกดบันทึก ปุ่ม “📸 รูปภาพ” จะขึ้นในหน้างานให้ผู้ปกครองดู/ดาวน์โหลด</p>
       </div>
-      {rows.length > 0 && form.id && <p className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-3 text-sm font-semibold text-[#17643a]">✓ งานนี้มีอัลบั้มแล้ว {form.published ? "· แสดงอยู่บนเว็บ" : "· ซ่อนอยู่"} · <a href={`/tournaments/${id}/photos`} target="_blank" rel="noreferrer" className="underline">ดูหน้าที่ผู้ปกครองเห็น ↗</a></p>}
+      {rows[0] && <p className="rounded-xl border-2 border-[#7cc49a] bg-[#eefaf2] p-3 text-sm font-semibold text-[#17643a]">✓ งานนี้มีอัลบั้มแล้ว {rows[0].published ? "· แสดงอยู่บนเว็บ" : "· ซ่อนอยู่ (ติ๊ก “แสดงบนเว็บไซต์” แล้วบันทึก เพื่อให้ผู้ปกครองเห็น)"} · <a href={`/tournaments/${id}/photos`} target="_blank" rel="noreferrer" className="underline">ดูหน้าที่ผู้ปกครองเห็น ↗</a></p>}
       <p className="rounded-xl bg-amber-50 p-3 text-sm">ก่อนวางลิงก์: ใน Google Drive คลิกขวาที่โฟลเดอร์ → <b>แชร์</b> → การเข้าถึงทั่วไป เลือก <b>“ทุกคนที่มีลิงก์”</b> สิทธิ์ <b>“ผู้มีสิทธิ์อ่าน”</b> → <b>คัดลอกลิงก์</b></p>
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_260px]">
         <form onSubmit={save} className="gt-card space-y-3 p-4">
