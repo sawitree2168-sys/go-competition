@@ -14,6 +14,7 @@ import { RefereePayCards } from "./RefereePayCards";
 import { PrizeMoneyCards } from "./PrizeMoneyCards";
 import { MyCrewCertificates } from "./MyCrewCertificates";
 import NameEditor from "./NameEditor";
+import MyNotifications from "./MyNotifications";
 import type { HistoryStats } from "@/lib/central-history";
 import { modesFromAccess } from "@/lib/modes.mjs";
 
@@ -129,6 +130,7 @@ export default function AccountView() {
         </p>
         {displayEmail && <p className="mt-2 text-sm text-[var(--gt-muted)]">{displayEmail}</p>}
       </section>}
+      <MyNotifications />
       {me.athlete && <NameEditor onSaved={(name) => setMe((m) => (m && typeof m === "object" && m.athlete ? { ...m, name, athlete: { ...m.athlete, name } } : m))} />}
       {needsAthleteHelp && <AthleteProfileHelp signedIn />}
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}

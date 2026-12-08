@@ -2,13 +2,20 @@
 /* eslint-disable @next/next/no-img-element -- local previews and approved illustration */
 
 import { createClient } from "@supabase/supabase-js";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { SectionHeading } from "@/components/SiteDesign";
 import { historyWallHref } from "@/lib/history-wall-href";
+import { staffDb } from "@/app/organizer/_lib/staff";
+import {
+  COMMON_DIVISIONS, Coverage, DivisionChips, EventChoice, EventPicker, More, MoreQuestion, NotEnoughExample,
+  ReceivedList, StepTitle, WallExample, divisionKey,
+} from "./SubmitParts";
+import { MyReceipts, ReceiptStatus } from "./ReceiptStatus";
+import { receiptStoreKeys, type PhotoReceipt } from "@/lib/photo-workflow";
 
 type Evidence = { id: string; file: File; url: string };
-type Receipt = { id: string; token: string; status: string };
+type Receipt = { id: string; token: string; status: string; data?: PhotoReceipt | null };
 type Pending = { id: string; token: string; files: { id: string; path: string; name: string }[] };
 type Context = { id: string; title: string; division: string; divisions: string[]; athletes: string[] };
 const FORMATS = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -40,7 +47,12 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const [statusNote, setStatusNote] = useState("");
+  const [picked, setPicked] = useState<EventChoice | null>(null);
+  const [coverageState, setCoverageState] = useState<{ key: string; data: Coverage | null }>({ key: "", data: null });
+  const [divisions, setDivisions] = useState<string[]>([]);
+  const [more, setMore] = useState<More>("");
+  const [moreNote, setMoreNote] = useState("");
+  const [mine, setMine] = useState<PhotoReceipt[]>([]);
   const camera = useRef<HTMLInputElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const pending = useRef<Pending | null>(null);
@@ -51,18 +63,109 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
     return () => activeUrls.forEach(URL.revokeObjectURL);
   }, []);
 
+  const searchEvents = useCallback(async (q: string) => {
+    const { data } = await db().rpc("gt_photo_event_search_v1", { p_q: q });
+    return (data ?? []) as EventChoice[];
+  }, []);
+
+  const loadCoverage = useCallback(async (title: string, historyId: string | null) => {
+    const { data } = await db().rpc("gt_photo_event_coverage_v1", { p_event: title, p_history_event_id: historyId });
+    return (data ?? null) as Coverage | null;
+  }, []);
+
+  const coverageKey = `${event.trim()}|${picked?.history_id ?? ""}`;
+  const coverage = coverageState.key === coverageKey ? coverageState.data : null;
+  const coverageLoading = event.trim().length >= 3 && coverageState.key !== coverageKey;
+  useEffect(() => {
+    if (context) return;
+    const title = event.trim();
+    if (title.length < 3) return;
+    let live = true;
+    const key = `${title}|${picked?.history_id ?? ""}`;
+    const t = setTimeout(() => {
+      void loadCoverage(title, picked?.history_id ?? null).then(c => { if (live) setCoverageState({ key, data: c }); });
+    }, picked ? 0 : 600);
+    return () => { live = false; clearTimeout(t); };
+  }, [context, event, picked, loadCoverage]);
+
+  const fetchReceipt = useCallback(async (id: string, token: string) => {
+    const { data } = await db().rpc("gt_photo_receipt_v2", { p_id: id, p_token: token });
+    return (data ?? null) as PhotoReceipt | null;
+  }, []);
+
+  /** Re-open a receipt's event and divisions for sending again (from "ส่งภาพใหม่"). */
+  const prefillFrom = useCallback((r: PhotoReceipt) => {
+    urls.current.forEach(URL.revokeObjectURL);
+    urls.current.clear();
+    pending.current = null;
+    setReceipt(null);
+    setFiles([]);
+    setEvent(r.event);
+    setPicked(r.history_event_id ? { title: r.event, history_id: r.history_event_id, date: null } : null);
+    setDivisions(r.divisions.filter(d => !r.imported_divisions.includes(d)));
+    setMore("");
+    setMoreNote("");
+    setNote(`ส่งภาพใหม่แทนรหัส ${r.id}`);
+    history.replaceState(null, "", location.pathname);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(location.hash.slice(1));
     const id = params.get("receipt");
     const token = params.get("key");
+    const stored = receiptStoreKeys();
+    const resend = new URLSearchParams(location.search).get("resend");
+    if (stored.length) void db().rpc("gt_photo_receipts_v1", { p_items: stored }).then(({ data }) => {
+      const list = ((data ?? []) as PhotoReceipt[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      setMine(list);
+      const again = resend && UUID.test(resend) ? list.find(r => r.id === resend) : null;
+      if (again && !id) prefillFrom(again);
+    });
+    // Signed-in senders: "ต้องส่งใหม่" from the account inbox works on any phone.
+    const signed = staffDb();
+    if (resend && UUID.test(resend) && !id && signed && !stored.some(r => r.id === resend)) {
+      void signed.rpc("gt_my_photo_submissions_v1").then(({ data }) => {
+        const r = ((data ?? []) as PhotoReceipt[]).find(x => x.id === resend);
+        if (r) prefillFrom(r);
+      });
+    }
     if (!id || !token || !UUID.test(id) || !UUID.test(token)) return;
-    void db().rpc("gt_photo_receipt_v1", { p_id: id, p_token: token }).then(({ data }) => {
+    void fetchReceipt(id, token).then(data => {
       if (data) {
-        setReceipt({ id, token, status: data.status });
-        setStatusNote(data.admin_note ?? "");
+        setReceipt({ id, token, status: data.status, data });
       } else setError("ไม่พบข้อมูลรับเรื่อง หรือลิงก์ไม่ถูกต้อง");
     });
-  }, []);
+  }, [fetchReceipt, prefillFrom]);
+
+  const missing = context ? [] : [
+    event.trim().length < 3 && "ชื่อรายการ",
+    !divisions.length && "รุ่นในภาพ",
+    !files.length && "ภาพผลการแข่งขัน",
+    !more && "คำตอบว่ายังมีรุ่นอื่นไหม",
+  ].filter(Boolean) as string[];
+  const receivedKeys = new Set((coverage?.divisions ?? []).map(d => divisionKey(d.name)));
+  const divisionOptions = (() => {
+    const out: string[] = [];
+    const add = (d: string) => { if (!out.some(o => divisionKey(o) === divisionKey(d))) out.push(d); };
+    (coverage?.divisions ?? []).forEach(d => add(d.name));
+    if (!coverage?.history_id) COMMON_DIVISIONS.forEach(add);
+    return out;
+  })();
+
+  function resetForNext(keepEvent: boolean) {
+    urls.current.forEach(URL.revokeObjectURL);
+    urls.current.clear();
+    setReceipt(null);
+    setFiles([]);
+    setDivisions([]);
+    setMore("");
+    setMoreNote("");
+    setNote("");
+    if (!keepEvent) { setEvent(""); setPicked(null); }
+    history.replaceState(null, "", location.pathname + location.search);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   function add(list: FileList | null) {
     if (!list) return;
@@ -101,6 +204,10 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
       setError(files.length ? "กรุณากรอกชื่อนักกีฬา" : "กรุณาแนบภาพอย่างน้อย 1 ภาพ");
       return;
     }
+    if (!context && missing.length) {
+      setError(`ยังขาด: ${missing.join(" • ")}`);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -111,7 +218,10 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
           ? await db().rpc("gt_photo_intake_history_v1", {
               p_token: token, p_event_id: context.id, p_division: division, p_scope: scope, p_athlete: scope === "athlete" ? athlete : "", p_note: note,
             })
-          : await db().rpc("gt_photo_intake_start_v1", { p_token: token, p_athlete: athlete, p_event: event, p_note: note });
+          : await (staffDb() ?? db()).rpc("gt_photo_intake_start_v2", {
+              p_token: token, p_event: event, p_history_event_id: picked?.history_id ?? null, p_divisions: divisions,
+              p_more: more, p_more_note: more === "yes" ? moreNote : "", p_athlete: athlete, p_note: note,
+            });
         if (result.error || !result.data) throw new Error(result.error?.message);
         submission = { id: result.data, token, files: [] };
         pending.current = submission;
@@ -135,6 +245,8 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         if (!check.data || check.data.status === "uploading") throw result.error;
       }
       setReceipt({ id, token, status: "pending" });
+      void fetchReceipt(id, token).then(data => { if (data) setReceipt({ id, token, status: data.status, data }); });
+      if (!context && event.trim().length >= 3) { const key = coverageKey; void loadCoverage(event.trim(), picked?.history_id ?? null).then(c => setCoverageState({ key, data: c })); }
       history.replaceState(null, "", `#receipt=${id}&key=${token}`);
       try { localStorage.setItem(`gt-photo-receipt:${id}`, token); } catch {}
       pending.current = null;
@@ -151,32 +263,145 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
 
   if (receipt) return (
     <section className="gt-card mx-auto max-w-2xl space-y-5 p-6 text-center">
-      <img src="/design/thank-you.webp" width="240" height="220" alt="เด็กชายและเด็กหญิงชิบิไหว้ขอบคุณ" className="mx-auto h-auto w-52" />
-      <h2 className="text-2xl font-bold">ขอบคุณสำหรับข้อมูลการแข่งขัน</h2>
-      <p role="status" className="rounded-xl bg-blue-50 p-4">{statusLabels[receipt.status] ?? "รอตรวจสอบ"}</p>
-      <p>ผู้ดูแลจะตรวจสอบหลักฐานก่อนนำข้อมูลไปเพิ่มในสถิติ</p>
+      {receipt.data?.status === "needs_resend" ? <h2 className="text-2xl font-bold text-red-800">ยังต้องส่งภาพใหม่ค่ะ</h2> : <>
+        <img src="/design/thank-you.webp" width="240" height="220" alt="เด็กชายและเด็กหญิงชิบิไหว้ขอบคุณ" className="mx-auto h-auto w-52" />
+        <h2 className="text-2xl font-bold">ขอบคุณสำหรับข้อมูลการแข่งขัน</h2>
+      </>}
+      {receipt.data?.event && <p className="break-words font-semibold">{receipt.data.event}{receipt.data.divisions.length ? ` • ${receipt.data.divisions.join(", ")}` : ""}</p>}
+      {receipt.data ? <div role="status"><ReceiptStatus r={receipt.data} onResend={() => prefillFrom(receipt.data!)} /></div>
+        : <p role="status" className="rounded-xl bg-blue-50 p-4">{statusLabels[receipt.status] ?? "รอตรวจสอบ"}</p>}
       <p className="text-sm">รหัสรับข้อมูล {receipt.id}</p>
-      {statusNote && <p>{statusNote}</p>}
+      {!context && event.trim().length >= 3 && receipt.data?.status !== "needs_resend" && <div className="space-y-3 text-left">
+        <p className="break-words text-center font-semibold">{event}</p>
+        <ReceivedList coverage={coverage} loading={false} sending={[]} />
+        {more !== "no" && <p className="rounded-xl bg-amber-50 p-3 text-center">ถ้าคุณแม่คุณพ่อมีภาพรุ่นอื่นของรายการนี้อีก ส่งเพิ่มได้เลยค่ะ ช่วยให้ข้อมูลครบทั้งรายการ</p>}
+      </div>}
       <p className="text-sm text-[var(--gt-muted)]">เก็บลิงก์หน้านี้ไว้เพื่อตรวจสถานะ ลิงก์มีรหัสส่วนตัวสำหรับใบรับเรื่องนี้</p>
       <div className="flex flex-wrap justify-center gap-3">
         <button className="gt-outline-btn min-h-12 px-5" onClick={async () => {
-          const result = await db().rpc("gt_photo_receipt_v1", { p_id: receipt.id, p_token: receipt.token });
-          if (result.data) {
-            setReceipt({ ...receipt, status: result.data.status });
-            setStatusNote(result.data.admin_note ?? "");
+          const data = await fetchReceipt(receipt.id, receipt.token);
+          if (data) {
+            setReceipt({ ...receipt, status: data.status, data });
           }
         }}>ตรวจสถานะ</button>
-        <button className="gt-cta-btn min-h-12 px-5" onClick={() => {
-          urls.current.forEach(URL.revokeObjectURL);
-          urls.current.clear();
-          setReceipt(null);
-          setFiles([]);
-          setStatusNote("");
+        {!context && event.trim().length >= 3 ? <>
+          <button className="gt-cta-btn min-h-12 px-5" onClick={() => resetForNext(true)}>ส่งรุ่นอื่นของรายการนี้</button>
+          <button className="gt-outline-btn min-h-12 px-5" onClick={() => resetForNext(false)}>ส่งรายการอื่น</button>
+        </> : <button className="gt-cta-btn min-h-12 px-5" onClick={() => {
+          resetForNext(true);
           setNote(`ส่งภาพเพิ่มเติมจากรหัส ${receipt.id}`);
-          history.replaceState(null, "", location.pathname + location.search);
-        }}>ส่งภาพเพิ่มเติม</button>
+        }}>ส่งภาพเพิ่มเติม</button>}
       </div>
     </section>
+  );
+
+  const uploadBox = (
+    <>
+          <div className="space-y-3 rounded-xl border-2 border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-4 text-center">
+            <p>ถ่ายรูปหรือแคปหน้าจอตารางผล อันดับ หรือใบประกาศ</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-12 px-4">ถ่ายรูป</button>
+              <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-12 px-4">เลือกรูปจากเครื่อง</button>
+            </div>
+            <p className="text-xs text-[var(--gt-muted)]">สูงสุด 12 ภาพ ภาพละ 10 MB • JPG / PNG / WebP</p>
+          </div>
+          <input ref={camera} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} capture="environment" onChange={e => { add(e.target.files); e.target.value = ""; }} />
+          <input ref={picker} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} />
+          {files.length > 0 && <div className="grid grid-cols-3 gap-3">{files.map(file => (
+            <div className="relative" key={file.id}>
+              <img src={file.url} alt={file.file.name} className="h-28 w-full rounded-xl border object-contain" />
+              <button type="button" aria-label={`ลบภาพ ${file.file.name}`} className="absolute right-0 top-0 min-h-9 min-w-9 rounded-full bg-red-700 text-white" onClick={() => remove(file)}>×</button>
+            </div>
+          ))}</div>}
+    </>
+  );
+  const noteBox = (
+          <label className="block text-sm font-semibold">ข้อความเพิ่มเติม (ไม่บังคับ)
+            <textarea className={`${control} py-2`} maxLength={1400} rows={3} value={note} onChange={e => { pending.current = null; setNote(e.target.value); }} />
+          </label>
+  );
+  const sendBlock = (
+    <>
+      {error && <p role="alert" className="text-red-700">{error}</p>}
+      {!context && missing.length > 0 && !error && <p className="text-sm text-[var(--gt-muted)]">ยังขาด: {missing.join(" • ")}</p>}
+      <button disabled={busy || !files.length || (!context && missing.length > 0)} className="gt-cta-btn min-h-14 w-full text-xl disabled:opacity-50">{busy ? progress || "กำลังส่ง…" : "ส่งข้อมูล"}</button>
+    </>
+  );
+  const aside = (
+    <aside className="space-y-4">
+      <section className="gt-card p-5">
+        <SectionHeading icon="documents">หลังส่งข้อมูล</SectionHeading>
+        <p>เก็บลิงก์ใบรับเรื่องไว้ตรวจสถานะ ภาพจะเก็บเป็นส่วนตัว ผู้ดูแลจะตรวจสอบและอนุมัติก่อนเพิ่มเข้าสถิติค่ะ</p>
+      </section>
+      {context && <Link href={historyWallHref(context.id, division)} className="inline-flex min-h-11 items-center underline underline-offset-4">← กลับไปดูวอลล์ลิสต์</Link>}
+    </aside>
+  );
+
+  if (!context) return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+      <div className="min-w-0 space-y-6">
+      <MyReceipts items={mine} onOpen={r => {
+        const key = receiptStoreKeys().find(k => k.id === r.id)?.key;
+        if (!key) return;
+        setReceipt({ id: r.id, token: key, status: r.status, data: r });
+        history.replaceState(null, "", `#receipt=${r.id}&key=${key}`);
+        window.scrollTo({ top: 0 });
+      }} />
+      <form onSubmit={send} className="gt-card space-y-6 p-5">
+        <SectionHeading icon="upload">แนบภาพผลการแข่งขัน</SectionHeading>
+        <fieldset disabled={busy} className="min-w-0 space-y-7">
+          <section className="space-y-3">
+            <StepTitle n={1}>รายการแข่งขัน</StepTitle>
+            <EventPicker value={event} picked={picked} search={searchEvents}
+              onType={v => { pending.current = null; setPicked(null); setEvent(v); }}
+              onPick={c => { pending.current = null; setPicked(c); setEvent(c.title); }} />
+            {event.trim().length >= 3 && <ReceivedList coverage={coverage} loading={coverageLoading} sending={divisions} />}
+          </section>
+          <section className="space-y-3">
+            <StepTitle n={2}>ภาพที่ส่งครั้งนี้เป็นรุ่นไหน</StepTitle>
+            <p className="text-sm text-[var(--gt-muted)]">เลือกได้หลายรุ่น ถ้าส่งภาพหลายรุ่นพร้อมกัน</p>
+            <DivisionChips options={divisionOptions} received={receivedKeys} selected={divisions}
+              onChange={v => { pending.current = null; setDivisions(v); }} />
+          </section>
+          <section className="space-y-3">
+            <StepTitle n={3}>แนบภาพตารางผลทั้งรุ่น</StepTitle>
+            <WallExample />
+            <NotEnoughExample />
+          <div className="space-y-3 rounded-xl border-2 border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-4 text-center">
+              <p>ถ่ายรูปหรือแคปหน้าจอตารางผล อันดับ หรือใบประกาศ</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-12 px-4">ถ่ายรูป</button>
+                <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-12 px-4">เลือกรูปจากเครื่อง</button>
+              </div>
+              <p className="text-xs text-[var(--gt-muted)]">สูงสุด 12 ภาพ ภาพละ 10 MB • JPG / PNG / WebP</p>
+            </div>
+            <input ref={camera} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} capture="environment" onChange={e => { add(e.target.files); e.target.value = ""; }} />
+            <input ref={picker} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} />
+            {files.length > 0 && <div className="grid grid-cols-3 gap-3">{files.map(file => (
+              <div className="relative" key={file.id}>
+                <img src={file.url} alt={file.file.name} className="h-28 w-full rounded-xl border object-contain" />
+                <button type="button" aria-label={`ลบภาพ ${file.file.name}`} className="absolute right-0 top-0 min-h-9 min-w-9 rounded-full bg-red-700 text-white" onClick={() => remove(file)}>×</button>
+              </div>
+            ))}</div>}
+          </section>
+          <section className="space-y-3">
+            <StepTitle n={4}>รายการนี้ยังมีรุ่นอื่นอีกไหม</StepTitle>
+            <p className="text-sm text-[var(--gt-muted)]">นอกจากรุ่นที่ติ๊กถูกในข้อ 1 และรุ่นที่ส่งครั้งนี้ — ตอบ &quot;ไม่ทราบ&quot; ได้ค่ะ คำตอบนี้ช่วยให้เรารู้ว่ารายการนี้ครบหรือยัง</p>
+            <MoreQuestion value={more} note={moreNote} onChange={v => { pending.current = null; setMore(v); }} onNote={v => { pending.current = null; setMoreNote(v); }} />
+          </section>
+          <section className="space-y-3">
+            <StepTitle n={5}>ข้อมูลเพิ่มเติม (ไม่บังคับ)</StepTitle>
+            <label className="block text-sm font-semibold">ชื่อนักกีฬาของคุณ
+              <input className={control} maxLength={160} value={athlete} onChange={e => { pending.current = null; setAthlete(e.target.value); }} />
+            </label>
+            {noteBox}
+          </section>
+        </fieldset>
+        {sendBlock}
+      </form>
+      </div>
+      {aside}
+    </div>
   );
 
   return (
@@ -205,7 +430,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
               </fieldset>
             </div>
           )}
-          {(!context || scope === "athlete") && (
+          {scope === "athlete" && (
             <label className="block text-sm font-semibold">
               {context ? "ชื่อนักกีฬา" : "ชื่อนักกีฬา (ไม่บังคับ)"}
               <input className={control} maxLength={160} value={athlete} required={Boolean(context)}
@@ -215,39 +440,12 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
               {context && <span className="mt-1 block font-normal text-[var(--gt-muted)]">พิมพ์ชื่อเต็มได้หากชื่อตกหล่นในวอลล์ลิสต์</span>}
             </label>
           )}
-          {!context && <label className="block text-sm font-semibold">รายการ / รุ่นแข่งขัน (ถ้าทราบ)
-            <input className={control} maxLength={200} value={event} onChange={e => { pending.current = null; setEvent(e.target.value); }} />
-          </label>}
-          <div className="space-y-3 rounded-xl border-2 border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-4 text-center">
-            <p>ถ่ายรูปหรือแคปหน้าจอตารางผล อันดับ หรือใบประกาศ</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-12 px-4">ถ่ายรูป</button>
-              <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-12 px-4">เลือกรูปจากเครื่อง</button>
-            </div>
-            <p className="text-xs text-[var(--gt-muted)]">สูงสุด 12 ภาพ ภาพละ 10 MB • JPG / PNG / WebP</p>
-          </div>
-          <input ref={camera} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} capture="environment" onChange={e => { add(e.target.files); e.target.value = ""; }} />
-          <input ref={picker} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} />
-          {files.length > 0 && <div className="grid grid-cols-3 gap-3">{files.map(file => (
-            <div className="relative" key={file.id}>
-              <img src={file.url} alt={file.file.name} className="h-28 w-full rounded-xl border object-contain" />
-              <button type="button" aria-label={`ลบภาพ ${file.file.name}`} className="absolute right-0 top-0 min-h-9 min-w-9 rounded-full bg-red-700 text-white" onClick={() => remove(file)}>×</button>
-            </div>
-          ))}</div>}
-          <label className="block text-sm font-semibold">ข้อความเพิ่มเติม (ไม่บังคับ)
-            <textarea className={`${control} py-2`} maxLength={1400} rows={3} value={note} onChange={e => { pending.current = null; setNote(e.target.value); }} />
-          </label>
+          {uploadBox}
+          {noteBox}
         </fieldset>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
-        <button disabled={busy || !files.length} className="gt-cta-btn min-h-14 w-full text-xl disabled:opacity-50">{busy ? progress || "กำลังส่ง…" : "ส่งข้อมูล"}</button>
+        {sendBlock}
       </form>
-      <aside className="space-y-4">
-        <section className="gt-card p-5">
-          <SectionHeading icon="documents">หลังส่งข้อมูล</SectionHeading>
-          <p>เก็บลิงก์ใบรับเรื่องไว้ตรวจสถานะ ภาพจะเก็บเป็นส่วนตัว ผู้ดูแลจะตรวจสอบและอนุมัติก่อนเพิ่มเข้าสถิติค่ะ</p>
-        </section>
-        {context && <Link href={historyWallHref(context.id, division)} className="inline-flex min-h-11 items-center underline underline-offset-4">← กลับไปดูวอลล์ลิสต์</Link>}
-      </aside>
+      {aside}
     </div>
   );
 }
