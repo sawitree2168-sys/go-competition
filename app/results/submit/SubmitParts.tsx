@@ -57,19 +57,20 @@ export function ReceivedList({ coverage, loading, sending }: { coverage: Coverag
   const haveKeys = new Set(have.map(d => divisionKey(d.name)));
   const extra = sending.filter(s => s !== UNKNOWN_DIVISION && !haveKeys.has(divisionKey(s)));
   return <div className="rounded-2xl border-2 border-[#0b3a8c] bg-[#f3f7ff] p-4">
-    <p className="font-bold text-[#0b3a8c]">รุ่นที่เราได้รับแล้วในรายการนี้</p>
+    <p className="font-bold text-[#0b3a8c]">รุ่นที่มีผู้แจ้งข้อมูลแล้ว</p>
     {loading ? <p className="mt-2 text-sm">กำลังตรวจสอบ…</p> : <>
-      {have.length === 0 && extra.length === 0 && <p className="mt-2 text-sm">ยังไม่มีรุ่นไหนในระบบ — คุณเป็นคนแรกที่ส่งรายการนี้ ขอบคุณมากค่ะ 🙏</p>}
+      {have.length === 0 && extra.length === 0 && <p className="mt-2 text-sm">ยังไม่พบรุ่นที่ได้รับข้อมูลในรายการนี้ หากทราบเฉพาะรุ่นของลูก ก็ส่งได้ค่ะ</p>}
       <ul className="mt-2 grid gap-2 sm:grid-cols-2">
         {have.map(d => <li key={d.name} className="flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 py-1">
           <Check tone={d.state === "in_system" ? "green" : "blue"} />
           <span className="min-w-0 break-words font-semibold">{d.name}</span>
-          <small className="ml-auto shrink-0 text-[var(--gt-muted)]">{d.state === "in_system" ? "มีผลแล้ว" : "รอตรวจ"}</small>
+          <small className="ml-auto shrink-0 text-[var(--gt-muted)]">{d.state === "in_system" ? "มีผลในระบบ" : "ได้รับภาพ · รอตรวจ"}</small>
         </li>)}
         {extra.map(d => <li key={"s" + d} className="flex min-h-10 items-center gap-2 rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 px-3 py-1">
           <Check tone="amber" /><span className="min-w-0 break-words font-semibold">{d}</span><small className="ml-auto shrink-0 text-amber-800">ส่งครั้งนี้</small>
         </li>)}
       </ul>
+      <p className="mt-3 text-sm font-semibold text-blue-900">รายชื่อนี้อาจยังไม่ครบทุกรุ่นของงาน ไม่พบรุ่นของลูก? พิมพ์เพิ่มได้ด้านล่างค่ะ</p>
       {have.length > 0 && <p className="mt-2 text-xs text-[var(--gt-muted)]">✓ เขียว = มีผลทั้งรุ่นในระบบแล้ว • ✓ น้ำเงิน = ได้รับภาพแล้ว รอผู้ดูแลตรวจ • ✓ ส้ม = รุ่นที่คุณกำลังส่ง</p>}
     </>}
   </div>;
@@ -89,7 +90,7 @@ export function DivisionChips({ options, received, selected, onChange }: { optio
     const on = sel.has(divisionKey(d));
     return <button type="button" key={d} aria-pressed={on} onClick={() => toggle(d)}
       className={`min-h-11 rounded-full border-2 px-4 font-semibold ${on ? "border-[#0b3a8c] bg-[#0b3a8c] text-white" : "border-blue-200 bg-white text-[#0b3a8c]"}`}>
-      {on ? "✓ " : ""}{d}{received.has(divisionKey(d)) && !on ? <small className="ml-1 font-normal text-green-700">(มีแล้ว)</small> : null}
+      {on ? "✓ " : ""}{d}{received.has(divisionKey(d)) && !on ? <small className="ml-1 font-normal text-green-700">(มีผู้แจ้งแล้ว)</small> : null}
     </button>;
   };
   return <div className="space-y-3">
@@ -144,17 +145,16 @@ export function NotEnoughExample() {
 export function MoreQuestion({ value, note, onChange, onNote }: { value: More; note: string; onChange: (v: More) => void; onNote: (v: string) => void }) {
   const opts: [More, string, string][] = [
     ["yes", "มีอีก", "ยังมีรุ่นอื่น"],
-    ["no", "ครบแล้ว", "มีแค่นี้"],
-    ["unknown", "ไม่ทราบ", "ตอบได้ค่ะ"],
+    ["unknown", "รู้เฉพาะรุ่นที่ส่ง", "ไม่ทราบรุ่นอื่น"],
   ];
   return <fieldset className="space-y-2">
-    <legend className="sr-only">รายการนี้ยังมีรุ่นอื่นอีกไหม</legend>
-    <div className="grid grid-cols-3 gap-2">{opts.map(([v, t, sub]) => <label key={v}
+    <legend className="sr-only">ทราบชื่อรุ่นอื่นในงานนี้ไหม</legend>
+    <div className="grid grid-cols-2 gap-2">{opts.map(([v, t, sub]) => <label key={v}
       className={`flex min-h-16 cursor-pointer flex-col items-center justify-center rounded-xl border-2 p-2 text-center ${value === v ? "border-[#0b3a8c] bg-[#0b3a8c] text-white" : "border-blue-200 bg-white"}`}>
       <input type="radio" className="sr-only" name="more" checked={value === v} onChange={() => onChange(v)} />
       <b className="text-base">{t}</b><small className={value === v ? "text-blue-100" : "text-[var(--gt-muted)]"}>{sub}</small>
     </label>)}</div>
-    {value === "yes" && <label className="block text-sm font-semibold">รุ่นที่ยังขาด (ถ้าทราบ)
+    {value === "yes" && <label className="block text-sm font-semibold">ชื่อรุ่นอื่นที่ทราบ (ไม่จำเป็นต้องมีภาพ)
       <input className="mt-1 block min-h-11 w-full rounded-lg border-2 border-[var(--gt-line)] bg-white px-3" maxLength={300} value={note} placeholder="เช่น 1-2 คิว, ดั้ง" onChange={e => onNote(e.target.value)} />
     </label>}
   </fieldset>;

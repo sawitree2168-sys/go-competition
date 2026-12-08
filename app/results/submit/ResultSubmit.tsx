@@ -37,12 +37,13 @@ function db(token?: string) {
   });
 }
 
-export default function ResultSubmit({ context, initialAthlete }: { context: Context | null; initialAthlete: string }) {
+export default function ResultSubmit({ context, initialAthlete, initialTitle = "", initialUnit = "" }: { context: Context | null; initialAthlete: string; initialTitle?: string; initialUnit?: string }) {
   const [files, setFiles] = useState<Evidence[]>([]);
   const [athlete, setAthlete] = useState(initialAthlete);
-  const [event, setEvent] = useState("");
+  const [event, setEvent] = useState(initialTitle);
   const [division, setDivision] = useState(context?.division ?? "");
-  const [scope, setScope] = useState<"athlete" | "division">("athlete");
+  const [scope] = useState<"athlete" | "division">("division");
+  const [multipleDivisions, setMultipleDivisions] = useState(false);
   const [note, setNote] = useState("");
   const [credit, setCredit] = useState({ name: "", kind: "parent" as "parent" | "teacher", hidden: false });
   const [busy, setBusy] = useState(false);
@@ -51,8 +52,8 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [picked, setPicked] = useState<EventChoice | null>(null);
   const [coverageState, setCoverageState] = useState<{ key: string; data: Coverage | null }>({ key: "", data: null });
-  const [divisions, setDivisions] = useState<string[]>([]);
-  const [more, setMore] = useState<More>("");
+  const [divisions, setDivisions] = useState<string[]>(initialUnit ? [initialUnit] : []);
+  const [more, setMore] = useState<More>("unknown");
   const [moreNote, setMoreNote] = useState("");
   const [mine, setMine] = useState<PhotoReceipt[]>([]);
   const [eventDate, setEventDate] = useState("");
@@ -106,7 +107,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
     setEvent(r.event);
     setPicked(r.history_event_id ? { title: r.event, history_id: r.history_event_id, date: null } : null);
     setDivisions(r.divisions.filter(d => !r.imported_divisions.includes(d)));
-    setMore("");
+    setMore("unknown");
     setMoreNote("");
     setNote(`ส่งภาพใหม่แทนรหัส ${r.id}`);
     history.replaceState(null, "", location.pathname);
@@ -139,30 +140,31 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         setReceipt({ id, token, status: data.status, data });
       } else setError("ไม่พบข้อมูลรับเรื่อง หรือลิงก์ไม่ถูกต้อง");
     });
-  }, [fetchReceipt, prefillFrom]);
+  }, [fetchReceipt, prefillFrom, context]);
 
   const missing = context ? [] : [
     event.trim().length < 3 && "ชื่อรายการ",
     !divisions.length && "รุ่นในภาพ",
     !files.length && "ภาพผลการแข่งขัน",
-    !more && "คำตอบว่ายังมีรุ่นอื่นไหม",
   ].filter(Boolean) as string[];
   const receivedKeys = new Set((coverage?.divisions ?? []).map(d => divisionKey(d.name)));
   const divisionOptions = (() => {
     const out: string[] = [];
     const add = (d: string) => { if (!out.some(o => divisionKey(o) === divisionKey(d))) out.push(d); };
     (coverage?.divisions ?? []).forEach(d => add(d.name));
-    if (!coverage?.history_id) COMMON_DIVISIONS.forEach(add);
+    if (!coverage?.history_id && !out.length) COMMON_DIVISIONS.forEach(add);
     return out;
   })();
 
   function resetForNext(keepEvent: boolean) {
     urls.current.forEach(URL.revokeObjectURL);
     urls.current.clear();
+    pending.current = null;
     setReceipt(null);
     setFiles([]);
     setDivisions([]);
-    setMore("");
+    setMultipleDivisions(false);
+    setMore("unknown");
     setMoreNote("");
     setNote("");
     if (!keepEvent) { setEvent(""); setPicked(null); setEventDate(""); }
@@ -184,7 +186,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         continue;
       }
       if (files.length + next.length >= 12) {
-        setError("แนบได้ครั้งละไม่เกิน 12 ภาพ");
+        setError("รอบนี้รับได้ 12 ภาพ เก็บภาพที่รับไว้แล้วค่ะ กรุณากดส่งชุดนี้ก่อน แล้วกด ‘ส่งภาพต่อของรุ่นเดิม’ เพื่อส่งภาพที่เหลือในรอบใหม่");
         break;
       }
       const url = URL.createObjectURL(file);
@@ -280,7 +282,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
       {!context && event.trim().length >= 3 && receipt.data?.status !== "needs_resend" && <div className="space-y-3 text-left">
         <p className="break-words text-center font-semibold">{event}</p>
         <ReceivedList coverage={coverage} loading={false} sending={[]} />
-        {more !== "no" && <p className="rounded-xl bg-amber-50 p-3 text-center">ถ้าคุณแม่คุณพ่อมีภาพรุ่นอื่นของรายการนี้อีก ส่งเพิ่มได้เลยค่ะ ช่วยให้ข้อมูลครบทั้งรายการ</p>}
+        {more !== "no" && <p className="rounded-xl bg-amber-50 p-3 text-center">รู้เฉพาะรุ่นของลูกก็ช่วยได้ค่ะ หากมีภาพของรุ่นเดิมเหลืออยู่ ส่งต่อในรอบใหม่ได้ หรือจะช่วยส่งรุ่นของเพื่อนด้วยก็ได้</p>}
       </div>}
       <p className="text-sm text-[var(--gt-muted)]">เก็บลิงก์หน้านี้ไว้เพื่อตรวจสถานะ ลิงก์มีรหัสส่วนตัวสำหรับใบรับเรื่องนี้</p>
       <div className="flex flex-wrap justify-center gap-3">
@@ -291,7 +293,12 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
           }
         }}>ตรวจสถานะ</button>
         {!context && event.trim().length >= 3 ? <>
-          <button className="gt-cta-btn min-h-12 px-5" onClick={() => resetForNext(true)}>ส่งรุ่นอื่นของรายการนี้</button>
+          <button className="gt-cta-btn min-h-12 px-5" onClick={() => {
+            const previous = [...divisions]; const previousId = receipt.id;
+            resetForNext(true); setDivisions(previous); setMultipleDivisions(previous.length > 1);
+            setNote(`ส่งภาพต่อของรุ่นเดิม จากรหัส ${previousId}`);
+          }}>ส่งภาพต่อของรุ่นเดิม</button>
+          <button className="gt-outline-btn min-h-12 px-5" onClick={() => resetForNext(true)}>ส่งอีกรุ่นของงานนี้</button>
           <button className="gt-outline-btn min-h-12 px-5" onClick={() => resetForNext(false)}>ส่งรายการอื่น</button>
         </> : <button className="gt-cta-btn min-h-12 px-5" onClick={() => {
           resetForNext(true);
@@ -304,15 +311,16 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   const uploadBox = (
     <>
           <div className="space-y-3 rounded-xl border-2 border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-4 text-center">
-            <p>ถ่ายรูปหรือแคปหน้าจอตารางผล อันดับ หรือใบประกาศ</p>
+            <p>ถ่ายรูปหรือแคปหน้าจอตารางผลทั้งรุ่น ให้เห็นรายชื่อและผลทุกรอบ</p>
             <div className="flex flex-wrap justify-center gap-2">
               <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-12 px-4">ถ่ายรูป</button>
               <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-12 px-4">เลือกรูปจากเครื่อง</button>
             </div>
-            <p className="text-xs text-[var(--gt-muted)]">สูงสุด 12 ภาพ ภาพละ 10 MB • JPG / PNG / WebP</p>
+            <p className="text-xs text-[var(--gt-muted)]">แนบเพิ่มหรือถ่ายเพิ่มได้เรื่อย ๆ • รอบละ 12 ภาพ ภาพละไม่เกิน 10 MB • JPG / PNG / WebP</p>
           </div>
           <input ref={camera} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} capture="environment" onChange={e => { add(e.target.files); e.target.value = ""; }} />
           <input ref={picker} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} />
+          {files.length > 0 && <p role="status" className="rounded-xl bg-blue-50 p-3 text-sm font-semibold">แนบแล้ว {files.length}/12 ภาพ{files.length === 12 ? " · ครบจำนวนต่อรอบแล้ว ส่งชุดนี้ก่อน แล้วส่งภาพที่เหลือในรอบใหม่ได้ค่ะ" : " · กดถ่ายรูปหรือเลือกรูปเพื่อเพิ่มได้ ภาพเดิมยังอยู่"}</p>}
           {files.length > 0 && <div className="grid grid-cols-3 gap-3">{files.map(file => (
             <div className="relative" key={file.id}>
               <img src={file.url} alt={file.file.name} className="h-28 w-full rounded-xl border object-contain" />
@@ -356,6 +364,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   );
   const sendBlock = (
     <>
+      {!context && event.trim().length >= 3 && divisions.length > 0 && files.length > 0 && <div className="rounded-xl border-2 border-[#d4a634] bg-[#fffaf0] p-4 text-sm" aria-label="ตรวจข้อมูลก่อนส่ง"><b>ตรวจข้อมูลก่อนส่ง</b><p className="break-words">{event} · {divisions.join(" / ")}</p><p>{files.length} ภาพ · ส่งเฉพาะรุ่นที่เลือก ไม่ใช่การยืนยันว่าครบทั้งงาน</p></div>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {!context && missing.length > 0 && !error && <p className="text-sm text-[var(--gt-muted)]">ยังขาด: {missing.join(" • ")}</p>}
       <button disabled={busy || !files.length || (!context && missing.length > 0)} className="gt-cta-btn min-h-14 w-full text-xl disabled:opacity-50">{busy ? progress || "กำลังส่ง…" : "ส่งข้อมูล"}</button>
@@ -369,7 +378,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
       </section>
       <Link href="/stats/updates" className="gt-card block p-5 no-underline">
         <p className="font-bold text-[#17643a]">✓ เช็กก่อนส่ง</p>
-        <p className="text-sm">ดูว่ารายการไหนได้รับผลครบทุกรุ่นแล้ว และรุ่นไหนยังขาด ที่หน้า “อัปเดตสถิติจากผู้ปกครองและคุณครู” →</p>
+        <p className="text-sm">ดูรุ่นที่มีผู้แจ้งข้อมูลแล้ว และช่วยส่งรุ่นที่ยังไม่อยู่ในรายชื่อ ที่หน้า “อัปเดตสถิติจากผู้ปกครองและคุณครู” →</p>
       </Link>
       {context && <Link href={historyWallHref(context.id, division)} className="inline-flex min-h-11 items-center underline underline-offset-4">← กลับไปดูวอลล์ลิสต์</Link>}
     </aside>
@@ -379,13 +388,11 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
       <div className="min-w-0 space-y-6">
       <StatsUpdatesLink />
-      <section className="gt-card overflow-hidden p-2 sm:p-3">
-        <a href="/design/result-submit-poster.webp" target="_blank" rel="noopener" aria-label="เปิดภาพประกาศขนาดใหญ่">
-          <img src="/design/result-submit-poster.webp" width="1122" height="1402" className="mx-auto h-auto w-full max-w-xl rounded-xl"
-            alt="ร่วมด้วยช่วยกันเติมสถิติการแข่งขันของลูก ๆ — ขอความร่วมมือผู้ปกครองส่งภาพผลการแข่งขันหรือวอลล์ลิสต์ที่ยังไม่ได้บันทึกในระบบ โดยเฉพาะรุ่นคิว: ภาพผลที่อ่านชัด ชื่อรายการและวันที่แข่งขัน ชื่อ-นามสกุลนักกีฬาและรุ่นที่ลงแข่ง หากมีส่งภาพผลครบทั้งรุ่น" />
-        </a>
-        <a href="#submit-form" className="gt-cta-btn mt-2 flex min-h-12 items-center justify-center text-lg">กรอกฟอร์มส่งผลด้านล่าง ↓</a>
-      </section>
+      <div className="rounded-2xl border-2 border-[#d4a634] bg-[#fffaf0] p-4 text-[#0b2a5c]">
+        <p className="font-bold">ส่งรุ่นของลูกก็ได้ หรือช่วยส่งของเพื่อนด้วยก็ได้ค่ะ</p>
+        <p className="mt-1 text-sm">ขอภาพตารางผลทั้งรุ่นที่เห็นรายชื่อและผลทุกรอบ ไม่ใช้ใบประกาศหรือภาพรับรางวัลแทนตารางผล</p>
+        <a href="#submit-form" className="gt-cta-btn mt-3 flex min-h-12 items-center justify-center">เริ่มส่งตารางผล ↓</a>
+      </div>
       <MyReceipts items={mine} onOpen={r => {
         const key = receiptStoreKeys().find(k => k.id === r.id)?.key;
         if (!key) return;
@@ -394,7 +401,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         window.scrollTo({ top: 0 });
       }} />
       <form id="submit-form" onSubmit={send} className="gt-card scroll-mt-4 space-y-6 p-5">
-        <SectionHeading icon="upload">แนบภาพผลการแข่งขัน</SectionHeading>
+        <SectionHeading icon="upload">ส่งตารางผลการแข่งขัน</SectionHeading>
         <fieldset disabled={busy} className="min-w-0 space-y-7">
           <section className="space-y-3">
             <StepTitle n={1}>รายการแข่งขัน</StepTitle>
@@ -407,46 +414,36 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
             {event.trim().length >= 3 && <ReceivedList coverage={coverage} loading={coverageLoading} sending={divisions} />}
           </section>
           <section className="space-y-3">
-            <StepTitle n={2}>ภาพที่ส่งครั้งนี้เป็นรุ่นไหน</StepTitle>
-            <p className="text-sm text-[var(--gt-muted)]">เลือกได้หลายรุ่น ถ้าส่งภาพหลายรุ่นพร้อมกัน</p>
+            <StepTitle n={2}>ส่งข้อมูลรุ่นไหน</StepTitle>
+            <p className="text-sm text-[var(--gt-muted)]">ส่งรุ่นของลูกเพียงรุ่นเดียวได้ ไม่จำเป็นต้องรู้ทุกรุ่นของงานค่ะ</p>
+            <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="sr-only">จำนวนรุ่นที่ต้องการส่ง</legend>{[[false,"ส่งรุ่นเดียว เช่น รุ่นของลูก"],[true,"มีหลายรุ่น ช่วยส่งของเพื่อนด้วย"]].map(([value,label]) => <label key={String(value)} className={`flex min-h-12 items-center gap-2 rounded-xl border-2 p-3 ${multipleDivisions === value ? "border-blue-700 bg-blue-50" : "border-slate-200"}`}><input type="radio" name="division-count" checked={multipleDivisions === value} onChange={() => { pending.current = null; setMultipleDivisions(Boolean(value)); if (!value) setDivisions(divisions.slice(0,1)); }}/>{label}</label>)}</fieldset>
+            <p className="text-sm">{multipleDivisions ? "เลือกเฉพาะรุ่นที่มีภาพแนบ ถ้าแบ่งส่งทีละรุ่นได้ จะช่วยให้ตรวจง่ายขึ้นค่ะ" : "เลือกรุ่นตามหัวตาราง ถ้าไม่ทราบ กด ‘ไม่ทราบชื่อรุ่น’ ได้เลย"}</p>
+            {!coverage?.divisions.length && <p className="text-xs text-slate-600">ตัวเลือกด้านล่างเป็นตัวอย่างชื่อรุ่น ไม่ใช่รายชื่อรุ่นทั้งหมดของงาน หากไม่ตรงกับภาพ ให้พิมพ์ชื่อรุ่นเพิ่มค่ะ</p>}
             <DivisionChips options={divisionOptions} received={receivedKeys} selected={divisions}
-              onChange={v => { pending.current = null; setDivisions(v); }} />
+              onChange={v => { pending.current = null; setDivisions(multipleDivisions ? v : v.slice(-1)); }} />
           </section>
           <section className="space-y-3">
             <StepTitle n={3}>แนบภาพตารางผลทั้งรุ่น</StepTitle>
             <WallExample />
             <NotEnoughExample />
-          <div className="space-y-3 rounded-xl border-2 border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-4 text-center">
-              <p>ถ่ายรูปหรือแคปหน้าจอตารางผล อันดับ หรือใบประกาศ</p>
-              <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-12 px-4">ถ่ายรูป</button>
-                <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-12 px-4">เลือกรูปจากเครื่อง</button>
-              </div>
-              <p className="text-xs text-[var(--gt-muted)]">สูงสุด 12 ภาพ ภาพละ 10 MB • JPG / PNG / WebP</p>
-            </div>
-            <input ref={camera} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} capture="environment" onChange={e => { add(e.target.files); e.target.value = ""; }} />
-            <input ref={picker} className="hidden" type="file" accept={Object.keys(FORMATS).join(",")} multiple onChange={e => { add(e.target.files); e.target.value = ""; }} />
-            {files.length > 0 && <div className="grid grid-cols-3 gap-3">{files.map(file => (
-              <div className="relative" key={file.id}>
-                <img src={file.url} alt={file.file.name} className="h-28 w-full rounded-xl border object-contain" />
-                <button type="button" aria-label={`ลบภาพ ${file.file.name}`} className="absolute right-0 top-0 min-h-9 min-w-9 rounded-full bg-red-700 text-white" onClick={() => remove(file)}>×</button>
-              </div>
-            ))}</div>}
+            {uploadBox}
           </section>
           <section className="space-y-3">
-            <StepTitle n={4}>รายการนี้ยังมีรุ่นอื่นอีกไหม</StepTitle>
-            <p className="text-sm text-[var(--gt-muted)]">นอกจากรุ่นที่ติ๊กถูกในข้อ 1 และรุ่นที่ส่งครั้งนี้ — ตอบ &quot;ไม่ทราบ&quot; ได้ค่ะ คำตอบนี้ช่วยให้เรารู้ว่ารายการนี้ครบหรือยัง</p>
+            <StepTitle n={4}>ข้อมูลเพิ่มเติมและเครดิต</StepTitle>
+            <details className="rounded-xl border-2 border-blue-100 p-3"><summary className="cursor-pointer font-semibold">ทราบชื่อรุ่นอื่นในงานนี้? แจ้งเพิ่มได้ (ไม่บังคับ)</summary>
+            <p className="my-2 text-sm">ไม่ต้องตอบแทนทั้งงานค่ะ ถ้าไม่ทราบ ข้ามส่วนนี้ได้เลย</p>
             <MoreQuestion value={more} note={moreNote} onChange={v => { pending.current = null; setMore(v); }} onNote={v => { pending.current = null; setMoreNote(v); }} />
+            </details>
           </section>
           <section className="space-y-3">
-            <StepTitle n={5}>ข้อมูลเพิ่มเติม (ไม่บังคับ)</StepTitle>
+            <h3 className="font-bold">ชื่อนักกีฬาและข้อความ (ไม่บังคับ)</h3>
             <label className="block text-sm font-semibold">ชื่อนักกีฬาของคุณ
               <input className={control} maxLength={160} value={athlete} onChange={e => { pending.current = null; setAthlete(e.target.value); }} />
             </label>
             {noteBox}
           </section>
           <section className="space-y-3">
-            <StepTitle n={6}>ชื่อที่ให้ขึ้นเครดิตขอบคุณ (ไม่บังคับ)</StepTitle>
+            <h3 className="font-bold">ชื่อที่ให้ขึ้นเครดิตขอบคุณ (ไม่บังคับ)</h3>
             {creditBox}
           </section>
         </fieldset>
@@ -460,7 +457,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
       <form onSubmit={send} className="gt-card space-y-5 p-5">
-        <SectionHeading icon="upload">แนบภาพผลการแข่งขัน</SectionHeading>
+        <SectionHeading icon="upload">ส่งตารางผลการแข่งขัน</SectionHeading>
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           {context && (
             <div className="space-y-3 rounded-xl border border-[var(--gt-line)] p-3">
@@ -472,15 +469,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
                   setAthlete("");
                 }}>{context.divisions.map(name => <option key={name}>{name}</option>)}</select>
               </label>
-              <fieldset className="space-y-1">
-                <legend className="font-semibold">ข้อมูลที่ต้องการส่ง</legend>
-                {([["athlete", "ข้อมูลนักกีฬารายบุคคล"], ["division", "ผลของทั้งรุ่น"]] as const).map(([value, label]) => (
-                  <label key={value} className="flex min-h-10 items-center gap-2">
-                    <input type="radio" name="scope" checked={scope === value} onChange={() => { pending.current = null; setScope(value); }} />
-                    {label}
-                  </label>
-                ))}
-              </fieldset>
+              <p className="text-sm">ส่งตารางของรุ่นนี้ได้เลย ไม่ต้องรู้รุ่นอื่น แนบภาพทั้งรุ่น ไม่ใช่เฉพาะแถวของลูกค่ะ</p>
             </div>
           )}
           {scope === "athlete" && (
