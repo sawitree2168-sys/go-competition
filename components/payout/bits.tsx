@@ -17,6 +17,8 @@ export type PayoutItem = {
   paid_recorded_at: string | null; go_id: string | null; has_account: boolean;
   payer_name: string | null; payer_detail: string | null; payer_signer: string | null; receive_date: string | null; work_date: string | null;
   receipt_missing: string[]; cancelled_at: string | null; cancel_reason: string | null;
+  /** ผู้จัด/แอดมินกรอกหรือแนบหลักฐานแทนผู้รับ */
+  filled_by_staff?: boolean; filled_at?: string | null;
   /** โอนแล้วที่หน้า "รางวัล / โอนเงิน" (เงินรางวัลเท่านั้น · มาจากเซิร์ฟเวอร์เมื่อรายการนี้ยังไม่บันทึกจ่าย) */
   prize_transfer?: { paid_at: string; paid_on: string; paid_amount: number | null; slip_path: string | null } | null;
   /** เติมโดย withPrizeTransfer: การจ่ายมาจากหน้ารางวัล · สลิปอยู่ bucket ไหน */
