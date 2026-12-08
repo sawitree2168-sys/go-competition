@@ -427,10 +427,10 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
               </div>
             </> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
             {it.doc_status === "fix" && it.doc_note && <p className="rounded-xl bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">ส่งกลับแล้ว: “{it.doc_note}” · {it.fix_fields.map((x) => FIELD_LABEL[x as keyof typeof FIELD_LABEL] ?? x).join(", ")}</p>}
-            {(it.doc_status === "review" || it.doc_status === "approved" || it.doc_status === "fix") && it.receipt_status !== "approved" && (
+            {(it.doc_status === "review" || it.doc_status === "fix" || (it.doc_status === "approved" && it.receipt_status !== "approved")) && (
               <div className="flex flex-wrap gap-2">
-                {it.doc_status !== "approved" && it.doc_status !== "fix" && <button type="button" onClick={() => void call("gt_staff_payout_review_v1", { p_id: it.id, p_target: "doc", p_approve: true, p_note: null, p_fields: [] }, "เอกสารผ่านการตรวจ")} className="min-h-11 rounded-xl bg-green-700 px-4 font-semibold text-white">✓ เอกสารผ่าน</button>}
-                <button type="button" onClick={() => setRet({ target: "doc", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แก้ไข</button>
+                {it.doc_status !== "approved" && <button type="button" onClick={() => void call("gt_staff_payout_review_v1", { p_id: it.id, p_target: "doc", p_approve: true, p_note: null, p_fields: [] }, "เอกสารผ่านการตรวจ")} className="min-h-11 rounded-xl bg-green-700 px-4 font-semibold text-white">✓ เอกสารผ่าน</button>}
+                {it.receipt_status !== "approved" && <button type="button" onClick={() => setRet({ target: "doc", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แก้ไข</button>}
               </div>
             )}
           </section>
