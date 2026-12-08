@@ -237,13 +237,21 @@ create or replace function gt_private.photo_walllist_import_v1(
 declare
   pl jsonb; g jsonb; v_key text; v_name text; v_k text; v_dan text; v_dir text; v_go text; v_cands jsonb; v_cnt int;
   v_map jsonb := '{}'; v_linked jsonb := '[]'; v_created jsonb := '[]'; v_review jsonb := '[]';
-  v_a text; v_b text; v_w text; v_kind text; v_round text; v_games int := 0; v_batch text := 'parent-photo-' || to_char(now(), 'YYYYMMDD');
+  v_a text; v_b text; v_w text; v_kind text; v_round text; v_games int := 0; v_batch text := 'parent-photo-' || to_char(now(), 'YYYYMMDD') || '-' || left(md5(p_event_id || '|' || p_division), 8);
   v_rid uuid; v_go_ids text[]; v_title text; v_link text; s record;
 begin
   if p_event_id !~ '^[a-z0-9]+:[A-Za-z0-9_-]{1,40}$' or btrim(coalesce(p_division,'')) = '' then raise exception 'BAD_EVENT_OR_DIVISION'; end if;
   if exists (select 1 from public.gt_history_matches m where m.event_id = p_event_id and m.division = p_division and m.import_batch not like 'parent-photo-%') then
     raise exception 'DIVISION_ALREADY_FROM_OTHER_SOURCE';
   end if;
+  -- A division already imported is never overwritten here.
+  if exists (select 1 from public.gt_history_matches m where m.event_id = p_event_id and m.division = p_division) then
+    raise exception 'DIVISION_ALREADY_IMPORTED';
+  end if;
+  insert into gt_private.history_central_batches_v1(id, payload_hash, summary)
+  values (v_batch, md5(p_players::text || p_games::text), jsonb_build_object('source', 'parent photos read by Claude, checked by admin',
+    'event_id', p_event_id, 'division', p_division, 'players', jsonb_array_length(p_players), 'games', jsonb_array_length(p_games)))
+  on conflict (id) do nothing;
   insert into public.gt_history_events(id, title, event_year, event_date, date_status, source_url)
   values (p_event_id, p_title, extract(year from p_date)::int, p_date, 'verified', 'parent-photo')
   on conflict (id) do nothing;
@@ -296,7 +304,6 @@ begin
     v_map := v_map || jsonb_build_object(v_key, v_go);
   end loop;
 
-  delete from public.gt_history_matches where event_id = p_event_id and division = p_division and import_batch like 'parent-photo-%';
   for g in select value from jsonb_array_elements(p_games) loop
     v_round := g->>'round'; v_kind := coalesce(g->>'kind', 'played');
     v_a := v_map->>(g->>'a'); v_b := case when g->>'b' is null then null else v_map->>(g->>'b') end;
