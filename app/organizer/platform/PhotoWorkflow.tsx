@@ -123,3 +123,27 @@ export function WorkflowButtons({ item, onDone }: { item: Item & { status: strin
     <p className="text-xs text-slate-600">เมื่อ Claude นำวอลล์ลิสต์เข้าระบบแล้ว สถานะจะเป็น “เข้าสถิติแล้ว” และแจ้งนักกีฬาทุกคนในรุ่นอัตโนมัติ</p>
   </div>;
 }
+
+/** แก้ชื่อเครดิตขอบคุณ (ข่าวอัปเดตสถิติ) ของภาพที่ส่งมา */
+export function CreditEdit({ item, onDone }: { item: { id: string; credit_name?: string | null; credit_kind?: string | null; credit_hidden?: boolean | null }; onDone: (msg: string) => void }) {
+  const [name, setName] = useState(item.credit_name ?? "");
+  const [kind, setKind] = useState(item.credit_kind === "teacher" ? "teacher" : "parent");
+  const [hidden, setHidden] = useState(Boolean(item.credit_hidden));
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true);
+    const r = await staffDb()!.rpc("gt_admin_photo_credit_v1", { p_id: item.id, p_name: name, p_kind: kind, p_hidden: hidden });
+    setBusy(false);
+    onDone(r.error || !r.data?.ok ? "บันทึกเครดิตไม่ได้" : "บันทึกชื่อเครดิตแล้ว");
+  }
+  const shown = hidden || !name.trim() ? (kind === "teacher" ? "คุณครูท่านหนึ่ง" : "ผู้ปกครองท่านหนึ่ง") : name.trim();
+  return <div className="space-y-2 rounded-xl border-2 border-amber-300 bg-amber-50 p-3">
+    <h4 className="font-bold">♥ เครดิตขอบคุณ (ขึ้นในหน้าข่าวอัปเดตสถิติเมื่อเข้าสถิติแล้ว)</h4>
+    <div className="flex flex-wrap gap-2">{([["parent", "ผู้ปกครอง"], ["teacher", "คุณครู"]] as const).map(([v, t]) =>
+      <label key={v} className="flex min-h-10 items-center gap-2 rounded-lg border bg-white px-3 text-sm"><input type="radio" checked={kind === v} onChange={() => setKind(v)} />{t}</label>)}</div>
+    <input className="block min-h-11 w-full rounded border bg-white px-2" maxLength={60} value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อที่แสดง (แก้คำสะกดได้)" />
+    <label className="flex min-h-10 items-center gap-2 text-sm"><input type="checkbox" checked={hidden} onChange={e => setHidden(e.target.checked)} /> ไม่แสดงชื่อ</label>
+    <p className="text-sm">จะแสดงว่า: <b>♥ ขอบคุณข้อมูลจาก {shown}</b></p>
+    <button type="button" disabled={busy} onClick={() => void save()} className="min-h-11 rounded-lg bg-amber-600 px-4 font-semibold text-white">บันทึกเครดิต</button>
+  </div>;
+}

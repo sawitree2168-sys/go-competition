@@ -43,6 +43,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
   const [division, setDivision] = useState(context?.division ?? "");
   const [scope, setScope] = useState<"athlete" | "division">("athlete");
   const [note, setNote] = useState("");
+  const [credit, setCredit] = useState({ name: "", kind: "parent" as "parent" | "teacher", hidden: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
@@ -227,6 +228,8 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         if (result.error || !result.data) throw new Error(result.error?.message);
         submission = { id: result.data, token, files: [] };
         pending.current = submission;
+        // ชื่อเครดิตขอบคุณในข่าวอัปเดตสถิติ (ไม่บังคับ · ถ้าบันทึกไม่ได้ก็ส่งภาพต่อได้)
+        await db(token).rpc("gt_photo_set_credit_v1", { p_id: result.data, p_token: token, p_name: credit.hidden ? "" : credit.name, p_kind: credit.kind, p_hidden: credit.hidden || !credit.name.trim() }).then(() => undefined, () => undefined);
       }
       const client = db(submission.token);
       for (const [index, file] of files.entries()) {
@@ -322,6 +325,34 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
             <textarea className={`${control} py-2`} maxLength={1400} rows={3} value={note} onChange={e => { pending.current = null; setNote(e.target.value); }} />
           </label>
   );
+  const creditBox = (
+    <div className="space-y-3 rounded-2xl border-[3px] border-[#d4a634] bg-white p-4">
+      <p className="text-sm text-[var(--gt-muted)]">เมื่อผลเข้าสถิติแล้ว หน้า <Link href="/stats/updates" className="underline">ข่าวอัปเดตสถิติ</Link> จะขึ้นว่า “ขอบคุณข้อมูลจาก …” (ไม่บังคับ)</p>
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="mb-1 text-sm font-semibold">ผู้ส่งเป็น</legend>
+        {([["parent", "ผู้ปกครอง"], ["teacher", "คุณครู"]] as const).map(([v, t]) => (
+          <label key={v} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 text-sm font-semibold ${credit.kind === v ? "border-[#0b3f86] bg-[#eef3fb]" : "border-[var(--gt-line)] bg-white"}`}>
+            <input type="radio" name="credit-kind" checked={credit.kind === v} onChange={() => { pending.current = null; setCredit({ ...credit, kind: v }); }} />{t}</label>
+        ))}
+      </fieldset>
+      <label className="block text-sm font-semibold">ชื่อที่ต้องการให้แสดง
+        <input className={control} maxLength={60} disabled={credit.hidden} value={credit.name} placeholder={credit.kind === "teacher" ? "เช่น ครูนก · สถาบัน…" : "เช่น คุณแม่น้องภูมิ"}
+          onChange={e => { pending.current = null; setCredit({ ...credit, name: e.target.value }); }} />
+      </label>
+      {!credit.hidden && <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs text-[var(--gt-muted)]">แตะเพื่อเติม:</span>
+        {(credit.kind === "teacher" ? ["ครู", "คุณครู"] : ["คุณแม่น้อง", "คุณพ่อน้อง", "คุณ"]).map(x => (
+          <button key={x} type="button" onClick={() => { pending.current = null; setCredit({ ...credit, name: x }); }} className="min-h-9 rounded-full border-2 border-[var(--gt-line)] bg-[var(--gt-surface-2)] px-3 text-sm font-semibold">{x}…</button>
+        ))}
+      </div>}
+      <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" className="h-5 w-5" checked={credit.hidden} onChange={e => { pending.current = null; setCredit({ ...credit, hidden: e.target.checked }); }} />
+        ไม่ประสงค์ออกนาม (ขึ้นว่า “{credit.kind === "teacher" ? "คุณครูท่านหนึ่ง" : "ผู้ปกครองท่านหนึ่ง"}”)
+      </label>
+      <p className="rounded-xl border-2 border-dashed border-[#e7b93e] bg-[#fffaf0] px-3 py-2 text-sm font-bold">♥ ขอบคุณข้อมูลจาก {credit.hidden || !credit.name.trim() ? (credit.kind === "teacher" ? "คุณครูท่านหนึ่ง" : "ผู้ปกครองท่านหนึ่ง") : credit.name.trim()}</p>
+      <p className="text-xs text-[var(--gt-muted)]">ขึ้นแค่ชื่อที่พิมพ์ ไม่แสดงเบอร์โทรหรือบัญชีผู้ใช้ · แอดมินแก้คำสะกดก่อนเผยแพร่ได้</p>
+    </div>
+  );
   const sendBlock = (
     <>
       {error && <p role="alert" className="text-red-700">{error}</p>}
@@ -335,6 +366,10 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
         <SectionHeading icon="documents">หลังส่งข้อมูล</SectionHeading>
         <p>เก็บลิงก์ใบรับเรื่องไว้ตรวจสถานะ ภาพจะเก็บเป็นส่วนตัว ผู้ดูแลจะตรวจสอบและอนุมัติก่อนเพิ่มเข้าสถิติค่ะ</p>
       </section>
+      <Link href="/stats/updates" className="gt-card block p-5 no-underline">
+        <p className="font-bold text-[#17643a]">✓ เช็กก่อนส่ง</p>
+        <p className="text-sm">ดูว่ารายการไหนได้รับผลครบทุกรุ่นแล้ว และรุ่นไหนยังขาด ที่หน้า “อัปเดตสถิติจากผู้ปกครองและคุณครู” →</p>
+      </Link>
       {context && <Link href={historyWallHref(context.id, division)} className="inline-flex min-h-11 items-center underline underline-offset-4">← กลับไปดูวอลล์ลิสต์</Link>}
     </aside>
   );
@@ -408,6 +443,10 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
             </label>
             {noteBox}
           </section>
+          <section className="space-y-3">
+            <StepTitle n={6}>ชื่อที่ให้ขึ้นเครดิตขอบคุณ (ไม่บังคับ)</StepTitle>
+            {creditBox}
+          </section>
         </fieldset>
         {sendBlock}
       </form>
@@ -454,6 +493,7 @@ export default function ResultSubmit({ context, initialAthlete }: { context: Con
           )}
           {uploadBox}
           {noteBox}
+          {creditBox}
         </fieldset>
         {sendBlock}
       </form>
