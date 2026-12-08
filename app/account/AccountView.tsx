@@ -197,7 +197,7 @@ function MyAthleteProfile({ athlete, details, children }: { athlete: Athlete; de
     { label: "ผลงานและรางวัล", href: historyHref, icon: "achievement" },
     { label: "ใบประกาศ", href: competitionProfile, icon: "certificate" },
     { label: "เงินรางวัล", href: "/account/prizes", icon: "prize" },
-    { label: "บัญชีรับเงิน", href: "/account/payouts", icon: "bank" },
+    { label: "บัญชีรับเงิน", href: "/account/prizes", icon: "bank" },
     { label: "เอกสาร", href: "/account/payouts", icon: "document" },
     { label: "สังกัดและบทบาท", href: "#v3-affiliation", icon: "team" },
     { label: "Portfolio แฟ้มสะสมผลงาน", href: historyHref, icon: "portfolio" },
