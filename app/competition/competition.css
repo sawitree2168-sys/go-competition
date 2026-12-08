@@ -178,3 +178,8 @@
 .cd-footer-compact .cd-footer-identity p{font-size:12px}
 .cd-footer-compact a.cd-footer-all-events{width:100%;font-size:14px}
 }
+/* Album button in the event hero (shown when the event has a photo album) */
+.cd-dashboard a.cd-album-btn{display:inline-flex;align-items:center;gap:.4em;min-height:44px;margin-left:0;padding:.35em 1.1em;border-radius:999px;border:2px solid #e3b23c;background:linear-gradient(#ffe27a,#ffcf32);color:#0b3a8c!important;font-weight:800;text-decoration:none!important;box-shadow:0 2px 6px rgba(0,25,92,.3)}
+.cd-banner-band-inner a.cd-album-btn{margin-left:.6rem}
+@media(max-width:640px){.cd-banner-band-inner a.cd-album-btn{margin-left:0;width:100%;justify-content:center}}
+.cd-hero-copy a.cd-album-btn{margin-top:.6rem}

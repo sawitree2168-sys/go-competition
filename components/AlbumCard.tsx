@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element -- cover images come from the site's storage or the event template */
-import { albumDate, type Album } from "@/lib/photo-albums";
+import { albumDate, type Album } from "@/lib/photo-albums-shared";
 import styles from "./AlbumCard.module.css";
 
 /** Default cover: the illustration from Nova's album card template. */

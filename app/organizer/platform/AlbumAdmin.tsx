@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { SectionHeading } from "@/components/SiteDesign";
 import AlbumCard from "@/components/AlbumCard";
-import { DRIVE_URL, albumDate, type Album } from "@/lib/photo-albums";
+import { DRIVE_URL, albumDate, type Album } from "@/lib/photo-albums-shared";
 import { staffDb } from "../_lib/staff";
 
 const ACCEPTED = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -18,6 +18,7 @@ export default function AlbumAdmin() {
   const [preview, setPreview] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [events, setEvents] = useState<{ title: string; date: string | null }[]>([]);
 
   const fetchRows = useCallback(async () => {
     const r = await staffDb()!.from("gt_photo_albums_v1").select("id,title,event_date,cover_url,drive_url,published,sort_order")
@@ -27,6 +28,16 @@ export default function AlbumAdmin() {
   useEffect(() => {
     let live = true;
     void fetchRows().then(r => { if (live) setRows(r); });
+    const db = staffDb()!;
+    void Promise.all([db.rpc("gt_history_event_list_v1"), db.from("gt_tournaments").select("title,event_date").eq("published", true)]).then(([h, t]) => {
+      if (!live) return;
+      const seen = new Set<string>(), out: { title: string; date: string | null }[] = [];
+      for (const e of [...((t.data ?? []) as { title: string; event_date: string | null }[]), ...((h.data ?? []) as { title: string; event_date: string | null }[])]) {
+        const k = `${e.title}|${e.event_date}`;
+        if (!seen.has(k)) { seen.add(k); out.push({ title: e.title, date: e.event_date }); }
+      }
+      setEvents(out.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")));
+    });
     return () => { live = false; };
   }, [fetchRows]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -85,8 +96,15 @@ export default function AlbumAdmin() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
         <form onSubmit={save} className="space-y-3">
           <h3 className="font-bold">{form.id ? "แก้ไขอัลบั้ม" : "เพิ่มอัลบั้มใหม่"}</h3>
+          <label className="block text-sm font-semibold">เลือกงานแข่งขัน (แนะนำ — อัลบั้มจะขึ้นในหน้างานนั้น หน้าข่าว และคลังโปสเตอร์ให้อัตโนมัติ)
+            <select className={FIELD} value="" onChange={e => { const ev = events[Number(e.target.value)]; if (ev) setForm({ ...form, title: ev.title, event_date: ev.date ?? "" }); }}>
+              <option value="">— เลือกจากรายการแข่งขันในระบบ —</option>
+              {events.map((ev, i) => <option key={i} value={i}>{ev.title}{ev.date ? ` • ${albumDate(ev.date)}` : ""}</option>)}
+            </select>
+          </label>
           <label className="block text-sm font-semibold">ชื่องาน
             <input className={FIELD} maxLength={200} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="เช่น ZEER GO KYU WAR 2026" />
+            <span className="mt-1 block font-normal text-[var(--gt-muted)]">ชื่องานและวันที่ต้องตรงกับในระบบ อัลบั้มจึงจะไปขึ้นในหน้างานนั้น</span>
           </label>
           <label className="block text-sm font-semibold">วันที่จัดงาน
             <input type="date" className={FIELD} value={form.event_date} onChange={e => setForm({ ...form, event_date: e.target.value })} />

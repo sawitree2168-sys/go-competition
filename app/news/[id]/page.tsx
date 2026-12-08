@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- event artwork */
 import {eventCover} from '@/lib/event-organizers';
 import {notFound} from 'next/navigation';
+import {albumsForEvent} from '@/lib/photo-albums';
+import {AlbumGrid} from '@/components/AlbumCard';
 import Link from 'next/link';
 import PublicPage from '@/components/PublicPage';
 import {loadStories, type Story} from '@/lib/site-news';
@@ -24,6 +26,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
  const divisions='divisions' in s ? s.divisions as Story[] : [s];
  const wall=await loadNewsWall(s.event,s.date);
  const wallHref=organizerHistoryWallHref(s.event,s.date);
+ const albums=await albumsForEvent(s.event,s.date);
  return <PublicPage icon="news" title={s.title} sub={s.event} current="/news">
   <Link className="mb-4 inline-flex min-h-11 items-center text-blue-800" href="/news">ข่าวสารทั้งหมด</Link>
   <article className="gt-card overflow-hidden">
@@ -31,12 +34,14 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
     <div className="space-y-5 p-5">
      <h2 className="text-2xl font-bold">{s.event}</h2><p>{thaiDate(s.date)}</p>
      {wallHref&&<Link href={wallHref} className="gt-cta-btn inline-flex min-h-11 items-center px-4 font-semibold">เปิดวอลล์ลิสต์ทุกรุ่น</Link>}
+     {albums[0]&&<a href={albums[0].drive_url} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex min-h-11 items-center rounded-xl border-2 border-[#e3b23c] bg-[linear-gradient(#ffe27a,#ffcf32)] px-4 font-bold text-[#0b3a8c]">📸 ดูรูปภาพและดาวน์โหลด ↗</a>}
      {divisions.length>1&&<p className="text-lg">รวมผลการแข่งขัน {divisions.length} รุ่น</p>}
      <NewsDivisionPicker divisions={divisions} games={wall.games} unavailable={wall.unavailable}/>
      <p className="text-sm text-slate-600">แหล่งข้อมูล: ผลการแข่งขันที่บันทึกและตรวจสอบแล้ว • ข่าวปรับตามข้อมูลล่าสุด • ระดับคิวและดั้งไม่เปลี่ยนอัตโนมัติ</p>
      <Link href={`/results?event=${encodeURIComponent(s.event)}`} className="gt-cta-btn inline-flex min-h-12 items-center px-5">ดูผลการแข่งขันทั้งหมด</Link>
     </div>
    </article>
+  {albums.length>0&&<section className="mt-6 space-y-3"><h2 className="site-section-title">📸 อัลบั้มภาพงานนี้</h2><AlbumGrid albums={albums}/></section>}
   <Link href="/results/submit" className="mt-5 inline-flex min-h-12 items-center text-blue-800 underline">มีภาพเพิ่มเติมหรือพบข้อมูลคลาดเคลื่อน? ส่งให้ผู้ดูแลตรวจสอบ</Link>
  </PublicPage>;
 }

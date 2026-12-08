@@ -1,8 +1,8 @@
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
+import { eventEditionKey } from "@/lib/tournament-posters";
 
-export type Album = { id: string; title: string; event_date: string | null; cover_url: string | null; drive_url: string; published?: boolean; sort_order?: number };
-
-export const DRIVE_URL = /^https:\/\/drive\.google\.com\/\S+$/;
+import type { Album } from "./photo-albums-shared";
+export * from "./photo-albums-shared";
 
 /** Published albums, newest event first. */
 export async function loadAlbums(limit?: number): Promise<Album[]> {
@@ -15,4 +15,11 @@ export async function loadAlbums(limit?: number): Promise<Album[]> {
   return error ? [] : (data ?? []) as Album[];
 }
 
-export const albumDate = (d: string | null) => d ? new Date(d + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" }) : "";
+/** Same event = same name (ignoring spaces/case) and same date — the key the poster archive uses too. */
+export const albumKey = (a: { title: string; event_date: string | null }) => eventEditionKey(a.title, a.event_date);
+
+/** Albums of one event (matched by event name + date). */
+export async function albumsForEvent(title: string, date: string | null): Promise<Album[]> {
+  const key = eventEditionKey(title, date);
+  return (await loadAlbums()).filter(a => albumKey(a) === key);
+}

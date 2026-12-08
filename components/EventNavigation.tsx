@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-export type EventSection = "info" | "register" | "entrants" | "pairings" | "standings" | "prizes" | "announcements";
+export type EventSection = "info" | "register" | "entrants" | "pairings" | "standings" | "prizes" | "announcements" | "photos";
 export default function EventNavigation({ eventId, current, onSelect }: { eventId: string; current: EventSection; onSelect?: (section: "pairings" | "standings" | "announcements") => void }) {
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -17,6 +17,7 @@ export default function EventNavigation({ eventId, current, onSelect }: { eventI
     { id: "standings", label: "อันดับ", href: `${base}/competition?tab=standings` },
     { id: "prizes", label: "รางวัล", href: `${base}/prizes` },
     { id: "announcements", label: "ประกาศ", href: `${base}/competition?tab=announcements` },
+    { id: "photos", label: "📸 รูปภาพ", href: `${base}/photos` },
   ];
   return <div className="gt-event-navigation">
     <div id="event-institution-return" />
