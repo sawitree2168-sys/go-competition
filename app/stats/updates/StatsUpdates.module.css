@@ -1,0 +1,30 @@
+/* Keep the desktop composition intact; FitZoom fits this canvas to narrow screens. */
+.canvas {
+  min-width: 1000px;
+  width: 100%;
+  color-scheme: light;
+}
+
+/* Global phone table styles must not change the layout before it is scaled. */
+.canvas.canvas table {
+  font-size: 14px;
+}
+
+.canvas.canvas table :is(th, td) {
+  padding: 10px 8px;
+  vertical-align: middle;
+  word-break: normal;
+}
+
+.canvas.canvas .coverageTable :is(th, td) {
+  text-align: center;
+}
+
+.canvas .coverageTable a {
+  justify-content: center;
+}
+
+.canvas h3 {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
