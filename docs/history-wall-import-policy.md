@@ -18,6 +18,6 @@ The Best of Gen: 15 divisions, 124 played matches, 13 byes, 3 walkovers.
 The Best of Rank: 15 divisions, 373 played matches, 36 byes.
 Buddy Go x Piyachat: 9 divisions, 382 played matches, 18 byes, 3 walkovers.
 
-Total: 39 previously empty divisions, 952 match entries (879 played, 67 byes, 6 walkovers). Existing divisions were skipped. Import batches use `published-wall-20261209-*`; each batch records its source snapshot. Thirteen distinct unresolved identities remain in review. Rank 15 Kyu A was excluded because reciprocal round-two results conflict.
+Total: 39 previously empty divisions, 952 match entries (879 played, 67 byes, 6 walkovers). Existing divisions were skipped. Import batches use `published-wall-20261209-*`; each batch records its source snapshot. Thirteen distinct unresolved identities remain in review. Rank 15 Kyu A was initially held because round-two credits conflict. The owner subsequently authorized using the official summary: imported 44 reciprocal played pairs and two independent walkover credits, preserving the source scores and ranks without inferring a head-to-head winner for that round. This adds one division and 46 entries to the repair totals above. Walkovers and byes remain visible but are excluded from played-game statistics and opponent meeting counts.
 
 The public updates summary must count distinct matches in linked imported divisions, regardless of the batch that originally supplied them. Joining both players must not double the match count.

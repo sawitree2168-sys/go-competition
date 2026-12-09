@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+const source=ts.transpileModule(fs.readFileSync('lib/profile-merge.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText;
+const {mergeWebIntoHistory}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const game=(id,kind,outcome,opponent_key='other')=>({id,kind,outcome,opponent_key,opponent_name:'Opponent',opponent_go_id:'GO2',event_id:'event',event_date:'2026-09-27',title:'Rank',division:'15 Kyu A',round_label:id,event_year:2026});
+const history=[game('1','played','win'),game('2','played','loss'),game('3','walkover','win',null),game('4','bye','win',null)];
+const base={go_id:'GO1',full_name:'Player',games:history,placings:[{event_id:'event',division:'15 Kyu A',place:2,points:4}],coverage:{year:2026,status:'verified',note:''}};
+const merged=mergeWebIntoHistory(base,{name:'Player',photo:null,goId:'GO1',athleteId:'a',rows:[]});
+assert.deepEqual(merged.stats,{games:2,wins:1,losses:1,draws:0,events:1,win_percent:50});
+assert.equal(merged.games.length,4,'keep awarded rounds visible');
+assert.deepEqual(merged.placings,base.placings,'keep official placing and points');
+assert.equal(merged.opponents[0].games,2,'only actual games count as meetings');
+console.log('Profile merge: awarded rounds retained; played statistics and opponents exclude walkovers and byes');

@@ -13,7 +13,7 @@ const thDate=(d:string|null,year:number)=>d?new Date(`${d}T00:00:00+07:00`).toLo
 /** history outcome -> the colour keys used by RoundCell */
 const key=(g:Game)=>g.kind==='bye'?'bye':g.kind==='not_played'?'draw':g.outcome==='win'?'win':g.outcome==='loss'?'loss':g.outcome==='draw'?'draw':'pending';
 const label=(g:Game)=>g.kind==='walkover'?(g.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):g.kind==='not_played'?'ไม่ได้แข่ง':LABEL[key(g)];
-const played=(g:Game)=>g.kind==='played'||g.kind==='walkover';
+const played=(g:Game)=>g.kind==='played';
 /** results of events run on this site open the event page; imported history opens its wall list */
 const wallHref=(id:string,division:string)=>id.startsWith('web:')?`/tournaments/${encodeURIComponent(id.slice(4))}`:historyWallHref(id,division);
 
@@ -42,7 +42,7 @@ function EventCard({e}:{e:Event}){
       {e.placing&&<span className="shrink-0 rounded-xl border-2 border-[#e2b93b] bg-[#fff6d6] px-2.5 py-1 text-center leading-tight text-[#5a4300]"><span className="block text-[11px] font-bold">อันดับ</span><b className="text-[19px]">{e.placing.place}</b><span className="text-[12px] font-semibold">/{e.placing.players}</span></span>}
     </div>
     <div className="grid gap-1.5 px-3.5 pt-3" style={{gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`}}>
-      {Array.from({length:total},(_,i)=>{const r=rounds.find(x=>x.n===i+1);return <RoundCell key={i} round={i+1} cell={r?{outcome:key(r.g),board:null}:undefined}/>;})}
+      {Array.from({length:total},(_,i)=>{const r=rounds.find(x=>x.n===i+1);return <RoundCell key={i} round={i+1} cell={r?{outcome:key(r.g),board:null}:undefined} resultLabel={r?label(r.g):undefined}/>;})}
     </div>
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 text-[14px]">
       <b className="text-[#17643a]">ชนะ {e.wins}</b><b className="text-[#a2283f]">แพ้ {e.losses}</b>
