@@ -1,6 +1,6 @@
 "use client";
 
-import {useContext,useState} from 'react';
+import {useContext,useRef,useState} from 'react';
 import Link from 'next/link';
 import AthleteAvatar from './AthleteAvatar';
 import CompetitionPanel from './CompetitionPanel';
@@ -12,7 +12,7 @@ import {athleteNameKey} from '@/lib/athlete-results.mjs';
 import {wallResult} from '@/lib/news-wall-result.mjs';
 import styles from './ResultsPattern.module.css';
 
-import type {PatternPlayer as Player,PatternStory} from '@/lib/results-pattern';
+import type {PatternPlayer as Player,PatternStory,PatternRound} from '@/lib/results-pattern';
 export type ResultsExample={story:Story;games:WallGame[]};
 const fmt=(value:number|null|undefined)=>value==null?'—':String(value);
 /** Small building icon in front of the institution (owner request, 6 Dec 2026). Uses the text colour. */
@@ -27,9 +27,26 @@ function belongs(game:WallGame, player:Player){
  return player.athlete_id&&(player.athlete_id===game.blackId||player.athlete_id===game.whiteId)
   ||[game.blackName,game.whiteName].some(name=>name&&athleteNameKey(name)===athleteNameKey(player.full_name));
 }
+function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
+ const dialog=useRef<HTMLDialogElement>(null);
+ const outcome=cell.outcome==='bye'?'ได้บาย':cell.outcome==='not_played'?'ไม่ได้แข่ง':cell.walkover?(cell.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):cell.outcome==='win'?'ชนะ':cell.outcome==='loss'?'แพ้':cell.outcome==='draw'?'เสมอ':'รอผล';
+ const title=`รอบ ${cell.round} · ${player.full_name} · ${outcome}${cell.opponent?` · พบ ${cell.opponent}`:''}`;
+ const valid=(id?:string|null)=>Boolean(id&&/^GO[0-9-]{6,24}$/.test(id));
+ return <><button type="button" className={`${styles.result} ${styles.roundButton}`} data-outcome={cell.outcome} title={title} aria-label={title} onClick={()=>dialog.current?.showModal()}>{cell.token||'—'}{cell.walkover?'*':''}</button>
+  <dialog ref={dialog} className={styles.roundDialog} aria-label={title}>
+   <header><h3>ผลการแข่งขัน · รอบ {cell.round}</h3><button type="button" autoFocus onClick={()=>dialog.current?.close()} aria-label="ปิดผลการแข่งขัน">✕</button></header>
+   <p><b>{player.full_name}</b></p><p>{cell.opponent?<>พบ <b>{cell.opponent}</b></>:outcome}</p>
+   <p className={styles.result} data-outcome={cell.outcome}>{outcome}{cell.walkover?' (ไม่ได้เล่นจริง)':''}</p>
+   <nav aria-label="ดูข้อมูลนักกีฬาและการพบกัน">
+    {valid(cell.opponent_go_id)&&<Link href={`/athletes/history/${cell.opponent_go_id}`}>ดูโปรไฟล์คู่แข่ง →</Link>}
+    {valid(player.go_id)&&valid(cell.opponent_go_id)&&player.go_id!==cell.opponent_go_id&&<Link href={`/head-to-head?a=${player.go_id}&b=${cell.opponent_go_id}`}>ดูประวัติการพบกัน →</Link>}
+   </nav>
+  </dialog>
+ </>;
+}
 function RoundCell({player,round,games,people}:{player:Player;round:string;games:WallGame[];people:Player[]}){
  const saved=player.round_results?.find(cell=>cell.round===round);
- if(saved)return <span className={styles.result} data-outcome={saved.outcome} title={saved.label??`รอบ ${round} ${saved.outcome}`}>{saved.token||'—'}{saved.walkover?'*':''}</span>;
+ if(saved)return <SavedRoundCell player={player} cell={saved}/>;
  const matches=games.filter(game=>game.round===Number(round)&&belongs(game,player));
  if(matches.length!==1)return <span title={matches.length?'ข้อมูลซ้ำ รอตรวจสอบ':'ไม่มีข้อมูลรายรอบ'}>—</span>;
  const game=matches[0];

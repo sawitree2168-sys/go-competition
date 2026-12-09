@@ -12,7 +12,7 @@ const views = [
 ] as const;
 
 export default function HistoryWallSearch({ wall, date }: { wall: HistoryWall; date: string }) {
-  const [view, setView] = useState<WallView>("cards");
+  const [view, setView] = useState<WallView>("overview");
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2" role="group" aria-label="มุมมองวอลล์ลิสต์">
