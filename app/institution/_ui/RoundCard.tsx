@@ -11,11 +11,11 @@ export const LABEL:Record<string,string>={win:"ชนะ",loss:"แพ้",both_
 
 type Cell={outcome:string;board:number|null}|undefined;
 /** A single round: round number on top, result in the middle (largest), table at the bottom. */
-export function RoundCell({round,cell,now=false,size="card"}:{round:number;cell:Cell;now?:boolean;size?:"card"|"table"}){
+export function RoundCell({round,cell,now=false,size="card",resultLabel}:{round:number;cell:Cell;now?:boolean;size?:"card"|"table";resultLabel?:string}){
   const card=size==="card";
   return <div className={`flex flex-col items-center justify-center rounded-xl border-2 text-center leading-tight ${card?"min-h-[64px] px-0.5 py-1.5":"min-h-[50px] px-0 py-1 border-[1.5px]"} ${cell?TONE[cell.outcome]:"border-dashed border-[#cfdae8] bg-white text-[#a3b2c5]"} ${now?"outline outline-[3px] outline-offset-0 outline-[#e2b93b]":""}`}>
     {card&&<span className="text-[11px] font-semibold opacity-75">รอบ {round}</span>}
-    <b className={card?"text-[15px]":"text-[13px]"}>{cell?(card||cell.outcome!=="pending"?LABEL[cell.outcome]:"รอ"):"–"}</b>
+    <b className={card?"text-[15px]":"text-[13px]"}>{cell?(resultLabel??(card||cell.outcome!=="pending"?LABEL[cell.outcome]:"รอ")):"–"}</b>
     <span className={`${card?"text-[11px]":"text-[12px]"} min-h-[1.25em] font-semibold opacity-80`}>{cell?.board?(card?`โต๊ะ ${cell.board}`:cell.board):cell?.outcome==="bye"?"—":""}</span>
   </div>;
 }

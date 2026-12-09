@@ -25,7 +25,7 @@ export function mergeWebIntoHistory(base:AthleteHistoryProfile|null,web:{name:st
       kind:r.kind==='bye'?'bye':done?'played':'pending',outcome,opponent_key:r.opponent_id??`name:${norm(r.opponent_name)}`,opponent_go_id:null,opponent_name:r.opponent_name});
   }
   const games=[...hist,...add];
-  const counted=games.filter(g=>g.kind==='played'||g.kind==='walkover');
+  const counted=games.filter(g=>g.kind==='played');
   const wins=counted.filter(g=>g.outcome==='win').length,losses=counted.filter(g=>g.outcome==='loss').length,draws=counted.filter(g=>g.outcome==='draw').length;
   const opp=new Map<string,HistoryOpponent>();
   for(const g of counted){if(!g.opponent_key)continue;const o=opp.get(g.opponent_key)??{opponent_key:g.opponent_key,opponent_go_id:g.opponent_go_id,opponent_name:g.opponent_name??'—',games:0,wins:0,losses:0,draws:0};
