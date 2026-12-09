@@ -94,25 +94,25 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
           {q && <Link href="/results/submit" className="inline-flex min-h-11 items-center rounded-xl bg-[#f5c542] px-4 font-bold text-[#0b2a5c] no-underline">ส่งผลรายการใหม่ →</Link>}
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-2 items-start gap-2 sm:gap-3" data-coverage-grid="two-columns">
           {shown.slice(0, more).map(({ e, st }) => {
             const tone = st === "done" ? "#7cc49a" : st === "missing" ? "#e6a3a3" : st === "wait" ? "#8fb3e6" : "#c9d4e5";
             const badge = st === "done" ? ["✓ ครบทุกรุ่น", "#17643a"] : st === "missing" ? [`ยังขาด ${e.missing.length} รุ่น`, "#a1251b"] : st === "wait" ? ["📥 ได้รับภาพ · รอตรวจ", "#0b3f86"] : [`มีผล ${e.ok.length} รุ่น`, "#47607f"];
             return (
-              <article key={e.event_id} className="flex flex-col gap-2 rounded-2xl border-2 p-3 sm:p-4" style={{ borderColor: tone, background: st === "done" ? "#f6fcf8" : "#fff" }}>
-                <div className="flex items-start justify-between gap-2">
+              <article key={e.event_id} className="flex min-w-0 flex-col gap-2 rounded-2xl border-2 p-2 sm:p-4" style={{ borderColor: tone, background: st === "done" ? "#f6fcf8" : "#fff" }}>
+                <div className="flex flex-col items-start justify-between gap-2 sm:flex-row">
                   <div className="min-w-0">
-                    <h3 className="m-0 text-[16px] font-bold leading-snug sm:text-[18px]">{e.event}</h3>
+                    <h3 className="m-0 text-[13px] font-bold leading-snug sm:text-[18px]">{e.event}</h3>
                     <p className="m-0 mt-0.5 text-[13px] text-[#47607f] sm:text-[14px]">{thDate(e.date)}{e.organizer ? ` · ${e.organizer}` : ""}</p>
                   </div>
                   <span className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-[12px] font-bold text-white sm:text-[14px]" style={{ background: badge[1] }}>{badge[0]}</span>
                 </div>
                 <div className="overflow-x-auto rounded-xl border border-blue-100">
-                  <table className="w-full text-left text-sm"><thead className="bg-blue-50"><tr><th className="p-2">รุ่นที่ทราบ</th><th className="p-2">สถานะข้อมูล</th><th className="p-2"><span className="sr-only">ส่งข้อมูล</span></th></tr></thead><tbody>
+                  <table className="w-full table-fixed text-left text-[10px] sm:text-sm"><thead className="bg-blue-50"><tr><th className="p-2">รุ่นที่ทราบ</th><th className="p-2">สถานะข้อมูล</th><th className="p-2"><span className="sr-only">ส่งข้อมูล</span></th></tr></thead><tbody>
                     {([...e.ok.map(name => ({name,look:"ok" as const})), ...e.wait.filter(d=>!e.ok.includes(d)).map(name => ({name,look:"wait" as const})), ...e.missing.filter(d=>!e.ok.includes(d)&&!e.wait.includes(d)).map(name => ({name,look:"none" as const}))]).map(({name,look}) => <tr key={name} className="border-t border-blue-100"><th scope="row" className="p-2 font-semibold">{name}</th><td className="p-2">{look === "ok" ? "มีผลในระบบแล้ว" : look === "wait" ? "ได้รับภาพ · รอตรวจความครบ" : "ยังไม่มีภาพที่ใช้ได้"}</td><td className="p-2"><Link href={look === "ok" ? historyWallHref(e.event_id,name) : `/results/submit?title=${encodeURIComponent(e.event)}&unit=${encodeURIComponent(name)}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-blue-300 px-2 font-semibold">{look === "ok" ? "ดูผล" : "ส่งเพิ่ม"}</Link></td></tr>)}
                   </tbody></table>
                 </div>
-                <p className="m-0 text-[13px] text-[#47607f] sm:text-[14px]">{e.complete ? "แอดมินยืนยันรายชื่อรุ่นครบแล้ว" : "ยังไม่ยืนยันจำนวนรุ่นทั้งหมดของงาน"} · ได้รับภาพแล้วไม่ได้หมายถึงเพิ่มเข้าสถิติแล้ว หากมีภาพเต็มหรือชัดกว่า ส่งเพิ่มเติมได้ค่ะ</p>
+                <p className="m-0 text-[13px] text-[#47607f] sm:text-[14px]">{e.complete ? "แอดมินยืนยันรายชื่อรุ่นครบแล้ว" : "ยังไม่ยืนยันว่าครบงาน"} · ส่งภาพเพิ่มเติมได้</p>
                 <Link href={`/results/submit?title=${encodeURIComponent(e.event)}`} className="inline-flex min-h-11 items-center justify-center self-stretch rounded-xl bg-[#f5c542] px-4 text-[15px] font-bold text-[#0b2a5c] no-underline sm:self-start">ไม่พบรุ่นของลูก? แจ้งรุ่นและส่งภาพ →</Link>
                 {admin && <CoverageAdmin item={e} onSaved={onChanged} />}
               </article>
@@ -163,7 +163,7 @@ function Thanks({ data }: { data: StatsUpdatesData }) {
       </div>
       <p className="m-0 text-[14px] text-[#47607f] sm:text-[15px]">{note} · ส่งล่าสุดอยู่ก่อน · ไม่ประสงค์ออกนามจะแสดงเป็น “ผู้ปกครองท่านหนึ่ง”</p>
       {list.length === 0 ? <p className="m-0 rounded-xl bg-[#fff8e3] p-4 text-center text-[15px] text-[#7a540c]">ยังไม่มีผลที่นำเข้าสถิติใน{period === "day" ? "วันนี้" : period === "week" ? "สัปดาห์นี้" : "เดือนนี้"} · ลองดู “{period === "day" ? "สัปดาห์นี้" : "เดือนนี้"}”</p> : (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5">
           {list.map((t) => (
             <div key={t.name} className="min-w-0 rounded-[14px] border-2 border-[#f0d58a] bg-[#fff8e3] px-3 py-2.5">
               <p className="m-0 break-words text-[16px] font-bold">{t.name}</p>
