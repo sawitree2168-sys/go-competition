@@ -57,7 +57,7 @@ function DevelopmentChart({rated}:{rated:ReturnType<typeof resultDevelopment>}){
   </section>;
 }
 
-const th='border-b-2 border-[#1a4c96] bg-linear-to-b from-[#2375cd] to-[#103e82] not-last:border-r not-last:border-r-[#6696cc] px-2 py-2.5 text-[13px] font-bold text-white';
+const th='border-b-2 border-[#1a4c96] bg-[#dfedfc] not-last:border-r not-last:border-r-[#a7c2e2] px-2 py-2.5 text-sm font-bold text-[#0f3570]';
 const td='border-b border-[#c9daee] px-2 py-2 align-middle not-last:border-r';
 function Table({head,children,cols}:{head:React.ReactNode[];children:React.ReactNode;cols:string[]}){
   return <div className={`overflow-hidden ${frame}`}><table className="w-full table-fixed border-collapse text-left text-[14px] lg:text-base">
@@ -76,7 +76,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
   const filteredGames=all.games.filter(g=>year==='all'||String(g.event_year)===year);
   const p=year==='all'?all:{...all,games:filteredGames,placings:all.placings?.filter(p=>selectedIds.has(p.event_id)),opponents:resultOpponents(filteredGames),level_history:all.level_history?{...all.level_history,items:all.level_history.items.filter(i=>String(i.event_year)===year)}:undefined};
   const [tab,setTab]=useState<Tab>('events');
-  const [mode,setModeState]=useState<DisplayMode>(()=>{try{return typeof window!=='undefined'&&window.localStorage.getItem('gt-profile-view')==='table'?'table':'cards';}catch{return 'cards';}});
+  const [mode,setModeState]=useState<DisplayMode>(()=>{try{return typeof window!=='undefined'&&window.localStorage.getItem('gt-profile-view')==='cards'?'cards':'table';}catch{return 'cards';}});
   const setMode=(v:DisplayMode)=>{setModeState(v);try{window.localStorage.setItem('gt-profile-view',v);}catch{}};
   const events=useMemo<Event[]>(()=>{
     const m=new Map<string,Event>();
@@ -108,13 +108,13 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
           {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</span>}
         </div>
       </div>
-      <div className="mx-auto mt-3 grid w-full max-w-[29rem] grid-cols-4 gap-1.5 text-center lg:mt-0 lg:gap-2">
+      <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
         {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.2rem,6vw,1.6rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[12px] font-semibold leading-tight text-[#4f6683] lg:text-sm">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px] lg:col-span-2 lg:mt-0 lg:px-4 lg:text-base">
-        <span className="font-semibold">พัฒนาการ</span>
+        {growth==null&&<span className="font-semibold">พัฒนาการ</span>}
         {growth==null?<span className="ml-auto text-[13px] opacity-90">ต้องมีอย่างน้อย 2 รายการ</span>:<>
-          <span className="ml-auto whitespace-nowrap text-[13px] opacity-90">{first!.rate}% → {last!.rate}%</span>
+          <div className="flex flex-1 flex-wrap justify-evenly gap-x-3 gap-y-1 text-[13px] font-semibold"><span>รายการแรก {first!.rate}%</span><span>รายการล่าสุด {last!.rate}%</span></div>
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
