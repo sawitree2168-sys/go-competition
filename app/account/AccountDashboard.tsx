@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateSurface } from "@/components/templates/PageTemplates";
 import Link from "next/link";
 import { useRef, type ReactNode } from "react";
 import MenuIcon, { type MenuIconName } from "@/components/MenuIcon";
@@ -31,7 +32,7 @@ export default function AccountDashboard(p: Props) {
     { title: "การแข่งขัน", body: "สมัครแข่งขันและติดตามผล", href: "/tournaments", icon: "trophy" },
     { title: "สถานะการสมัคร", body: "ตรวจสอบและจัดการใบสมัคร", href: "/my-applications", icon: "register" },
   ];
-  return <div className={styles.dashboard}>
+  return <TemplateSurface scope="dashboard"><div className={styles.dashboard}>
     <aside className={styles.sidebar} aria-label="เมนูแดชบอร์ด">
       <Link href="/" className={styles.brand}><span className={styles.stones} aria-hidden="true"><i /><i /></span><span>GO<br /><small>TOURNAMENT</small></span></Link>
       <nav>
@@ -45,15 +46,14 @@ export default function AccountDashboard(p: Props) {
     </aside>
     <div className={styles.content} id="dashboard-home">
       <header className={styles.heading}><h1>แดชบอร์ดของฉัน</h1><p>ยินดีต้อนรับกลับมา, {p.name}</p></header>
-      <section className={styles.welcome} aria-label="ข้อมูลบัญชี">
+      <section className={styles.welcome} data-template-hero aria-label="ข้อมูลบัญชี">
         <span className={styles.avatar}><MenuIcon name="athlete" /></span>
         <div className={styles.identity}><h2>{p.name}</h2><span className={styles.badge}>{p.role}</span>{p.institution && <p>{p.institution}</p>}</div>
         {p.staff && <Link href="/organizer" className={styles.button}>ไปหน้าผู้จัด <span aria-hidden="true">→</span></Link>}
-        <span className={styles.board} aria-hidden="true"><span className={styles.stones}><i /><i /></span></span>
       </section>
       {p.notifications}
       <section aria-labelledby="dashboard-actions"><h2 id="dashboard-actions" className={styles.sectionTitle}>เมนูหลัก</h2>
-        <div className={styles.grid}>{actions.map((a, i) => <Link key={a.href} href={a.href} className={styles.card}>
+        <div className={styles.grid}>{actions.map((a, i) => <Link key={a.href} href={a.href} className={styles.card} data-template-card>
           <span className={`${styles.icon} ${i % 2 ? styles.goldIcon : ""}`}><MenuIcon name={a.icon} /></span>
           <h3>{a.title}</h3><p>{a.body}</p><span className={styles.button}>เปิดใช้งาน <span aria-hidden="true">→</span></span>
         </Link>)}</div>
@@ -70,5 +70,5 @@ export default function AccountDashboard(p: Props) {
       {p.athleteHelp}{p.referee}
       <button type="button" onClick={p.signOut} className={styles.signOut}>ออกจากระบบ</button>
     </div>
-  </div>;
+  </div></TemplateSurface>;
 }

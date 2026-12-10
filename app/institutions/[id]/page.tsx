@@ -43,7 +43,7 @@ export default async function InstitutionPublicPage({ params }: { params: Promis
         <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/menu" /></div>
         <div className="institution-public-banner"><img src="/banners/institutions-approved.webp" alt="สถาบันหมากล้อม — ค้นหาสถาบัน เรียนรู้ และพัฒนาฝีมือ" width={2172} height={724} /></div>
         <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 pb-40 sm:px-8">
-          <section className="flex flex-wrap items-center gap-4 rounded-[24px] border-[3px] border-[#e9bd55] bg-[linear-gradient(160deg,#0a3e89,#062a5f)] p-5 text-white sm:p-7">
+          <section data-template-profile-header className="flex flex-wrap items-center gap-4 rounded-[24px] border-[3px] border-[#e9bd55] bg-[linear-gradient(160deg,#0a3e89,#062a5f)] p-5 text-white sm:p-7">
             <LogoDisplay branding={{ logo_path: a.logo_path, shape: a.shape === "square" ? "square" : "circle", zoom: a.zoom ?? 100, x: a.x ?? 50, y: a.y ?? 50 }} name={a.name} className="h-24 w-24 sm:h-28 sm:w-28" />
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold tracking-[.18em] text-[#f9d67d]">GO TOURNAMENT · สถาบัน</p>

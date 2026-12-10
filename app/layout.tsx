@@ -1,3 +1,4 @@
+import { PageTemplateProvider } from "@/components/templates/PageTemplates";
 import type { Metadata } from "next";
 import MobileNav from "@/components/MobileNav";
 import InstitutionReturn from "@/components/InstitutionReturn";
@@ -24,7 +25,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th" className="h-full antialiased">
-      <body className="min-h-full flex flex-col"><ModeSwitcher />{children}<InstitutionReturn /><MobileNav /><UsageTracker /></body>
+      <body className="min-h-full flex flex-col"><PageTemplateProvider><ModeSwitcher />{children}<InstitutionReturn /><MobileNav /><UsageTracker /></PageTemplateProvider></body>
     </html>
   );
 }

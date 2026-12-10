@@ -5,6 +5,7 @@
    so nothing blurs or breaks when the screen is larger than the artwork. Data, links and permissions are
    the same as before (AccountView passes them in). */
 import "./profile-v3.css";
+import { TemplateSurface } from "@/components/templates/PageTemplates";
 import AthleteAvatar from "@/components/AthleteAvatar";
 import Link from "next/link";
 import type { HistoryStats } from "@/lib/central-history";
@@ -50,7 +51,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
   };
 
   return (
-    <div className="v3-profile">
+    <TemplateSurface scope="profile"><div className="v3-profile">
       <div className="v3-top">
         <section className="v3-hero" aria-labelledby="my-profile">
           <h1 id="my-profile" className="v3-title" lang="th" style={{ letterSpacing: "normal", lineHeight: 1.4 }}><Laurel /><span>โปรไฟล์นักกีฬา</span><Laurel flip /></h1>
@@ -100,6 +101,6 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
         <path d="M0 40V22C90 4 180 30 260 24S360 8 400 12V40z" fill="#0b2d63" />
         <path d="M0 22C90 4 180 30 260 24S360 8 400 12" fill="none" stroke="url(#v3-rb)" strokeWidth="4" vectorEffect="non-scaling-stroke" />
       </svg>
-    </div>
+    </div></TemplateSurface>
   );
 }

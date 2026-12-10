@@ -122,7 +122,7 @@ export default function AthleteProfile({ athlete, rows, today, certs = [] }: { a
       <BackLink />
 
       {/* Header card */}
-      <section className="gt-card relative mt-3 overflow-hidden bg-[linear-gradient(120deg,var(--gt-surface),var(--gt-cta-soft))] p-4 sm:p-6">
+      <section data-template-profile-header className="gt-card relative mt-3 overflow-hidden bg-[linear-gradient(120deg,var(--gt-surface),var(--gt-cta-soft))] p-4 sm:p-6">
         {/* Decorative backgrounds from the site owner: wide (computer) and framed (mobile); faded in dark mode. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 hidden bg-[url(/profile-hero.webp)] bg-cover bg-[position:right_center] bg-no-repeat opacity-[var(--gt-hero-img)] sm:block xl:bg-[length:auto_150%] xl:bg-[position:right_24rem_center] xl:[mask-image:linear-gradient(to_right,#000_calc(100%-30rem),transparent_calc(100%-23rem))]" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url(/profile-hero-m.png)] bg-[length:auto_100%] bg-[position:right_bottom] bg-no-repeat opacity-[var(--gt-hero-img)] sm:hidden" />
