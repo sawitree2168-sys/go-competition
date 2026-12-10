@@ -35,3 +35,8 @@ assert.equal(groupResultEvents(twoDivisions).length,1);assert.equal(groupResultE
 assert.equal(groupResultEvents(withoutRounds)[0].divisions[0].placings[0].place,19);
 assert.throws(()=>mergeWebIntoHistory(null,{...input,rows:[webRow(1),webRow(1,'คิว','white_win')]}),/ขัดแย้ง/);
 console.log('V3: one event/two divisions/ten games, retries, future years, forfeits, draws, standings-only, explicit aliases, and conflicting results passed');
+
+const {resultDevelopment}=await import(totalsUrl);
+assert.equal(resultDevelopment(twoDivisions.games).length,1,'two divisions in one Event are one development observation');
+assert.equal(resultDevelopment(twoDivisions.games)[0].delta,null);
+console.log('Development compares distinct Events rather than divisions');

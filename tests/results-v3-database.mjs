@@ -46,6 +46,12 @@ const sql=fs.readFileSync(new URL('../supabase/migrations/20261210125516_results
 try{await db.exec(sql);}catch(e){console.error({message:e.message,code:e.code,detail:e.detail,position:e.position});process.exit(1);}
 await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261210133410_results_award_rule_provenance_v3.sql',import.meta.url),'utf8'));
 console.log('Both migrations compile in isolated PostgreSQL');
+const rollback=fs.readFileSync(new URL('./results-v3-rollback.sql',import.meta.url),'utf8');
+await db.exec(rollback);
+assert.equal((await db.query("select to_regprocedure('public.gt_results_context_v3(text)') f")).rows[0].f,null);
+await db.exec(sql);
+await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261210133410_results_award_rule_provenance_v3.sql',import.meta.url),'utf8'));
+console.log('Empty-schema rollback and reapply passed');
 const refresh=(await db.query("select pg_get_functiondef('gt_private.refresh_history_standings_division_v1(text,text)'::regprocedure) def")).rows[0].def;
 await db.exec(refresh.replace('begin\n',"begin\n if current_setting('test.fail_refresh',true)='true' then raise exception 'TEST_REFRESH_FAILURE';end if;\n"));
 /* console.log((await db.query(`select gt_results_context_v3('GO123456') context, gt_results_audit_v3() audit`)).rows[0]); */
@@ -105,4 +111,7 @@ await assert.rejects(()=>db.query('select * from gt_private.result_imports_v3'),
 await db.query("select gt_results_context_v3('GO123456')");
 await db.exec('reset role');
 console.log('Database V3: import retry/conflict/stale edit, explicit identity, draw/bye, atomic refresh rollback, live Event alias, and public/admin permissions passed');
+await assert.rejects(()=>db.exec(rollback),/V3_DATA_EXISTS/);
+await db.exec('rollback');
+console.log('Rollback refuses to discard imported results or identity evidence');
 await db.close();

@@ -39,6 +39,10 @@ The rollback script refuses to drop V3 audit/schema data after an import or iden
 
 The database tests cover retry, stale edits, outcome conflicts, original rank 19 and scores, missing ranks, draw/bye, identity decisions without new accounts, source-rank cache projection, atomic refresh failure rollback, live Event aliases, and anonymous/admin permissions.
 
+## Browser checks
+
+The protected preview was checked with real public athlete data in 360, 390 and 1440 pixel frames. The athlete with two Friendship divisions displayed one Event and 11 played games, with one shared event cell in table mode. The original places 19 and 27 remained visible. All three frame documents had equal scroll/client widths. Opponent profile and head-to-head links opened in the round dialog; wall zoom and fit reset worked. The responsive test-only route is removed from the production commit.
+
 ## Evidence still required
 
 The audit found 69 summary rows flagged as awaiting rounds across two events, 294 historical people used in games without a GO ID, and 18 candidate duplicate groups. These remain review work, not automatically corrected facts. The new admin report reads current counts. Original images and identity evidence are required before changing any uncertain record; no matches or winners were invented in this release.

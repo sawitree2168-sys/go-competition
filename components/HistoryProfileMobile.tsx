@@ -1,7 +1,7 @@
 'use client';
 import {Fragment,useMemo,useState} from 'react';
 import AthleteEventResults,{GameOpponent} from './AthleteEventResults';
-import {resultTotals,resultOpponents} from '@/lib/results-statistics';
+import {resultTotals,resultOpponents,resultDevelopment} from '@/lib/results-statistics';
 import Link from 'next/link';
 import AthleteAvatar from './AthleteAvatar';
 import type {AthleteHistoryProfile,Placing} from '@/lib/central-history';
@@ -59,7 +59,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
     return asc.reverse();
   },[p.games,p.placings]);
   const s=resultTotals(p.games,p.placings);const pct=s.games?Math.round(s.wins/s.games*100):null;
-  const rated=[...events].reverse().filter(e=>e.rate!=null);
+  const rated=resultDevelopment(p.games);
   const first=rated[0],last=rated.at(-1);
   const growth=rated.length>1&&first&&last?last.rate!-first.rate!:null;
   const lv=p.level_history;const path=[...new Set((lv?.items??[]).map(i=>i.level_at_time).filter((x):x is string=>!!x))];
@@ -119,7 +119,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
           <div className={`w-full rounded-t-lg border-2 ${e.delta!=null&&e.delta>0?'border-[#2f9a5d] bg-[#8fd3aa]':e.delta!=null&&e.delta<0?'border-[#c94a60] bg-[#f3b3bf]':'border-[#2f6fc4] bg-[#a9c8f0]'}`} style={{height:`${Math.max(4,e.rate!)}%`}}/>
           <span className="w-full truncate text-center text-[10px] text-[#5b6f88]">{thDate(e.date,e.year)}</span></div>)}</div>
       </div>}
-      <ol className="m-0 border-l-[3px] border-[#b9cff0] p-0 pl-4">{[...(lv?.items??[])].reverse().map((it,i)=>{const ev=it.event_id?events.find(e=>e.id===it.event_id):undefined;return <li key={i} className="relative list-none pb-3.5">
+      <ol className="m-0 border-l-[3px] border-[#b9cff0] p-0 pl-4">{[...(lv?.items??[])].reverse().map((it,i)=>{const ev=it.event_id?rated.find(e=>e.id===it.event_id):undefined;return <li key={i} className="relative list-none pb-3.5">
         <span className={`absolute -left-[24px] top-1 h-4 w-4 rounded-full border-[3px] border-white ${it.kind==='dan'||it.level_changed?'bg-[#e0a800]':'bg-[#1550ad]'}`}/>
         <p className="text-[12px] text-[#6a7f9b]">{thDate(it.event_date,it.event_year)} · ระดับ {it.level_at_time??'—'}</p>
         {it.kind==='dan'?<p className="text-[15px] font-bold text-[#8a5a00]">⬆ {it.title}</p>

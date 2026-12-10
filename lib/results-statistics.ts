@@ -34,3 +34,12 @@ export function resultOpponents(games:Game[]){
  }
  return [...byPerson.values()].sort((a,b)=>b.games-a.games||a.opponent_name.localeCompare(b.opponent_name,'th'));
 }
+
+/** Compare win rates between Events, never between divisions of the same Event. */
+export function resultDevelopment(games:Game[]){
+ const events=new Map<string,Game[]>();
+ for(const game of games){const rows=events.get(game.event_id)??[];rows.push(game);events.set(game.event_id,rows);}
+ const list=[...events].map(([id,rows])=>({id,title:rows[0].title,date:rows[0].event_date,year:rows[0].event_year,division:'',rate:resultTotals(rows).win_percent,delta:null as number|null})).filter((e):e is typeof e&{rate:number}=>e.rate!=null).sort((a,b)=>(a.date??'').localeCompare(b.date??'')||a.id.localeCompare(b.id));
+ list.forEach((e,i)=>{e.delta=i?Math.round((e.rate-list[i-1].rate)*100)/100:null;});
+ return list;
+}
