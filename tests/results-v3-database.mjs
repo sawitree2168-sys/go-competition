@@ -18,6 +18,7 @@ create table gt_history_matches(id text primary key,event_id text,division text,
 create table gt_prize_rules_v1(division_id uuid,place int,pool text,item text,cash int);
 create table gt_photo_inbox_v1(id uuid primary key,status text,draft jsonb,history_event_id text,imported_divisions text[],divisions text[],workflow_status text,admin_note text,reviewed_by uuid,updated_at timestamptz,files jsonb);
 create table gt_private.history_standings_v1(go_id text,event_id text,division text,person_id text,place int,players int,points numeric,wins int,losses int,sos numeric,sosos numeric,primary key(event_id,division,person_id));
+create table gt_private.history_identity_registry_v1(go_id text);
 create table gt_private.history_event_summaries_v1(event_title text,status text);
 create table gt_private.history_central_batches_v1(id text primary key,payload_hash text,summary jsonb);
 create table gt_private.history_match_evidence_v1(match_id text primary key,payload jsonb);
@@ -31,6 +32,7 @@ create function public.gt_photo_review_v1(uuid,jsonb,text,text) returns jsonb la
 await db.exec(`
 create function gt_private.history_athlete_person_v1() returns table(athlete_id uuid,person_id text,basis text) language sql as $$select null::uuid,''::text,''::text where false$$;
 create function public.gt_athlete_games_v1(uuid) returns table(x int) language sql as $$select 1 where false$$;
+create function public.gt_athlete_public_v1(uuid) returns table(id uuid,full_name text,institution text,current_rank text,photo text) language sql as $$select id,full_name,null::text,null::text,avatar_url from public.gt_athletes where id=$1$$;
 create function public.gt_history_profile_v1(text,int) returns jsonb language sql as $$select null::jsonb$$;
 `);
 await db.exec(`
@@ -45,12 +47,14 @@ create function public.gt_history_walllist_v1(text,text default null) returns js
 const sql=fs.readFileSync(new URL('../supabase/migrations/20261210125516_results_identity_and_profile_v3.sql',import.meta.url),'utf8');
 try{await db.exec(sql);}catch(e){console.error({message:e.message,code:e.code,detail:e.detail,position:e.position});process.exit(1);}
 await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261210133410_results_award_rule_provenance_v3.sql',import.meta.url),'utf8'));
-console.log('Both migrations compile in isolated PostgreSQL');
+await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261210134936_results_existing_athlete_identity_v3.sql',import.meta.url),'utf8'));
+console.log('All V3 migrations compile in isolated PostgreSQL');
 const rollback=fs.readFileSync(new URL('./results-v3-rollback.sql',import.meta.url),'utf8');
 await db.exec(rollback);
 assert.equal((await db.query("select to_regprocedure('public.gt_results_context_v3(text)') f")).rows[0].f,null);
 await db.exec(sql);
 await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261210133410_results_award_rule_provenance_v3.sql',import.meta.url),'utf8'));
+await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261210134936_results_existing_athlete_identity_v3.sql',import.meta.url),'utf8'));
 console.log('Empty-schema rollback and reapply passed');
 const refresh=(await db.query("select pg_get_functiondef('gt_private.refresh_history_standings_division_v1(text,text)'::regprocedure) def")).rows[0].def;
 await db.exec(refresh.replace('begin\n',"begin\n if current_setting('test.fail_refresh',true)='true' then raise exception 'TEST_REFRESH_FAILURE';end if;\n"));
@@ -58,6 +62,7 @@ await db.exec(refresh.replace('begin\n',"begin\n if current_setting('test.fail_r
 
 const A='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',B='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',S='cccccccc-cccc-cccc-cccc-cccccccccccc';
 await db.query(`insert into gt_athletes values($1,'GO123456','Player A',null),($2,'GO654321','Player B',null)`,[A,B]);
+assert.equal((await db.query('select gt_athlete_history_go_id_v1($1) go_id',[A])).rows[0].go_id,'GO123456','existing public athlete resolves before a history person exists');
 await db.exec(`insert into gt_history_people values('p1','GO123456','Player A'),('p2','GO654321','Player B');
 insert into gt_history_events values('test:event','Existing Event',2026,'2026-01-01','verified','source');`);
 await db.query(`insert into gt_photo_inbox_v1(id,status,divisions,imported_divisions,updated_at,files) values($1,'pending',array['คิว'],'{}','2026-01-02','[{"path":"private-proof"}]')`,[S]);

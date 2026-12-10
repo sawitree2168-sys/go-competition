@@ -22,7 +22,7 @@ A failed identity check, duplicate conflict or standings refresh rolls the trans
 
 ## Migrations and rollback
 
-Apply the two `results_*_v3` migrations before deploying the application. Existing tables and results are not rewritten by these migrations. Only the historical link resolver, all-year live-history adapter and scoped standings refresh are replaced; original definitions are captured in `tests/results-v3-rollback.sql`.
+Apply the three `results_*_v3` migrations before deploying the application. Existing tables and results are not rewritten by these migrations. Only the historical link resolver, public athlete GO ID resolver, all-year live-history adapter and scoped standings refresh are replaced; original definitions are captured in `tests/results-v3-rollback.sql`.
 
 Private pre-change result-table snapshots were saved outside Git. All cells in six result tables were restored and verified in isolated PostgreSQL. This is a targeted result-data backup and function rollback, not a claim of a full-project/PITR backup.
 

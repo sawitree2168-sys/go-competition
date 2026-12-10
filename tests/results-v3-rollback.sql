@@ -67,6 +67,18 @@ AS $function$
  from unique_identity u join eligible a on a.id=u.athlete_id
 $function$;
 -- Restore the pre-change helper permissions (owner-only in the captured baseline).
+CREATE OR REPLACE FUNCTION public.gt_athlete_history_go_id_v1(p_athlete uuid)
+ RETURNS text
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'gt_private', 'pg_temp'
+AS $function$
+  select coalesce(
+    (select hp.go_id from gt_private.history_athlete_person_v1() x join gt_history_people hp on hp.id = x.person_id
+      where x.athlete_id = p_athlete and hp.go_id is not null limit 1),
+    (select a.go_id from gt_athletes a where a.id = p_athlete
+      and exists (select 1 from gt_private.history_identity_registry_v1 r where r.go_id = a.go_id)))
+$function$;
 CREATE OR REPLACE FUNCTION gt_private.refresh_history_standings_division_v1(p_event_id text, p_division text)
  RETURNS integer
  LANGUAGE plpgsql

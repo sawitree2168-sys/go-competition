@@ -31,10 +31,6 @@ export async function historyGoId(id: string): Promise<string | null> {
   const { data, error } = await db.rpc("gt_athlete_history_go_id_v1", { p_athlete: id });
   if(error)throw new Error("โหลด GO ID ไม่สำเร็จ กรุณาลองใหม่");
   if(typeof data==='string'&&data)return data;
-  // A registered athlete already has an identity, even before a history registry row or first login exists.
-  const own=await db.rpc("gt_athlete_public_v1",{p_athlete:id});
-  if(own.error)throw new Error("โหลดตัวตนนักกีฬาไม่สำเร็จ กรุณาลองใหม่");
-  const goId=own.data?.[0]?.go_id;
-  return typeof goId==='string'&&/^GO[0-9-]{6,24}$/.test(goId)?goId:null;
+  // The database resolves the existing public athlete ID without requiring a history registry row or login.
+  return null;
 }
-
