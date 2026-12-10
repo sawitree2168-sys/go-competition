@@ -1,5 +1,6 @@
 "use client";
 
+import AccountDashboard from "./AccountDashboard";
 import ChooseAcademy from "@/components/ChooseAcademy";
 import ProfileV3 from "./ProfileV3";
 import AthleteProfileHelp from "@/components/AthleteProfileHelp";
@@ -110,6 +111,16 @@ export default function AccountView() {
 
   const recovery = me.easy && <Welcome inline who={{ role_label: roleLabel, name: me.name, has_recovery: me.easy.has_recovery }} onDone={() => {}} />;
   const displayEmail = /@(athlete|easy)\.go-tournament\.invalid$/.test(me.email) ? "" : me.email;
+
+  if (!me.athlete) return <AccountDashboard
+    name={me.name} role={me.easy ? roleLabel : me.staff ? "ผู้จัด / ผู้ดูแลระบบ" : roleLabel}
+    email={displayEmail} institution={me.institution} staff={me.staff}
+    academy={Boolean(me.academies || me.role === "teacher")} canResetOthers={canResetOthers}
+    usingDefault={Boolean(me.easy?.using_default)} recovery={recovery} signOut={signOut}
+    notifications={<MyNotifications />} athleteHelp={needsAthleteHelp ? <AthleteProfileHelp signedIn /> : null}
+    referee={<>{showReferee && <div id="referee"><RefereeEvents events={me.referee} /></div>}<RefereePayCards /></>}
+    pendingOrganizer={me.role === "organizer" && !me.staff}
+  />;
 
   return (
     <div className="space-y-4">
