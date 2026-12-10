@@ -76,7 +76,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
         </div>
       </div>
       <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดานจริง',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',s.awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',s.awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px]">
         <span className="font-semibold">พัฒนาการ</span>
@@ -85,7 +85,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth}%</span></>}
       </div>
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
-      <p className="mt-1.5 text-[12px] opacity-85">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · ไม่นับบายและผลผ่านเป็นกระดานจริง{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
+      <p className="mt-1.5 text-[12px] opacity-85">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
     </section>
 
     <div className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">

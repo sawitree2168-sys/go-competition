@@ -37,7 +37,7 @@ export default function AthleteEventResults({profile,mode}:{profile:AthleteHisto
     {e.divisions.map(d=><details key={d.id} className="group">
      <summary className="min-h-14 cursor-pointer list-none px-3 py-3 text-[#173f73]">
       <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-       <span className="min-w-0"><b className="block break-words text-sm">{d.name}</b><span className="text-xs">{d.totals.games} กระดานจริง · ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</span></span>
+       <span className="min-w-0"><b className="block break-words text-sm">{d.name}</b><span className="text-xs">{d.totals.games} กระดาน · ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</span></span>
        <span className="text-right text-xs"><span className="block font-bold text-[#765600]">{d.placings.length?d.placings.map(p=>`${p.pool?`${p.pool} · `:''}อันดับ ${p.place}${p.award?` · ${p.award}`:''}`).join(' / '):'ยังไม่มีอันดับยืนยัน'}</span><span className="mt-1 block text-[#1357a2]">ดูรายละเอียด ▾</span></span>
       </span>
      </summary>
