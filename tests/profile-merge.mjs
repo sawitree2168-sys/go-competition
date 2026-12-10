@@ -49,3 +49,8 @@ assert.equal(awards.placings[0].award,'เงินรางวัล');
 assert.equal(awards.placings[1].award_confirmed,undefined);
 assert.equal(awards.placings[2].award_confirmed,undefined);
 assert.equal(resultDevelopment(twoDivisions.games)[0].games,10);
+
+const {registryAwardCount}=await import(totalsUrl);
+const medal={d:'2024-09-29',e:'The Best of Rank (29/9/2024)',t:'เหรียญเงิน รุ่น 5 K'};
+assert.equal(registryAwardCount(awards,[medal,medal,{...medal,t:'ที่ 1 รุ่น 5 K'}],'all'),1);
+assert.equal(registryAwardCount(awards,[medal],'2026'),0);

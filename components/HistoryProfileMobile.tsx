@@ -1,8 +1,9 @@
 'use client';
 import {Fragment,useMemo,useState} from 'react';
 import AthleteEventResults,{GameOpponent} from './AthleteEventResults';
-import {resultTotals,resultOpponents,resultDevelopment} from '@/lib/results-statistics';
+import {resultTotals,resultOpponents,resultDevelopment,registryAwardCount} from '@/lib/results-statistics';
 import Link from 'next/link';
+import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
 import type {AthleteHistoryProfile,Placing} from '@/lib/central-history';
 import {TONE,LABEL,Words} from '@/app/institution/_ui/RoundCard';
@@ -66,9 +67,10 @@ function Table({head,children,cols}:{head:React.ReactNode[];children:React.React
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
-export default function HistoryProfileMobile({profile:all}:{profile:AthleteHistoryProfile}){
+export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData}){
   const [year,setYear]=useState('all');
-  const years=[...new Set([...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
+  const kyuResults=kyu?.results??[];
+  const years=[...new Set([...kyuResults.flatMap(r=>r.d?[Number(r.d.slice(0,4))]:[]),...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
   const selectedIds=new Set((all.result_events??[]).filter(e=>year==='all'||String(e.event_year)===year).map(e=>e.id));
   for(const g of all.games)if(year==='all'||String(g.event_year)===year)selectedIds.add(g.event_id);
   const filteredGames=all.games.filter(g=>year==='all'||String(g.event_year)===year);
@@ -87,7 +89,9 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
     asc.forEach((e,i)=>{const prev=asc.slice(0,i).reverse().find(x=>x.rate!=null);e.delta=prev&&e.rate!=null?e.rate-prev.rate!:null;});
     return asc.reverse();
   },[p.games,p.placings]);
-  const s=resultTotals(p.games,p.placings);const pct=s.games?Math.round(s.wins/s.games*100):null;
+  const s=resultTotals(p.games,p.placings);
+  const awards=s.awards+registryAwardCount(p,kyuResults,year);
+  const pct=s.games?Math.round(s.wins/s.games*100):null;
   const rated=resultDevelopment(p.games);
   const first=rated[0],last=rated.at(-1);
   const growth=rated.length>1&&first&&last?Math.round((last.rate-first.rate)*100)/100:null;
@@ -105,7 +109,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
         </div>
       </div>
       <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',s.awards===0&&s.awards_pending?'—':s.awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px]">
         <span className="font-semibold">พัฒนาการ</span>
