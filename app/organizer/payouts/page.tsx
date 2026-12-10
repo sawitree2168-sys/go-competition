@@ -342,6 +342,27 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
     if (error || !data?.ok) { setMsg({ text: payoutError(data?.error, error?.message), bad: true }); return false; }
     setMsg({ text: ok }); await reload(); return true;
   };
+  const approveDocuments = async () => {
+    if (busy) return;
+    setBusy("doc-review"); setMsg(null);
+    try {
+      // An attached ID can exist before the recipient presses Submit. The staff
+      // fill RPC validates the saved fields and records approval without editing them.
+      const { data, error } = await staffDb()!.rpc("gt_staff_payout_fill_v1", {
+        p_id: it.id, p_data: null, p_id_copy: null, p_receipt: null,
+      });
+      if (error || !data?.ok) {
+        setMsg({ text: payoutError(data?.error, error?.message), bad: true });
+      } else if (data.doc_status !== "approved") {
+        setMsg({ text: `ยังตรวจผ่านไม่ได้ · ข้อมูลยังไม่ครบ: ${missingText(data.missing ?? [])} · กด “กรอกข้อมูล / แนบหลักฐานแทนผู้รับ” เพื่อเติมข้อมูล`, bad: true });
+      } else {
+        setMsg({ text: "บันทึกแล้ว ✓ ข้อมูลผู้รับและสำเนาบัตรประชาชนผ่านการตรวจ" });
+      }
+      if (!error && data?.ok) await reload();
+    } catch {
+      setMsg({ text: "บันทึกผลตรวจไม่สำเร็จ กรุณาลองอีกครั้ง", bad: true });
+    } finally { setBusy(""); }
+  };
   const upload = async (file: File | undefined) => {
     if (!file) return null;
     const ext = fileExt(file);
@@ -431,12 +452,16 @@ function StaffCard({ it, reload }: { it: PayoutItem; reload: () => Promise<void>
               </div>
             </> : <p className="text-sm text-[var(--gt-muted)]">ยังไม่ได้แนบสำเนาบัตร</p>}
             {it.doc_status === "fix" && it.doc_note && <p className="rounded-xl bg-[#fff1f1] p-2 text-sm text-[#7d1d15]">ส่งกลับแล้ว: “{it.doc_note}” · {it.fix_fields.map((x) => FIELD_LABEL[x as keyof typeof FIELD_LABEL] ?? x).join(", ")}</p>}
-            {(it.doc_status === "review" || it.doc_status === "fix" || (it.doc_status === "approved" && it.receipt_status !== "approved")) && (
-              <div className="flex flex-wrap gap-2">
-                {it.doc_status !== "approved" && <button type="button" onClick={() => void call("gt_staff_payout_review_v1", { p_id: it.id, p_target: "doc", p_approve: true, p_note: null, p_fields: [] }, "เอกสารผ่านการตรวจ")} className="min-h-11 rounded-xl bg-green-700 px-4 font-semibold text-white">✓ เอกสารผ่าน</button>}
-                {it.receipt_status !== "approved" && <button type="button" onClick={() => setRet({ target: "doc", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แก้ไข</button>}
-              </div>
-            )}
+            <div className="space-y-2 rounded-xl border-2 border-[var(--gt-line)] p-3">
+              <label className="flex min-h-11 items-center gap-3 font-semibold">
+                <input type="checkbox" className="h-5 w-5 accent-green-700" checked={it.doc_status === "approved"}
+                  disabled={!!busy || it.doc_status === "approved" || !it.id_copy_path}
+                  onChange={(e) => { if (e.target.checked) void approveDocuments(); }} />
+                ข้อมูลผู้รับและสำเนาบัตรประชาชนผ่านการตรวจแล้ว
+              </label>
+              <p className="text-sm text-[var(--gt-muted)]">{busy === "doc-review" ? "กำลังบันทึกผลตรวจ…" : it.doc_status === "approved" ? "✓ บันทึกผลตรวจแล้ว" : !it.id_copy_path ? "กรุณาแนบสำเนาบัตรประชาชนก่อนตรวจผ่าน" : "ตรวจข้อมูลและสำเนาบัตร แล้วติ๊กเพื่อบันทึกผลตรวจ"}</p>
+              {it.receipt_status !== "approved" && it.doc_status !== "incomplete" && <button type="button" disabled={!!busy} onClick={() => setRet({ target: "doc", note: "", fields: [] })} className="min-h-11 rounded-xl border-2 border-red-300 px-4 font-semibold text-red-700">ส่งกลับให้แก้ไข</button>}
+            </div>
           </section>
 
           <section className="space-y-2 rounded-2xl border-2 border-[var(--gt-line)] p-3">
