@@ -14,3 +14,5 @@
 .gt-template-surface[data-template-layout=compact] [data-template-profile-header]{padding-top:16px;padding-bottom:16px}
 @media(max-width:599px){.gt-template-toolbar{justify-content:flex-start;padding:8px 0}.gt-template-toolbar span{font-size:11px}.gt-template-dialog{padding:14px}.gt-template-options{grid-template-columns:1fr}.gt-template-dialog footer button{flex:1;font-size:13px;padding:8px}.gt-template-preview iframe{width:360px}.gt-template-surface[data-template-layout=compact] [data-template-card]{grid-template-columns:36px minmax(0,1fr);padding:10px;min-height:174px}.gt-template-surface[data-template-layout=compact] [data-template-card]>span:first-child{width:36px;height:36px}.gt-template-surface[data-template-layout=compact] [data-template-card]>h3{font-size:15px}}
 @media print{.gt-template-toolbar,.gt-template-dialog{display:none!important}}
+/* Preserve the profile's edge-to-edge artwork without overlapping the template picker. */
+.gt-template-toolbar + .gt-template-content > .v3-profile{margin-top:0}
