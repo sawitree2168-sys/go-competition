@@ -1,10 +1,11 @@
 'use client';
 import {Fragment,useMemo,useState} from 'react';
+import AthleteEventResults,{GameOpponent} from './AthleteEventResults';
+import {resultTotals,resultOpponents} from '@/lib/results-statistics';
 import Link from 'next/link';
 import AthleteAvatar from './AthleteAvatar';
 import type {AthleteHistoryProfile,Placing} from '@/lib/central-history';
-import {historyWallHref} from '@/lib/history-wall-href';
-import {RoundCell,TONE,LABEL,Words} from '@/app/institution/_ui/RoundCard';
+import {TONE,LABEL,Words} from '@/app/institution/_ui/RoundCard';
 import {DisplayModeToggle,type DisplayMode} from '@/app/institution/_ui/DisplayMode';
 
 type Game=AthleteHistoryProfile['games'][number];
@@ -14,8 +15,6 @@ const thDate=(d:string|null,year:number)=>d?new Date(`${d}T00:00:00+07:00`).toLo
 const key=(g:Game)=>g.kind==='bye'?'bye':g.kind==='not_played'?'draw':g.outcome==='win'?'win':g.outcome==='loss'?'loss':g.outcome==='draw'?'draw':'pending';
 const label=(g:Game)=>g.kind==='walkover'?(g.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):g.kind==='not_played'?'ไม่ได้แข่ง':LABEL[key(g)];
 const played=(g:Game)=>g.kind==='played';
-/** results of events run on this site open the event page; imported history opens its wall list */
-const wallHref=(id:string,division:string)=>id.startsWith('web:')?`/tournaments/${encodeURIComponent(id.slice(4))}`:historyWallHref(id,division);
 
 type Event={id:string;title:string;date:string|null;year:number;division:string;games:Game[];placing?:Placing;wins:number;losses:number;rate:number|null;delta:number|null};
 
@@ -28,36 +27,6 @@ function Delta({d,small=false}:{d:number|null;small?:boolean}){
   return <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 ${small?'text-[11px]':'text-[12px]'} font-bold ${up?'bg-[#dff3e6] text-[#17643a]':same?'bg-[#eef2f7] text-[#41556f]':'bg-[#fde8ec] text-[#a2283f]'}`}>{up?'▲ +':same?'● ':'▼ '}{d}%</span>;
 }
 
-function EventCard({e}:{e:Event}){
-  const [open,setOpen]=useState(false);
-  const rounds=e.games.map((g,i)=>({n:Number(g.round_label)||i+1,g}));
-  const total=Math.max(...rounds.map(r=>r.n),rounds.length);
-  const cols=Math.min(5,Math.max(1,total));
-  return <li className={`list-none overflow-hidden ${frame}`}>
-    <div className="flex items-start gap-3 border-b-2 border-[#d4e3f6] bg-gradient-to-r from-[#eef5ff] to-white p-3.5">
-      <div className="min-w-0 flex-1">
-        <h3 className="text-[16px] font-bold leading-snug text-[#0f3570]"><Words text={e.title}/></h3>
-        <p className="mt-0.5 text-[13px] text-[#4f6683]"><span className="inline-block">{thDate(e.date,e.year)}</span> · <span className="inline-block">{e.division}</span></p>
-      </div>
-      {e.placing&&<span className="shrink-0 rounded-xl border-2 border-[#e2b93b] bg-[#fff6d6] px-2.5 py-1 text-center leading-tight text-[#5a4300]"><span className="block text-[11px] font-bold">อันดับ</span><b className="text-[19px]">{e.placing.place}</b><span className="text-[12px] font-semibold">/{e.placing.players}</span></span>}
-    </div>
-    <div className="grid gap-1.5 px-3.5 pt-3" style={{gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`}}>
-      {Array.from({length:total},(_,i)=>{const r=rounds.find(x=>x.n===i+1);return <RoundCell key={i} round={i+1} cell={r?{outcome:key(r.g),board:null}:undefined} resultLabel={r?label(r.g):undefined}/>;})}
-    </div>
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3.5 py-2.5 text-[14px]">
-      <b className="text-[#17643a]">ชนะ {e.wins}</b><b className="text-[#a2283f]">แพ้ {e.losses}</b>
-      <span className="font-semibold text-[#123b72]">· ชนะ {e.rate??'—'}%</span><Delta d={e.delta}/>
-      <Link href={wallHref(e.id,e.division)} className="ml-auto font-semibold text-[#1357a2] underline underline-offset-4">วอลลิสต์ →</Link>
-    </div>
-    {open?<ol className="m-0 divide-y divide-[#e2ebf6] border-t-2 border-[#d4e3f6] p-0">{rounds.map(({n,g})=><li key={g.id} className="flex list-none items-center gap-2.5 px-3.5 py-2.5 text-[14px]">
-        <span className="w-[3.8rem] shrink-0 whitespace-nowrap font-bold text-[#36577f]">รอบ {n}</span>
-        <span className="min-w-0 flex-1 leading-snug text-[#173f73]">{g.kind==='bye'?'ได้บาย':g.opponent_go_id?<Link href={`/athletes/history/${encodeURIComponent(g.opponent_go_id)}`} className="hover:underline">พบ <Words text={g.opponent_name??'—'}/></Link>:<>พบ <Words text={g.opponent_name??'—'}/></>}</span>
-        <span className={`min-w-[3.2rem] shrink-0 rounded-lg border-2 px-2 py-1 text-center font-bold ${TONE[key(g)]}`}>{label(g)}</span></li>)}
-        <li className="list-none"><button type="button" onClick={()=>setOpen(false)} className="min-h-11 w-full text-[14px] font-semibold text-[#1357a2]">ย่อ ▴</button></li></ol>
-      :<button type="button" onClick={()=>setOpen(true)} className="min-h-11 w-full border-t-2 border-[#d4e3f6] text-[14px] font-semibold text-[#1357a2]">ดูคู่แข่งทุกรอบ ▾</button>}
-  </li>;
-}
-
 const th='border-b-2 border-[#1a4c96] bg-[#1550ad] px-2 py-2.5 text-[13px] font-bold text-white';
 const td='border-b border-[#d9e5f4] px-2 py-2.5 align-middle';
 function Table({head,children,cols}:{head:React.ReactNode[];children:React.ReactNode;cols:string[]}){
@@ -68,7 +37,13 @@ function Table({head,children,cols}:{head:React.ReactNode[];children:React.React
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
-export default function HistoryProfileMobile({profile:p}:{profile:AthleteHistoryProfile}){
+export default function HistoryProfileMobile({profile:all}:{profile:AthleteHistoryProfile}){
+  const [year,setYear]=useState('all');
+  const years=[...new Set([...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
+  const selectedIds=new Set((all.result_events??[]).filter(e=>year==='all'||String(e.event_year)===year).map(e=>e.id));
+  for(const g of all.games)if(year==='all'||String(g.event_year)===year)selectedIds.add(g.event_id);
+  const filteredGames=all.games.filter(g=>year==='all'||String(g.event_year)===year);
+  const p=year==='all'?all:{...all,games:filteredGames,placings:all.placings?.filter(p=>selectedIds.has(p.event_id)),opponents:resultOpponents(filteredGames),level_history:all.level_history?{...all.level_history,items:all.level_history.items.filter(i=>String(i.event_year)===year)}:undefined};
   const [tab,setTab]=useState<Tab>('events');
   const [mode,setModeState]=useState<DisplayMode>(()=>{try{return typeof window!=='undefined'&&window.localStorage.getItem('gt-profile-view')==='table'?'table':'cards';}catch{return 'cards';}});
   const setMode=(v:DisplayMode)=>{setModeState(v);try{window.localStorage.setItem('gt-profile-view',v);}catch{}};
@@ -83,13 +58,14 @@ export default function HistoryProfileMobile({profile:p}:{profile:AthleteHistory
     asc.forEach((e,i)=>{const prev=asc.slice(0,i).reverse().find(x=>x.rate!=null);e.delta=prev&&e.rate!=null?e.rate-prev.rate!:null;});
     return asc.reverse();
   },[p.games,p.placings]);
-  const s=p.stats;const pct=s.games?Math.round(s.wins/s.games*100):null;
+  const s=resultTotals(p.games,p.placings);const pct=s.games?Math.round(s.wins/s.games*100):null;
   const rated=[...events].reverse().filter(e=>e.rate!=null);
   const first=rated[0],last=rated.at(-1);
   const growth=rated.length>1&&first&&last?last.rate!-first.rate!:null;
   const lv=p.level_history;const path=[...new Set((lv?.items??[]).map(i=>i.level_at_time).filter((x):x is string=>!!x))];
   const tabs:[Tab,string][]=[['events','ผลงาน'],['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
-  return <div className="mx-auto max-w-2xl space-y-3">
+  return <div className="mx-auto max-w-4xl space-y-3">
+    <label className="flex items-center justify-end gap-2 text-sm font-semibold text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>
     <section className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f]">
       <div className="flex items-center gap-3.5">
         <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90"><AthleteAvatar src={p.photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
@@ -100,7 +76,7 @@ export default function HistoryProfileMobile({profile:p}:{profile:AthleteHistory
         </div>
       </div>
       <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-        {([['เกม',s.games,'text-[#0f3570]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['ชนะ%',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดานจริง',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',s.awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px]">
         <span className="font-semibold">พัฒนาการ</span>
@@ -109,7 +85,7 @@ export default function HistoryProfileMobile({profile:p}:{profile:AthleteHistory
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth}%</span></>}
       </div>
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
-      <p className="mt-1.5 text-[12px] opacity-85">ปี {p.coverage.year+543} · {s.events} รายการ · นับเฉพาะผลที่ตรวจสอบแล้ว</p>
+      <p className="mt-1.5 text-[12px] opacity-85">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · ไม่นับบายและผลผ่านเป็นกระดานจริง{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
     </section>
 
     <div className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
@@ -119,25 +95,19 @@ export default function HistoryProfileMobile({profile:p}:{profile:AthleteHistory
       {tab!=='level'&&<div className="flex justify-end"><DisplayModeToggle mode={mode} onChange={setMode}/></div>}
     </div>
 
-    {tab==='events'&&(mode==='cards'
-      ?<ul className="m-0 space-y-3 p-0">{events.map(e=><EventCard key={`${e.id}|${e.division}`} e={e}/>)}{!events.length&&<li className={`list-none p-4 text-center text-[#5b6f88] ${frame}`}>ยังไม่มีผลที่ตรวจสอบแล้วในปีนี้</li>}</ul>
-      :<Table head={['รายการ','อันดับ','ชนะ–แพ้','%ชนะ']} cols={['','17%','19%','22%']}>{events.map(e=><tr key={`${e.id}|${e.division}`}>
-        <td className={`${td} !text-left`}><Link href={wallHref(e.id,e.division)} className="block font-bold leading-snug text-[#0f3570] hover:underline"><Words text={e.title}/></Link><span className="text-[12px] text-[#5b6f88]">{thDate(e.date,e.year)} · {e.division}</span></td>
-        <td className={`${td} !text-center`}>{e.placing?<><b className="text-[16px] text-[#5a4300]">{e.placing.place}</b><span className="block text-[11px] text-[#7b8da4]">/{e.placing.players}</span></>:'—'}</td>
-        <td className={`${td} !text-center font-bold`}><span className="text-[#17643a]">{e.wins}</span>–<span className="text-[#a2283f]">{e.losses}</span></td>
-        <td className={`${td} !text-center`}><b className="block text-[15px] text-[#0f3570]">{e.rate??'—'}%</b><Delta d={e.delta} small/></td></tr>)}</Table>)}
+    {tab==='events'&&<AthleteEventResults profile={p} mode={mode}/>}
 
     {tab==='rounds'&&(mode==='cards'
       ?<div className="space-y-3">{events.map(e=><section key={`${e.id}|${e.division}`} className={`overflow-hidden ${frame}`}>
         <h3 className="border-b-2 border-[#d4e3f6] bg-gradient-to-r from-[#eef5ff] to-white px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#0f3570]"><Words text={e.title}/> <span className="text-[13px] font-normal text-[#5b6f88]">· {thDate(e.date,e.year)}</span></h3>
         <ol className="m-0 divide-y divide-[#e2ebf6] p-0">{e.games.map((g,i)=><li key={g.id} className="flex list-none items-center gap-2.5 px-3.5 py-2.5 text-[14px]">
           <span className="w-[3.8rem] shrink-0 whitespace-nowrap font-bold text-[#36577f]">รอบ {g.round_label||i+1}</span>
-          <span className="min-w-0 flex-1 leading-snug text-[#173f73]">{g.kind==='bye'?'ได้บาย':<>พบ <Words text={g.opponent_name??'—'}/></>}</span>
+          <span className="min-w-0 flex-1 leading-snug text-[#173f73]"><GameOpponent game={g} goId={p.go_id}/></span>
           <span className={`min-w-[3.2rem] shrink-0 rounded-lg border-2 px-2 py-1 text-center font-bold ${TONE[key(g)]}`}>{label(g)}</span></li>)}</ol>
       </section>)}</div>
       :<Table head={['รอบ','คู่แข่ง','ผล']} cols={['20%','','24%']}>{events.map(e=><Fragment key={`${e.id}|${e.division}`}>
         <tr><td colSpan={3} className="border-b-2 border-[#c9daf1] bg-[#eef5ff] px-2 py-2 text-[13px] font-bold leading-snug text-[#0f3570]"><Words text={e.title}/> <span className="font-normal text-[#5b6f88]">· {thDate(e.date,e.year)}</span></td></tr>
-        {e.games.map((g,i)=><tr key={g.id}><td className={`${td} !text-left whitespace-nowrap font-bold text-[#36577f]`}>รอบ {g.round_label||i+1}</td><td className={`${td} !text-left leading-snug text-[#173f73]`}>{g.kind==='bye'?'ได้บาย':<Words text={g.opponent_name??'—'}/>}</td><td className={`${td} !text-center`}><span className={`inline-block min-w-[3rem] rounded-lg border-2 px-1.5 py-0.5 font-bold ${TONE[key(g)]}`}>{label(g)}</span></td></tr>)}
+        {e.games.map((g,i)=><tr key={g.id}><td className={`${td} !text-left whitespace-nowrap font-bold text-[#36577f]`}>รอบ {g.round_label||i+1}</td><td className={`${td} !text-left leading-snug text-[#173f73]`}><GameOpponent game={g} goId={p.go_id}/></td><td className={`${td} !text-center`}><span className={`inline-block min-w-[3rem] rounded-lg border-2 px-1.5 py-0.5 font-bold ${TONE[key(g)]}`}>{label(g)}</span></td></tr>)}
       </Fragment>)}</Table>)}
 
     {tab==='level'&&<section className={`p-3.5 ${frame}`}>

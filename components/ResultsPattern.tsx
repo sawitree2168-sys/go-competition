@@ -24,8 +24,8 @@ function Name({player}:{player:Player}) {
  return player.athlete_id?<Link href={`/athletes/${player.athlete_id}`}>{player.full_name}</Link>:/^GO[0-9-]+$/.test(player.go_id)?<Link href={`/athletes/history/${player.go_id}`}>{player.full_name}</Link>:<>{player.full_name}</>;
 }
 function belongs(game:WallGame, player:Player){
- return player.athlete_id&&(player.athlete_id===game.blackId||player.athlete_id===game.whiteId)
-  ||[game.blackName,game.whiteName].some(name=>name&&athleteNameKey(name)===athleteNameKey(player.full_name));
+ return player.athlete_id?player.athlete_id===game.blackId||player.athlete_id===game.whiteId
+  :[game.blackName,game.whiteName].some(name=>name&&athleteNameKey(name)===athleteNameKey(player.full_name));
 }
 function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
  const dialog=useRef<HTMLDialogElement>(null);
@@ -38,8 +38,9 @@ function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
    <p><b>{player.full_name}</b></p><p>{cell.opponent?<>พบ <b>{cell.opponent}</b></>:outcome}</p>
    <p className={styles.result} data-outcome={cell.outcome}>{outcome}{cell.walkover?' (ไม่ได้เล่นจริง)':''}</p>
    <nav aria-label="ดูข้อมูลนักกีฬาและการพบกัน">
-    {valid(cell.opponent_go_id)&&<Link href={`/athletes/history/${cell.opponent_go_id}`}>ดูโปรไฟล์คู่แข่ง →</Link>}
+    {cell.opponent_athlete_id?<Link href={`/athletes/${cell.opponent_athlete_id}`}>ดูโปรไฟล์คู่แข่ง →</Link>:valid(cell.opponent_go_id)&&<Link href={`/athletes/history/${cell.opponent_go_id}`}>ดูโปรไฟล์คู่แข่ง →</Link>}
     {valid(player.go_id)&&valid(cell.opponent_go_id)&&player.go_id!==cell.opponent_go_id&&<Link href={`/head-to-head?a=${player.go_id}&b=${cell.opponent_go_id}`}>ดูประวัติการพบกัน →</Link>}
+    {cell.opponent&&!cell.opponent_athlete_id&&!valid(cell.opponent_go_id)&&<span className="text-sm text-[#786330]">ยังไม่เชื่อมโปรไฟล์คู่แข่ง</span>}
    </nav>
   </dialog>
  </>;
@@ -50,14 +51,15 @@ function RoundCell({player,round,games,people}:{player:Player;round:string;games
  const matches=games.filter(game=>game.round===Number(round)&&belongs(game,player));
  if(matches.length!==1)return <span title={matches.length?'ข้อมูลซ้ำ รอตรวจสอบ':'ไม่มีข้อมูลรายรอบ'}>—</span>;
  const game=matches[0];
- const black=game.blackId===player.athlete_id||athleteNameKey(game.blackName)===athleteNameKey(player.full_name);
+ const black=player.athlete_id?game.blackId===player.athlete_id:athleteNameKey(game.blackName)===athleteNameKey(player.full_name);
  const outcome=wallResult(game,black?game.blackId:game.whiteId);
  const opponent=black?game.whiteName:game.blackName;
- const other=people.find(p=>opponent&&athleteNameKey(p.full_name)===athleteNameKey(opponent));
+ const opponentId=black?game.whiteId:game.blackId;
+ const peers=people.filter(p=>p.athlete_id? p.athlete_id===opponentId:opponent&&athleteNameKey(p.full_name)===athleteNameKey(opponent));
+ const other=peers.length===1?peers[0]:undefined;
  const label=outcome==='win'?'ชนะ':outcome==='loss'?'แพ้':outcome==='draw'?'เสมอ':outcome==='bye'?'ได้บาย':outcome==='not_played'?'ไม่ได้แข่ง':'รอผล';
- return <span className={styles.result} data-outcome={outcome} title={`รอบ ${round} ${label}${opponent?` • ${opponent}`:''}`}>
-  {outcome==='bye'?'BYE':outcome==='pending'?'…':outcome==='not_played'?'—':`${other?.placing??'•'}${outcome==='win'?'+':outcome==='loss'?'−':'='}`}
- </span>;
+ return <SavedRoundCell player={player} cell={{round,token:outcome==='bye'?'BYE':outcome==='pending'?'…':outcome==='not_played'?'—':`${other?.placing??'•'}${outcome==='win'?'+':outcome==='loss'?'−':'='}`,outcome,label,
+  opponent,opponent_athlete_id:opponentId,opponent_go_id:other?.go_id??null,walkover:['black_win_forfeit','white_win_forfeit','double_forfeit'].includes(game.result??'')}}/>;
 }
 
 /** Approved shared view used by news, live results, archives and organizer reports. */

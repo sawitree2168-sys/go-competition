@@ -1,5 +1,6 @@
 import PublicPage from '@/components/PublicPage';
 import {publicDb} from '@/app/tournaments/[id]/_ui/data';
+import {loadHistoryProfile} from '@/lib/central-history';
 import type {HistoryProfile} from '@/lib/central-history';
 import {isMeetingLevel,type MeetingAthlete,type PairGoGame} from '@/lib/head-to-head';
 import Meeting from './Meeting';
@@ -20,7 +21,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{a?:stri
  const [left,right]=await Promise.all([person(a),person(b)]);
  const pairPlayer=left??right;
  const [r,pair]=await Promise.all([
-  left&&db?db.rpc('gt_history_profile_v1',{p_go_id:left.go_id,p_year:null}):null,
+  left&&db?loadHistoryProfile(left.go_id).then(data=>({data,error:null}),()=>({data:null,error:true})):null,
   pairPlayer&&db&&left?.go_id!==right?.go_id?db.rpc('gt_history_pair_meetings_v1',{
    p_player_go_id:pairPlayer.go_id,
    p_opponent_go_id:left&&right?right.go_id:null,

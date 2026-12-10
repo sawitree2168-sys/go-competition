@@ -1,0 +1,58 @@
+'use client';
+import Link from 'next/link';
+import type {AthleteHistoryProfile} from '@/lib/central-history';
+import {groupResultEvents} from '@/lib/results-statistics';
+import {historyWallHref} from '@/lib/history-wall-href';
+
+const wall=(id:string,division:string)=>id.startsWith('web:')?`/tournaments/${encodeURIComponent(id.slice(4))}`:historyWallHref(id,division);
+const date=(s:string|null)=>s?new Date(`${s}T00:00:00+07:00`).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'}):'ยังไม่ทราบวันที่';
+type Game=AthleteHistoryProfile['games'][number];
+export function GameOpponent({game:g,goId}:{game:Game;goId:string}){
+ if(g.kind==='bye')return <span>ได้บาย</span>;
+ return <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+  {g.opponent_go_id?<Link className="font-semibold text-[#1357a2] underline" href={`/athletes/history/${encodeURIComponent(g.opponent_go_id)}`}>{g.opponent_name??'คู่แข่ง'}</Link>:g.opponent_athlete_id?<Link className="font-semibold text-[#1357a2] underline" href={`/athletes/${g.opponent_athlete_id}`}>{g.opponent_name??'คู่แข่ง'}</Link>:<span>{g.opponent_name??'ยังไม่ทราบคู่แข่ง'}</span>}
+  {goId&&g.opponent_go_id&&goId!==g.opponent_go_id?<Link className="text-xs font-semibold text-[#1357a2] underline" href={`/head-to-head?a=${encodeURIComponent(goId)}&b=${encodeURIComponent(g.opponent_go_id)}`}>ประวัติการพบกัน</Link>:!g.opponent_go_id&&<span className="text-xs text-[#786330]">ยังไม่เชื่อมประวัติคู่แข่ง</span>}
+ </span>;
+}
+const outcome=(g:Game)=>g.kind==='bye'?'ได้บาย':g.kind==='not_played'?'ไม่ได้แข่งขัน':g.kind==='walkover'?(g.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):g.outcome==='win'?'ชนะ':g.outcome==='loss'?'แพ้':g.outcome==='draw'?'เสมอ':'รอผล';
+export default function AthleteEventResults({profile,mode}:{profile:AthleteHistoryProfile;mode:'cards'|'table'}){
+ const events=groupResultEvents(profile);
+ return <section aria-labelledby="athlete-event-results" className="space-y-3">
+  <h2 id="athlete-event-results" className="text-lg font-bold text-[#0f3570]">รายการแข่งขันและอันดับที่ได้รับ</h2>
+  {!events.length&&<p className="rounded-xl border-2 border-[#c9daf1] bg-white p-4 text-[#5b6f88]">ยังไม่มีผลการแข่งขันที่ตรวจสอบแล้ว</p>}
+  {mode==='table'?<div className="overflow-hidden rounded-2xl border-2 border-[#2f6fc4] bg-white"><table className="w-full table-fixed border-collapse text-left text-xs sm:text-sm">
+   <thead className="bg-[#1550ad] text-white"><tr>{['รายการ / วันที่','รุ่น','อันดับ','รายละเอียด'].map(t=><th key={t} className="p-2">{t}</th>)}</tr></thead>
+   <tbody>{events.map((e,i)=>e.divisions.map((d,j)=><tr key={`${e.id}|${d.id}`} className="border-b border-[#d9e5f4] align-top">
+    {j===0&&<td rowSpan={e.divisions.length} className="break-words border-r border-[#d9e5f4] p-2"><b>{i+1}. {e.title}</b><span className="mt-1 block text-xs text-[#5b6f88]">{date(e.date)}</span></td>}
+    <td className="break-words p-2">{d.name}</td><td className="break-words p-2 font-bold text-[#765600]">{d.placings.length?d.placings.map(p=>`${p.pool?`${p.pool}: `:''}${p.place}${p.award?` · ${p.award}`:''}`).join(' / '):'—'}</td>
+    <td className="break-words p-2"><details><summary className="min-h-10 cursor-pointer font-semibold text-[#1357a2]">{d.totals.games} กระดาน ▾</summary><p className="my-2">ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</p>{!d.games.length&&<p>ยังไม่มีรายรอบ</p>}{d.games.map(g=><div key={g.id} className="border-t border-[#e2ebf6] py-2"><b>รอบ {g.round_label??'—'} · {outcome(g)}</b><GameOpponent game={g} goId={profile.go_id}/></div>)}<Link className="inline-flex min-h-10 items-center underline" href={wall(e.id,d.games[0]?.source_division??d.name)}>ดูวอลิส</Link></details></td>
+   </tr>))}</tbody>
+  </table></div>:<ol className="m-0 space-y-3 p-0">
+   {events.map((e,i)=><li key={e.id} className="list-none overflow-hidden rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white shadow-[0_3px_0_#c7d9f2]">
+    <header className="border-b-2 border-[#d4a634] bg-gradient-to-r from-[#eef5ff] to-white px-3 py-3">
+     <h3 className="break-words font-bold leading-snug text-[#0f3570]">{i+1}. {e.title}</h3>
+     <p className="mt-1 text-xs text-[#4f6683]">{date(e.date)} · {e.divisions.length} รุ่น</p>
+    </header>
+    <div className="divide-y divide-[#d9e5f4]">
+    {e.divisions.map(d=><details key={d.id} className="group">
+     <summary className="min-h-14 cursor-pointer list-none px-3 py-3 text-[#173f73]">
+      <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+       <span className="min-w-0"><b className="block break-words text-sm">{d.name}</b><span className="text-xs">{d.totals.games} กระดานจริง · ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</span></span>
+       <span className="text-right text-xs"><span className="block font-bold text-[#765600]">{d.placings.length?d.placings.map(p=>`${p.pool?`${p.pool} · `:''}อันดับ ${p.place}${p.award?` · ${p.award}`:''}`).join(' / '):'ยังไม่มีอันดับยืนยัน'}</span><span className="mt-1 block text-[#1357a2]">ดูรายละเอียด ▾</span></span>
+      </span>
+     </summary>
+     <div className="border-t border-[#d9e5f4] px-3 pb-3">
+      {!d.games.length?<p className="py-3 text-sm text-[#786330]">มีผลสรุปแล้ว ยังไม่มีผลรายรอบ</p>:<ol className="m-0 divide-y divide-[#e2ebf6] p-0">{d.games.map(g=><li key={g.id} className="grid list-none grid-cols-[3.5rem_minmax(0,1fr)_auto] items-start gap-2 py-3 text-sm">
+       <span className="text-xs font-bold">{g.pool_label&&<span className="block">สาย {g.pool_label}</span>}รอบ {g.round_label??'—'}</span>
+       <GameOpponent game={g} goId={profile.go_id}/>
+       <b className={g.outcome==='win'?'text-[#17643a]':g.outcome==='loss'?'text-[#a2283f]':'text-[#36577f]'}>{outcome(g)}</b>
+      </li>)}</ol>}
+      <p className="mb-2 text-xs text-[#5b6f88]">ชนะ {d.totals.win_percent==null?'—':`${d.totals.win_percent}%`} · บาย {d.totals.byes} · ชนะผ่าน/แพ้ผ่าน {d.totals.walkovers}</p>
+      <Link href={wall(e.id,d.games[0]?.source_division??d.name)} className="inline-flex min-h-10 items-center rounded-lg border border-[#c9daf1] px-3 text-sm font-semibold text-[#1357a2]">ดูวอลิสฉบับเต็ม →</Link>
+     </div>
+    </details>)}
+    </div>
+   </li>)}
+  </ol>}
+ </section>;
+}

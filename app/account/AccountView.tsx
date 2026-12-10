@@ -56,7 +56,7 @@ export default function AccountView() {
       const [photo, level, history, summary] = await Promise.all([
         db.rpc("gt_my_photo_v1"),
         db.rpc("gt_my_level_v1"),
-        db.rpc("gt_history_stats_v1", { p_go_ids: [athlete.go_id], p_year: 2026 }),
+        db.rpc("gt_history_stats_v1", { p_go_ids: [athlete.go_id], p_year: null }),
         // Same numbers as the public profile page (central history + this site's results).
         fetch(`/api/athletes/summary?id=${athlete.id}`).then((r) => (r.ok ? r.json() as Promise<Summary> : null)).catch(() => null),
       ]);

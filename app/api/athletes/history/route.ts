@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { loadHistoryProfile } from "@/lib/central-history";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
@@ -25,24 +26,15 @@ export async function GET(request: Request) {
   const athlete = athletes?.find(x => x.go_id === goId);
   const opponent = opponentGoId ? athletes?.find(x => x.go_id === opponentGoId) : null;
   if (!athlete || (opponentGoId && !opponent)) return NextResponse.json({ error: "Public athlete not found" }, { status: 404 });
-  const { data: matches, error: matchError } = await db.from("gt_matches")
-    .select("id,tournament_id,division_id,round_number,black_athlete_id,white_athlete_id,winner_athlete_id,state,verified_at,result_code")
-    .or(`black_athlete_id.eq.${athlete.id},white_athlete_id.eq.${athlete.id}`)
-    .eq("state", "verified").not("verified_at", "is", null)
-    .order("verified_at", { ascending: false }).limit(1000);
-  if (matchError) return NextResponse.json({ error: "Unable to read match history" }, { status: 500 });
-  const verified = (matches ?? []).filter(m => m.winner_athlete_id &&
-    [m.black_athlete_id, m.white_athlete_id].includes(m.winner_athlete_id) &&
-    m.black_athlete_id !== m.white_athlete_id);
-  const games = verified.map(m => ({
-    matchId:m.id,tournamentId:m.tournament_id,divisionId:m.division_id,round:m.round_number,
-    playedAt:m.verified_at,opponentId:m.black_athlete_id === athlete.id ? m.white_athlete_id : m.black_athlete_id,
-    result:m.winner_athlete_id === athlete.id ? "win" : "loss",resultCode:m.result_code
-  })).filter(m => !opponent || m.opponentId === opponent.id);
+  let profile;
+  try { profile=await loadHistoryProfile(goId); } catch { return NextResponse.json({error:"Unable to read match history"},{status:503}); }
+  const rows=(profile?.games??[]).filter(g=>g.kind==='played'&&['win','loss','draw'].includes(g.outcome)&&(!opponentGoId||g.opponent_go_id===opponentGoId));
+  const games=rows.map(g=>({matchId:g.id,tournamentId:g.event_id,divisionId:g.division_id??g.division,round:g.round_label,
+    playedAt:g.event_date,opponentId:g.opponent_athlete_id??g.opponent_key,opponentGoId:g.opponent_go_id,result:g.outcome,resultCode:null}));
   return NextResponse.json({
     athlete:{ goId:athlete.go_id,fullName:athlete.full_name,currentRank:athlete.current_rank },
     opponent:opponent ? { goId:opponent.go_id,fullName:opponent.full_name } : null,
-    stats:{ played:games.length,wins:games.filter(g=>g.result==="win").length,losses:games.filter(g=>g.result==="loss").length },
-    games,hasMore:(matches?.length ?? 0) === 1000
+    stats:{ played:games.length,wins:games.filter(g=>g.result==="win").length,losses:games.filter(g=>g.result==="loss").length,draws:games.filter(g=>g.result==="draw").length },
+    games,hasMore:false
   }, { headers: { "Cache-Control":"no-store" } });
 }

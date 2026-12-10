@@ -1,0 +1,36 @@
+import type {AthleteHistoryProfile, Placing,HistoryOpponent} from './central-history';
+type Game=AthleteHistoryProfile['games'][number];
+export const isPlayedGame=(g:Game)=>g.kind==='played'&&['win','loss','draw'].includes(g.outcome);
+export function resultTotals(games:Game[],placings:Placing[]=[]){
+ const counted=games.filter(isPlayedGame),wins=counted.filter(g=>g.outcome==='win').length;
+ const events=new Set([...games.map(g=>g.event_id),...placings.map(p=>p.event_id)]);
+ const divisions=new Set([...games.map(g=>`${g.event_id}|${g.division_id??g.division}`),...placings.map(p=>`${p.event_id}|${p.division_id??p.division}`)]);
+ const awarded=new Set(placings.filter(p=>p.award_confirmed&&p.award).map(p=>`${p.event_id}|${p.division_id??p.division}|${p.pool??''}`));
+ return {games:counted.length,wins,losses:counted.filter(g=>g.outcome==='loss').length,draws:counted.filter(g=>g.outcome==='draw').length,
+  events:events.size,divisions:divisions.size,awards:awarded.size,awards_pending:placings.some(p=>p.award_confirmed!==true),
+  byes:games.filter(g=>g.kind==='bye').length,walkovers:games.filter(g=>g.kind==='walkover').length,
+  win_percent:counted.length?Math.round(10000*wins/counted.length)/100:null};
+}
+/** Pools never create another event or division. Include verified standings even without round data. */
+export function groupResultEvents(profile:AthleteHistoryProfile){
+ const groups=new Map<string,{id:string;title:string;date:string|null;year:number;divisions:Map<string,{id:string;name:string;games:Game[];placings:Placing[]}>}>();
+ const event=(id:string)=>{
+  const found=groups.get(id);if(found)return found;
+  const g=profile.games.find(g=>g.event_id===id),meta=profile.result_events?.find(e=>e.id===id);
+  const row={id,title:meta?.title??g?.title??'รายการแข่งขัน',date:meta?.event_date??g?.event_date??null,year:meta?.event_year??g?.event_year??0,divisions:new Map<string,{id:string;name:string;games:Game[];placings:Placing[]}>()};
+  groups.set(id,row);return row;
+ };
+ const division=(id:string,key:string,name:string)=>{const e=event(id);let d=e.divisions.get(key);if(!d){d={id:key,name,games:[],placings:[]};e.divisions.set(key,d);}return d;};
+ for(const g of profile.games)division(g.event_id,g.division_id??g.division,g.division).games.push(g);
+ for(const p of profile.placings??[])division(p.event_id,p.division_id??p.division,p.division).placings.push(p);
+ return [...groups.values()].sort((a,b)=>(b.date??'').localeCompare(a.date??'')||a.id.localeCompare(b.id)).map(e=>({...e,divisions:[...e.divisions.values()].map(d=>({...d,games:[...d.games].sort((a,b)=>(a.pool_label??'').localeCompare(b.pool_label??'')||String(a.round_label).localeCompare(String(b.round_label),'en',{numeric:true})),totals:resultTotals(d.games,d.placings)}))}));
+}
+
+export function resultOpponents(games:Game[]){
+ const byPerson=new Map<string,HistoryOpponent>();
+ for(const g of games){if(!isPlayedGame(g)||!g.opponent_key)continue;const key=g.opponent_go_id??g.opponent_key;
+  const row=byPerson.get(key)??{opponent_key:key,opponent_go_id:g.opponent_go_id,opponent_name:g.opponent_name??'—',games:0,wins:0,losses:0,draws:0};
+  row.games++;if(g.outcome==='win')row.wins++;else if(g.outcome==='loss')row.losses++;else if(g.outcome==='draw')row.draws++;byPerson.set(key,row);
+ }
+ return [...byPerson.values()].sort((a,b)=>b.games-a.games||a.opponent_name.localeCompare(b.opponent_name,'th'));
+}

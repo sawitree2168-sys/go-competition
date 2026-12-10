@@ -17,7 +17,7 @@ export const STATUS_LABEL: Record<string, string> = {
   needs_resend: "ต้องส่งภาพใหม่",
   imported: "เข้าสถิติแล้ว ✓",
   draft: "กำลังตรวจ",
-  approved: "เข้าสถิติแล้ว ✓",
+  approved: "อนุมัติแล้ว • กำลังตรวจการเข้าสถิติ",
   rejected: "ใช้ภาพนี้ไม่ได้",
 };
 
@@ -38,8 +38,8 @@ export const RESEND_REASONS = [
 ];
 
 export function stepIndex(status: string) {
-  if (status === "imported" || status === "approved") return 2;
-  if (status === "processing" || status === "draft") return 1;
+  if (status === "imported") return 2;
+  if (status === "processing" || status === "draft" || status === "approved") return 1;
   return 0;
 }
 

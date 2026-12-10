@@ -33,7 +33,7 @@ async function loadKyu(goId:string):Promise<KyuPlacingsData>{
 export default async function HistoryPage({params}:{params:Promise<{goId:string}>}){
  const goId=decodeURIComponent((await params).goId);
  const [p,crew,kyu]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null)]);if(!p)notFound();
- return <PublicPage fullWidth icon="athlete" title="โปรไฟล์นักกีฬา" sub={`ประวัติการแข่งขันปี ${p.coverage.year+543}`} current="/athletes" hero={<AthleteHomeBanner/>}>
+ return <PublicPage fullWidth icon="athlete" title="โปรไฟล์นักกีฬา" sub="ประวัติการแข่งขันและอันดับที่ได้รับทุกปี" current="/athletes" hero={<AthleteHomeBanner/>}>
   <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
   <div className="mt-3"><HistoryProfileMobile profile={p}/></div>
   <div className="mx-auto max-w-2xl"><KyuPlacings data={kyu}/></div>
