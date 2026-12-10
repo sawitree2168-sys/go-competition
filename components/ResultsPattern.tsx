@@ -32,6 +32,8 @@ function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
  const outcome=cell.outcome==='bye'?'ได้บาย':cell.outcome==='not_played'?'ไม่ได้แข่ง':cell.walkover?(cell.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):cell.outcome==='win'?'ชนะ':cell.outcome==='loss'?'แพ้':cell.outcome==='draw'?'เสมอ':'รอผล';
  const title=`รอบ ${cell.round} · ${player.full_name} · ${outcome}${cell.opponent?` · พบ ${cell.opponent}`:''}`;
  const valid=(id?:string|null)=>Boolean(id&&/^GO[0-9-]{6,24}$/.test(id));
+ const leftId=valid(player.go_id)?player.go_id:player.athlete_id;
+ const rightId=valid(cell.opponent_go_id)?cell.opponent_go_id:cell.opponent_athlete_id;
  return <><button type="button" className={`${styles.result} ${styles.roundButton}`} data-outcome={cell.outcome} title={title} aria-label={title} onClick={()=>dialog.current?.showModal()}>{cell.token||'—'}{cell.walkover?'*':''}</button>
   <dialog ref={dialog} className={styles.roundDialog} aria-label={title}>
    <header><h3>ผลการแข่งขัน · รอบ {cell.round}</h3><button type="button" autoFocus onClick={()=>dialog.current?.close()} aria-label="ปิดผลการแข่งขัน">✕</button></header>
@@ -39,7 +41,7 @@ function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
    <p className={styles.result} data-outcome={cell.outcome}>{outcome}{cell.walkover?' (ไม่ได้เล่นจริง)':''}</p>
    <nav aria-label="ดูข้อมูลนักกีฬาและการพบกัน">
     {cell.opponent_athlete_id?<Link href={`/athletes/${cell.opponent_athlete_id}`}>ดูโปรไฟล์คู่แข่ง →</Link>:valid(cell.opponent_go_id)&&<Link href={`/athletes/history/${cell.opponent_go_id}`}>ดูโปรไฟล์คู่แข่ง →</Link>}
-    {valid(player.go_id)&&valid(cell.opponent_go_id)&&player.go_id!==cell.opponent_go_id&&<Link href={`/head-to-head?a=${player.go_id}&b=${cell.opponent_go_id}`}>ดูประวัติการพบกัน →</Link>}
+    {leftId&&rightId&&leftId!==rightId&&<Link prefetch={false} href={`/head-to-head?${new URLSearchParams({a:leftId,b:rightId})}`}>ดูประวัติการพบกัน →</Link>}
     {cell.opponent&&!cell.opponent_athlete_id&&!valid(cell.opponent_go_id)&&<span className="text-sm text-[#786330]">ยังไม่เชื่อมโปรไฟล์คู่แข่ง</span>}
    </nav>
   </dialog>

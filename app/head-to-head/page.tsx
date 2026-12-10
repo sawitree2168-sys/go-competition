@@ -4,12 +4,20 @@ import {loadHistoryProfile} from '@/lib/central-history';
 import type {HistoryProfile} from '@/lib/central-history';
 import {isMeetingLevel,type MeetingAthlete,type PairGoGame} from '@/lib/head-to-head';
 import Meeting from './Meeting';
+import {historyGoId} from '@/lib/athlete-site-profile';
 import {meetingPerson} from '@/lib/meeting-person';
 import './meeting.css';
 export const metadata={title:'สถิติการพบกัน · GO TOURNAMENT'};
 export default async function Page({searchParams}:{searchParams:Promise<{a?:string|string[];b?:string|string[];year?:string|string[];level1?:string|string[];level2?:string|string[]}>}){
  const params=await searchParams;const valid=(v:unknown)=>typeof v==='string'&&/^GO[0-9-]{6,24}$/.test(v)?v:'';
- const a=valid(params.a),b=valid(params.b);const db=publicDb();
+ async function resolveId(value: unknown) {
+  if (typeof value==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value)) {
+   return valid(await historyGoId(value));
+  }
+  return valid(value);
+ }
+ const [a,b]=await Promise.all([resolveId(params.a),resolveId(params.b)]);
+ const db=publicDb();
  const level1=isMeetingLevel(params.level1)?params.level1:'all';
  const level2=isMeetingLevel(params.level2)?params.level2:'all';
  async function person(id:string) {

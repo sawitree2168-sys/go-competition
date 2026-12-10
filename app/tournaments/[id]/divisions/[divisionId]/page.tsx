@@ -170,6 +170,7 @@ export default async function DivisionPage({ params }: { params: Promise<{ id: s
         <CompetitionPanel key={pool || "all"} title={`ตารางอันดับ ${label}${pool ? ` · สาย ${pool}` : ""}`} context={`${event.title} · ตารางอันดับ ${label}${pool ? ` · สาย ${pool}` : ""}`}>
         <CrossTable title={`ตารางอันดับ ${label}${pool ? ` · สาย ${pool}` : ""}`}
           rows={inPool(standings, pool)} matches={inPool(matches, pool)} byes={inPool(byes, pool)} medals={medals} rounds={roundsOf(division)}
+          opponentNames={Object.fromEntries([...people].map(([id, person]) => [id, person.name]))}
           photos={Object.fromEntries([...people].map(([k, v]) => [k, v.photo ?? null]))} />
         </CompetitionPanel>
       ))}
