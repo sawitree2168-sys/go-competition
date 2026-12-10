@@ -18,3 +18,10 @@ assert.deepEqual(pairGoGames(pairGames, '2026'), [pairGames[0]]);
 assert.deepEqual(pairGoGames(pairGames, 'all'), pairGames);
 assert.deepEqual(pairGoGames(pairGames, '2024'), []);
 console.log('Head-to-head: deduplication, opponent/year filtering, W/L/D, exclusions and percentages passed');
+
+const personCode=ts.transpileModule(fs.readFileSync('lib/meeting-person.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText;
+const {meetingPerson}=await import('data:text/javascript;base64,'+Buffer.from(personCode).toString('base64'));
+assert.equal(meetingPerson([],{go_id:'GO123456',full_name:'Existing public athlete',photo:null},'GO123456').full_name,'Existing public athlete','a public athlete need not be in the legacy search registry');
+assert.equal(meetingPerson([],{go_id:'GO654321',full_name:'Same name'},'GO123456'),null,'never infer a different identity by name');
+assert.equal(meetingPerson([],null,'GO123456'),null);
+console.log('Meeting selection: exact public GO ID fallback, wrong identity and missing profile passed');

@@ -4,6 +4,7 @@ import {loadHistoryProfile} from '@/lib/central-history';
 import type {HistoryProfile} from '@/lib/central-history';
 import {isMeetingLevel,type MeetingAthlete,type PairGoGame} from '@/lib/head-to-head';
 import Meeting from './Meeting';
+import {meetingPerson} from '@/lib/meeting-person';
 import './meeting.css';
 export const metadata={title:'สถิติการพบกัน · GO TOURNAMENT'};
 export default async function Page({searchParams}:{searchParams:Promise<{a?:string|string[];b?:string|string[];year?:string|string[];level1?:string|string[];level2?:string|string[]}>}){
@@ -16,7 +17,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{a?:stri
   const result = await db.rpc('gt_head_to_head_athletes_v1',{p_query:id});
   if (result.error) throw new Error('โหลดรายชื่อนักกีฬาไม่สำเร็จ กรุณาลองใหม่');
   const rows = (result.data?.rows ?? []) as MeetingAthlete[];
-  return rows.find(athlete => athlete.go_id === id) ?? null;
+  const found=rows.find(athlete=>athlete.go_id===id);
+  return found??meetingPerson(rows,await loadHistoryProfile(id),id);
  }
  const [left,right]=await Promise.all([person(a),person(b)]);
  const pairPlayer=left??right;
