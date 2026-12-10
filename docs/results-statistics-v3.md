@@ -32,6 +32,7 @@ The rollback script refuses to drop V3 audit/schema data after an import or iden
 
 - `node tests/profile-merge.mjs`
 - `node tests/head-to-head.mjs`
+- `node tests/site-history-identity.mjs`
 - `node --test lib/athlete-profile.test.mjs lib/history-wall-identities.test.mjs lib/athlete-match-history.test.mjs`
 - `node tests/results-v3-database.mjs` (isolated PostgreSQL through pinned PGlite)
 - `node tests/results-v3-backup-restore.mjs DATA_SNAPSHOT SCHEMA_SNAPSHOT` (private snapshots, not committed)

@@ -5,9 +5,10 @@ export function resultTotals(games:Game[],placings:Placing[]=[]){
  const counted=games.filter(isPlayedGame),wins=counted.filter(g=>g.outcome==='win').length;
  const events=new Set([...games.map(g=>g.event_id),...placings.map(p=>p.event_id)]);
  const divisions=new Set([...games.map(g=>`${g.event_id}|${g.division_id??g.division}`),...placings.map(p=>`${p.event_id}|${p.division_id??p.division}`)]);
+ const knownAwardDivisions=new Set(placings.filter(p=>p.award_confirmed).map(p=>`${p.event_id}|${p.division_id??p.division}`));
  const awarded=new Set(placings.filter(p=>p.award_confirmed&&p.award).map(p=>`${p.event_id}|${p.division_id??p.division}|${p.pool??''}`));
  return {games:counted.length,wins,losses:counted.filter(g=>g.outcome==='loss').length,draws:counted.filter(g=>g.outcome==='draw').length,
-  events:events.size,divisions:divisions.size,awards:awarded.size,awards_pending:placings.some(p=>p.award_confirmed!==true),
+  events:events.size,divisions:divisions.size,awards:awarded.size,awards_pending:placings.some(p=>p.award_confirmed!==true)||[...divisions].some(d=>!knownAwardDivisions.has(d)),
   byes:games.filter(g=>g.kind==='bye').length,walkovers:games.filter(g=>g.kind==='walkover').length,
   win_percent:counted.length?Math.round(10000*wins/counted.length)/100:null};
 }
