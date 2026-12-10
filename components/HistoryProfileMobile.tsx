@@ -57,13 +57,13 @@ function DevelopmentChart({rated}:{rated:ReturnType<typeof resultDevelopment>}){
   </section>;
 }
 
-const th='border-b-2 border-[#1a4c96] bg-[#1550ad] px-2 py-2.5 text-[13px] font-bold text-white';
-const td='border-b border-[#d9e5f4] px-2 py-2.5 align-middle';
+const th='border-b-2 border-[#1a4c96] bg-linear-to-b from-[#2375cd] to-[#103e82] not-last:border-r not-last:border-r-[#6696cc] px-2 py-2.5 text-[13px] font-bold text-white';
+const td='border-b border-[#c9daee] px-2 py-2 align-middle not-last:border-r';
 function Table({head,children,cols}:{head:React.ReactNode[];children:React.ReactNode;cols:string[]}){
-  return <div className={`overflow-hidden ${frame}`}><table className="w-full table-fixed border-collapse text-left text-[14px]">
+  return <div className={`overflow-hidden ${frame}`}><table className="w-full table-fixed border-collapse text-left text-[14px] lg:text-base">
     <colgroup>{cols.map((w,i)=><col key={i} style={w?{width:w}:undefined}/>)}</colgroup>
     <thead><tr>{head.map((h,i)=><th key={i} className={`${th} ${i?'!text-center':'!text-left'}`}>{h}</th>)}</tr></thead>
-    <tbody>{children}</tbody></table></div>;
+    <tbody className="[&>tr:nth-child(even)]:bg-[#eef5ff]">{children}</tbody></table></div>;
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
@@ -99,7 +99,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
   const tabs:[Tab,string][]=[['events','ผลงาน'],['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
   return <div className="mx-auto max-w-6xl space-y-3 lg:space-y-5">
     <label className="flex items-center justify-end gap-2 text-sm font-semibold lg:text-base text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>
-    <section className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-x-8 lg:gap-y-4 lg:bg-gradient-to-br lg:from-[#0b2e65] lg:via-[#124785] lg:to-[#1768bd] lg:p-7">
+    <section className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-x-8 lg:gap-y-4 lg:bg-gradient-to-br lg:from-[#0b2e65] lg:via-[#124785] lg:to-[#1768bd] lg:p-7">
       <div className="flex items-center gap-3.5 lg:gap-5">
         <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90 lg:h-36 lg:w-32 lg:border-[#f5d279]"><AthleteAvatar src={p.photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
         <div className="min-w-0">
@@ -108,8 +108,8 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
           {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</span>}
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-1.5 text-center lg:mt-0 lg:gap-2.5">
-        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm lg:px-1 lg:py-3"><b className={`block text-[21px] leading-tight lg:text-3xl ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683] lg:text-sm">{t}</span></div>)}
+      <div className="mx-auto mt-3 grid w-full max-w-[29rem] grid-cols-4 gap-1.5 text-center lg:mt-0 lg:gap-2">
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.2rem,6vw,1.6rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[12px] font-semibold leading-tight text-[#4f6683] lg:text-sm">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px] lg:col-span-2 lg:mt-0 lg:px-4 lg:text-base">
         <span className="font-semibold">พัฒนาการ</span>
@@ -131,14 +131,14 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
     {tab==='events'&&<AthleteEventResults profile={p} mode={mode}/>}
 
     {tab==='rounds'&&(mode==='cards'
-      ?<div className="space-y-3">{events.map(e=><section key={`${e.id}|${e.division}`} className={`overflow-hidden ${frame}`}>
+      ?<div className="grid items-start gap-3 lg:grid-cols-2">{events.map(e=><section key={`${e.id}|${e.division}`} className={`overflow-hidden ${frame}`}>
         <h3 className="border-b-2 border-[#d4e3f6] bg-gradient-to-r from-[#eef5ff] to-white px-3.5 py-2.5 text-[15px] font-bold leading-snug text-[#0f3570]"><Words text={e.title}/> <span className="text-[13px] font-normal text-[#5b6f88]">· {thDate(e.date,e.year)}</span></h3>
-        <ol className="m-0 divide-y divide-[#e2ebf6] p-0">{e.games.map((g,i)=><li key={g.id} className="flex list-none items-center gap-2.5 px-3.5 py-2.5 text-[14px]">
-          <span className="w-[3.8rem] shrink-0 whitespace-nowrap font-bold text-[#36577f]">รอบ {g.round_label||i+1}</span>
-          <span className="min-w-0 flex-1 leading-snug text-[#173f73]"><GameOpponent game={g} goId={p.go_id}/></span>
-          <span className={`min-w-[3.2rem] shrink-0 rounded-lg border-2 px-2 py-1 text-center font-bold ${TONE[key(g)]}`}>{label(g)}</span></li>)}</ol>
+        <ol className="m-0 divide-y divide-[#c9daee] p-0">{e.games.map((g,i)=><li key={g.id} className="grid list-none grid-cols-[auto_minmax(0,1fr)_auto] items-stretch bg-white text-[14px] odd:bg-[#eef5ff] lg:text-base">
+          <span className="flex w-[3.5rem] items-center border-r border-[#c9daee] px-1.5 py-2 font-bold text-[#36577f]">รอบ {g.round_label||i+1}</span>
+          <span className="flex min-w-0 items-center px-2 py-2 leading-snug text-[#173f73] lg:px-3"><GameOpponent game={g} goId={p.go_id}/></span>
+          <span className="flex w-[4.5rem] items-center justify-center border-l border-[#c9daee] px-1 py-2"><span className={`rounded-lg border-2 px-1 py-0.5 text-center font-bold ${TONE[key(g)]}`}>{label(g)}</span></span></li>)}</ol>
       </section>)}</div>
-      :<Table head={['รอบ','คู่แข่ง','ผล']} cols={['20%','','24%']}>{events.map(e=><Fragment key={`${e.id}|${e.division}`}>
+      :<Table head={['รอบ','คู่แข่ง','ผล']} cols={['3.75rem','','4.75rem']}>{events.map(e=><Fragment key={`${e.id}|${e.division}`}>
         <tr><td colSpan={3} className="border-b-2 border-[#c9daf1] bg-[#eef5ff] px-2 py-2 text-[13px] font-bold leading-snug text-[#0f3570]"><Words text={e.title}/> <span className="font-normal text-[#5b6f88]">· {thDate(e.date,e.year)}</span></td></tr>
         {e.games.map((g,i)=><tr key={g.id}><td className={`${td} !text-left whitespace-nowrap font-bold text-[#36577f]`}>รอบ {g.round_label||i+1}</td><td className={`${td} !text-left leading-snug text-[#173f73]`}><GameOpponent game={g} goId={p.go_id}/></td><td className={`${td} !text-center`}><span className={`inline-block min-w-[3rem] rounded-lg border-2 px-1.5 py-0.5 font-bold ${TONE[key(g)]}`}>{label(g)}</span></td></tr>)}
       </Fragment>)}</Table>)}
@@ -157,11 +157,12 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
     </section>}
 
     {tab==='rivals'&&(mode==='cards'
-      ?<ul className="m-0 grid gap-2 p-0">{p.opponents.filter(o=>o.opponent_key).map(o=><li key={o.opponent_key} className={`list-none px-3.5 py-3 ${frame}`}>
-        <div className="flex items-center gap-2"><span className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-[#0f3570]"><Words text={o.opponent_name}/></span><span className="shrink-0 rounded-full border-2 border-[#aac5ee] bg-[#eaf2ff] px-2.5 text-[13px] font-bold text-[#1d4f93]">เจอ {o.games}</span></div>
-        <div className="mt-1.5 flex items-center gap-2 text-[14px]"><b className="text-[#17643a]">ชนะ {o.wins}</b><b className="text-[#a2283f]">แพ้ {o.losses}</b>
-          {o.opponent_go_id&&<Link href={`/head-to-head?a=${p.go_id}&b=${o.opponent_go_id}`} className="ml-auto font-semibold text-[#1357a2] underline underline-offset-4">การ์ด VS →</Link>}</div></li>)}</ul>
-      :<Table head={['คู่แข่ง','เจอ','ชนะ–แพ้']} cols={['','17%','26%']}>{p.opponents.filter(o=>o.opponent_key).map(o=><tr key={o.opponent_key}>
+      ?<ul className="m-0 grid items-start gap-2 p-0 lg:grid-cols-2">{p.opponents.filter(o=>o.opponent_key).map(o=><li key={o.opponent_key} className={`list-none overflow-hidden ${frame}`}>
+        <p className="bg-[#eef5ff] px-3 py-2 text-[15px] font-bold leading-snug text-[#0f3570] lg:text-base"><Words text={o.opponent_name}/></p>
+        <div className="flex flex-wrap items-center divide-x divide-[#c9daee] border-t border-[#c9daee] text-sm tabular-nums lg:text-base">
+          <b className="px-2.5 py-2 text-[#1d4f93]">เจอ {o.games}</b><b className="px-2.5 py-2 text-[#17643a]">ชนะ {o.wins}</b><b className="px-2.5 py-2 text-[#a2283f]">แพ้ {o.losses}</b>
+          {o.opponent_go_id&&<Link href={`/head-to-head?a=${p.go_id}&b=${o.opponent_go_id}`} className="px-2.5 py-2 font-semibold text-[#1357a2] underline underline-offset-4">การ์ด VS →</Link>}</div></li>)}</ul>
+      :<Table head={['คู่แข่ง','เจอ','ชนะ–แพ้']} cols={['','3.75rem','5rem']}>{p.opponents.filter(o=>o.opponent_key).map(o=><tr key={o.opponent_key}>
         <td className={`${td} !text-left`}>{o.opponent_go_id?<Link href={`/head-to-head?a=${p.go_id}&b=${o.opponent_go_id}`} className="font-semibold leading-snug text-[#0f3570] hover:underline"><Words text={o.opponent_name}/></Link>:<span className="font-semibold text-[#0f3570]"><Words text={o.opponent_name}/></span>}</td>
         <td className={`${td} !text-center font-bold text-[#1d4f93]`}>{o.games}</td>
         <td className={`${td} !text-center font-bold`}><span className="text-[#17643a]">{o.wins}</span>–<span className="text-[#a2283f]">{o.losses}</span></td></tr>)}</Table>)}
