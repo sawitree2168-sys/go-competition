@@ -1,6 +1,6 @@
 import type {AthleteHistoryProfile,ResultsContext} from './central-history';
 import type {GameRow} from '@/app/athletes/[id]/AthleteProfile';
-import {resultTotals,resultOpponents} from './results-statistics';
+import {historicalAward,resultTotals,resultOpponents} from './results-statistics';
 type G=AthleteHistoryProfile['games'][number];
 const forfeits=new Set(['black_win_forfeit','white_win_forfeit','double_forfeit']);
 /** Only approved source aliases join events. Names and dates are never identity keys. */
@@ -26,7 +26,7 @@ export function mergeWebIntoHistory(base:AthleteHistoryProfile|null,web:{name:st
  const unique=new Map<string,G>();
  for(const g of [...hist,...add]){const old=unique.get(g.id);if(old&&(old.outcome!==g.outcome||old.kind!==g.kind||old.event_id!==g.event_id))throw new Error('ผลกระดานเดียวกันขัดแย้ง กรุณาให้ผู้ดูแลตรวจสอบ');unique.set(g.id,g);}
  const games=[...unique.values()];
- const placings=[...new Map([...(base?.placings??[]),...(ctx?.placings??[])].map(p=>{const v={...p,event_id:eventId(p.event_id),division_id:divisionId(p.event_id,p.division_id??p.division)};return [`${v.event_id}|${v.division_id}|${v.pool??''}`,v] as const;})).values()];
+ const placings=[...new Map([...(base?.placings??[]),...(ctx?.placings??[])].map(p=>{const v={...historicalAward(p),event_id:eventId(p.event_id),division_id:divisionId(p.event_id,p.division_id??p.division)};return [`${v.event_id}|${v.division_id}|${v.pool??''}`,v] as const;})).values()];
  const stats=resultTotals(games,placings);
  return {go_id:base?.go_id??web.goId??'',full_name:base?.full_name??web.name,photo:web.photo||base?.photo||null,stats,games,
   opponents:resultOpponents(games),

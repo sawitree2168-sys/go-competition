@@ -40,3 +40,12 @@ const {resultDevelopment}=await import(totalsUrl);
 assert.equal(resultDevelopment(twoDivisions.games).length,1,'two divisions in one Event are one development observation');
 assert.equal(resultDevelopment(twoDivisions.games)[0].delta,null);
 console.log('Development compares distinct Events rather than divisions');
+
+const capy = {event_id:'association:130969',division:'1 Dan',place:3};
+const archive = {...base, games:[], placings:[capy, {...capy,division:'5–6 คิว'}, {...capy,event_id:'other'}]};
+const awards = mergeWebIntoHistory(archive,{...input,rows:[]});
+assert.equal(awards.stats.awards,1);
+assert.equal(awards.placings[0].award,'เงินรางวัล');
+assert.equal(awards.placings[1].award_confirmed,undefined);
+assert.equal(awards.placings[2].award_confirmed,undefined);
+assert.equal(resultDevelopment(twoDivisions.games)[0].games,10);

@@ -24,7 +24,36 @@ const frame='rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white shadow-[0_3px_
 function Delta({d,small=false}:{d:number|null;small?:boolean}){
   if(d==null)return <span className={`${small?'text-[11px]':'text-[12px]'} font-semibold text-[#8a9bb2]`}>รายการแรก</span>;
   const up=d>0,same=d===0;
-  return <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 ${small?'text-[11px]':'text-[12px]'} font-bold ${up?'bg-[#dff3e6] text-[#17643a]':same?'bg-[#eef2f7] text-[#41556f]':'bg-[#fde8ec] text-[#a2283f]'}`}>{up?'▲ +':same?'● ':'▼ '}{d}%</span>;
+  return <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 ${small?'text-[11px]':'text-[12px]'} font-bold ${up?'bg-[#dff3e6] text-[#17643a]':same?'bg-[#eef2f7] text-[#41556f]':'bg-[#fde8ec] text-[#a2283f]'}`}>{up?'▲ +':same?'● ':'▼ '}{d} จุด</span>;
+}
+
+function DevelopmentChart({rated}:{rated:ReturnType<typeof resultDevelopment>}){
+  const [page,setPage]=useState(0);
+  const pageSize=5;
+  const pages=Math.ceil(rated.length/pageSize);
+  const offset=page*pageSize;
+  const rows=rated.slice(Math.max(0,rated.length-offset-pageSize),rated.length-offset).reverse();
+  const button='min-h-11 rounded-lg border border-[#aac5ee] px-2.5 text-sm font-semibold text-[#164b90] disabled:opacity-40';
+  if(!rated.length)return null;
+  return <section className="mb-4 rounded-xl border-2 border-[#d4e3f6] p-3" aria-label="กราฟอัตราชนะ">
+    <h3 className="font-bold text-[#0f3570]">อัตราชนะรายรายการ</h3>
+    <p className="text-xs text-[#41556f]" aria-live="polite">แสดง {offset+1}–{offset+rows.length} จาก {rated.length} รายการ · ใหม่ไปเก่า</p>
+    <ol className="mt-2 divide-y divide-[#d9e5f4] p-0">
+      {rows.map(e=><li key={e.id} className="list-none py-2.5">
+        <p className="break-words text-sm font-semibold leading-snug text-[#0f3570]"><Words text={e.title}/></p>
+        <p className="mt-1 text-xs text-[#41556f]">{thDate(e.date,e.year)} · ชนะ {e.wins} จาก {e.games} กระดาน</p>
+        <div className="mt-1.5 flex items-center gap-2">
+          <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e3edf9]" aria-hidden="true"><div className="h-full rounded-full bg-[#2163b9]" style={{width:`${e.rate}%`}}/></div>
+          <b className="min-w-[4.25rem] text-right text-sm tabular-nums text-[#0f3570]">{e.rate}%</b>
+        </div>
+      </li>)}
+    </ol>
+    {pages>1&&<div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#d9e5f4] pt-2">
+      <button type="button" className={button} disabled={page===0} onClick={()=>setPage(page-1)}>ชุดใหม่กว่า</button>
+      <span className="text-xs text-[#41556f]">{page+1} / {pages}</span>
+      <button type="button" className={button} disabled={page+1>=pages} onClick={()=>setPage(page+1)}>ชุดเก่ากว่า</button>
+    </div>}
+  </section>;
 }
 
 const th='border-b-2 border-[#1a4c96] bg-[#1550ad] px-2 py-2.5 text-[13px] font-bold text-white';
@@ -61,7 +90,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
   const s=resultTotals(p.games,p.placings);const pct=s.games?Math.round(s.wins/s.games*100):null;
   const rated=resultDevelopment(p.games);
   const first=rated[0],last=rated.at(-1);
-  const growth=rated.length>1&&first&&last?last.rate!-first.rate!:null;
+  const growth=rated.length>1&&first&&last?Math.round((last.rate-first.rate)*100)/100:null;
   const lv=p.level_history;const path=[...new Set((lv?.items??[]).map(i=>i.level_at_time).filter((x):x is string=>!!x))];
   const tabs:[Tab,string][]=[['events','ผลงาน'],['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
   return <div className="mx-auto max-w-4xl space-y-3">
@@ -76,13 +105,13 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
         </div>
       </div>
       <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',s.awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',s.awards===0&&s.awards_pending?'—':s.awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px]">
         <span className="font-semibold">พัฒนาการ</span>
         {growth==null?<span className="ml-auto text-[13px] opacity-90">ต้องมีอย่างน้อย 2 รายการ</span>:<>
           <span className="ml-auto whitespace-nowrap text-[13px] opacity-90">{first!.rate}% → {last!.rate}%</span>
-          <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth}%</span></>}
+          <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
       <p className="mt-1.5 text-[12px] opacity-85">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
@@ -112,13 +141,7 @@ export default function HistoryProfileMobile({profile:all}:{profile:AthleteHisto
 
     {tab==='level'&&<section className={`p-3.5 ${frame}`}>
       {path.length>0&&<div className="mb-3 flex flex-wrap items-center gap-1.5">{path.map((l,i)=><span key={l} className="flex items-center gap-1.5">{i>0&&<span className="font-bold text-[#8a9bb2]">→</span>}<span className={`rounded-full border-2 px-3 py-1 text-[14px] font-bold ${i===path.length-1?'border-[#d4a634] bg-[#1550ad] text-white':'border-[#aac5ee] bg-[#eaf2ff] text-[#1d4f93]'}`}>{l}</span></span>)}</div>}
-      {rated.length>0&&<div className="mb-4 rounded-xl border-2 border-[#d4e3f6] p-3">
-        <p className="mb-2 text-[14px] font-bold text-[#0f3570]">อัตราชนะแต่ละรายการ {growth!=null&&<span className={growth>0?'text-[#17643a]':growth<0?'text-[#a2283f]':'text-[#41556f]'}>({growth>0?'+':''}{growth}% จากรายการแรก)</span>}</p>
-        <div className="flex h-36 items-end gap-2">{rated.map(e=><div key={`${e.id}|${e.division}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-          <b className="text-[12px] text-[#0f3570]">{e.rate}%</b>
-          <div className={`w-full rounded-t-lg border-2 ${e.delta!=null&&e.delta>0?'border-[#2f9a5d] bg-[#8fd3aa]':e.delta!=null&&e.delta<0?'border-[#c94a60] bg-[#f3b3bf]':'border-[#2f6fc4] bg-[#a9c8f0]'}`} style={{height:`${Math.max(4,e.rate!)}%`}}/>
-          <span className="w-full truncate text-center text-[10px] text-[#5b6f88]">{thDate(e.date,e.year)}</span></div>)}</div>
-      </div>}
+      <DevelopmentChart key={year} rated={rated}/>
       <ol className="m-0 border-l-[3px] border-[#b9cff0] p-0 pl-4">{[...(lv?.items??[])].reverse().map((it,i)=>{const ev=it.event_id?rated.find(e=>e.id===it.event_id):undefined;return <li key={i} className="relative list-none pb-3.5">
         <span className={`absolute -left-[24px] top-1 h-4 w-4 rounded-full border-[3px] border-white ${it.kind==='dan'||it.level_changed?'bg-[#e0a800]':'bg-[#1550ad]'}`}/>
         <p className="text-[12px] text-[#6a7f9b]">{thDate(it.event_date,it.event_year)} · ระดับ {it.level_at_time??'—'}</p>
