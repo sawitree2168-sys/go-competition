@@ -36,12 +36,12 @@ function DevelopmentChart({rated}:{rated:ReturnType<typeof resultDevelopment>}){
   const rows=rated.slice(Math.max(0,rated.length-offset-pageSize),rated.length-offset).reverse();
   const button='min-h-11 rounded-lg border border-[#aac5ee] px-2.5 text-sm font-semibold text-[#164b90] disabled:opacity-40';
   if(!rated.length)return null;
-  return <section className="mb-4 rounded-xl border-2 border-[#d4e3f6] p-3" aria-label="กราฟอัตราชนะ">
-    <h3 className="font-bold text-[#0f3570]">อัตราชนะรายรายการ</h3>
+  return <section className="mb-4 rounded-xl border-2 border-[#d4e3f6] p-3 lg:p-5" aria-label="กราฟอัตราชนะ">
+    <h3 className="font-bold text-[#0f3570] lg:text-xl">อัตราชนะรายรายการ</h3>
     <p className="text-xs text-[#41556f]" aria-live="polite">แสดง {offset+1}–{offset+rows.length} จาก {rated.length} รายการ · ใหม่ไปเก่า</p>
     <ol className="mt-2 divide-y divide-[#d9e5f4] p-0">
       {rows.map(e=><li key={e.id} className="list-none py-2.5">
-        <p className="break-words text-sm font-semibold leading-snug text-[#0f3570]"><Words text={e.title}/></p>
+        <p className="break-words text-sm font-semibold leading-snug lg:text-base text-[#0f3570]"><Words text={e.title}/></p>
         <p className="mt-1 text-xs text-[#41556f]">{thDate(e.date,e.year)} · ชนะ {e.wins} จาก {e.games} กระดาน</p>
         <div className="mt-1.5 flex items-center gap-2">
           <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#e3edf9]" aria-hidden="true"><div className="h-full rounded-full bg-[#2163b9]" style={{width:`${e.rate}%`}}/></div>
@@ -67,7 +67,7 @@ function Table({head,children,cols}:{head:React.ReactNode[];children:React.React
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
-export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData}){
+export default function HistoryProfileMobile({profile:all,kyu=null,hasCertificates=false}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData;hasCertificates?:boolean}){
   const [year,setYear]=useState('all');
   const kyuResults=kyu?.results??[];
   const years=[...new Set([...kyuResults.flatMap(r=>r.d?[Number(r.d.slice(0,4))]:[]),...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
@@ -97,33 +97,34 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
   const growth=rated.length>1&&first&&last?Math.round((last.rate-first.rate)*100)/100:null;
   const lv=p.level_history;const path=[...new Set((lv?.items??[]).map(i=>i.level_at_time).filter((x):x is string=>!!x))];
   const tabs:[Tab,string][]=[['events','ผลงาน'],['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
-  return <div className="mx-auto max-w-4xl space-y-3">
-    <label className="flex items-center justify-end gap-2 text-sm font-semibold text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>
-    <section className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f]">
-      <div className="flex items-center gap-3.5">
-        <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90"><AthleteAvatar src={p.photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
+  return <div className="mx-auto max-w-6xl space-y-3 lg:space-y-5">
+    <label className="flex items-center justify-end gap-2 text-sm font-semibold lg:text-base text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>
+    <section className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:gap-x-8 lg:gap-y-4 lg:bg-gradient-to-br lg:from-[#0b2e65] lg:via-[#124785] lg:to-[#1768bd] lg:p-7">
+      <div className="flex items-center gap-3.5 lg:gap-5">
+        <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90 lg:h-36 lg:w-32 lg:border-[#f5d279]"><AthleteAvatar src={p.photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
         <div className="min-w-0">
-          <h2 className="text-[21px] font-bold leading-snug"><Words text={p.full_name}/></h2>
-          {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a]">{p.go_id}</p>}
+          <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
+          {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
           {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</span>}
+          {hasCertificates&&<a href="#athlete-certificates" className="mt-2 flex min-h-10 w-fit items-center gap-2 rounded-lg bg-[#ffdfa0] px-3 text-sm font-bold text-[#302009] hover:bg-[#fff0be] lg:mt-3 lg:px-4 lg:text-base">ดูใบประกาศ <span aria-hidden="true">↓</span></a>}
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm"><b className={`block text-[21px] leading-tight ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683]">{t}</span></div>)}
+      <div className="mt-3 grid grid-cols-4 gap-1.5 text-center lg:mt-0 lg:gap-2.5">
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="rounded-xl border-2 border-white bg-white py-2 shadow-sm lg:px-1 lg:py-3"><b className={`block text-[21px] leading-tight lg:text-3xl ${c}`}>{v}</b><span className="text-[12px] font-semibold text-[#4f6683] lg:text-sm">{t}</span></div>)}
       </div>
-      <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px]">
+      <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px] lg:col-span-2 lg:mt-0 lg:px-4 lg:text-base">
         <span className="font-semibold">พัฒนาการ</span>
         {growth==null?<span className="ml-auto text-[13px] opacity-90">ต้องมีอย่างน้อย 2 รายการ</span>:<>
           <span className="ml-auto whitespace-nowrap text-[13px] opacity-90">{first!.rate}% → {last!.rate}%</span>
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
-      {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
-      <p className="mt-1.5 text-[12px] opacity-85">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
+      {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
+      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
     </section>
 
     <div className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
       <nav className="grid grid-cols-4 gap-1 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-1" aria-label="ข้อมูลนักกีฬา">
-        {tabs.map(([k,t])=><button key={k} type="button" aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)} className={`min-h-11 rounded-xl text-[14px] font-bold ${tab===k?'bg-[#1550ad] text-white shadow-[inset_0_-3px_0_#d4a634]':'text-[#1d4f93]'}`}>{t}</button>)}
+        {tabs.map(([k,t])=><button key={k} type="button" aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)} className={`min-h-11 rounded-xl text-[14px] font-bold lg:min-h-12 lg:text-base ${tab===k?'bg-[#1550ad] text-white shadow-[inset_0_-3px_0_#d4a634]':'text-[#1d4f93]'}`}>{t}</button>)}
       </nav>
       {tab!=='level'&&<div className="flex justify-end"><DisplayModeToggle mode={mode} onChange={setMode}/></div>}
     </div>

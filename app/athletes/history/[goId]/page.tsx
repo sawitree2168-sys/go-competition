@@ -6,6 +6,8 @@ import HistoryProfileMobile from '@/components/HistoryProfileMobile';
 import BackLink from '@/components/BackLink';
 import {loadHistoryProfile} from '@/lib/central-history';
 import {publicDb} from '@/app/tournaments/[id]/_ui/data';
+import Certificates from '@/app/athletes/[id]/Certificates';
+import type {Cert} from '@/app/athletes/[id]/certificate-draw';
 import CrewCertificates from '@/app/athletes/[id]/CrewCertificates';
 import type {CrewCert} from '@/app/athletes/[id]/crew-certificate';
 import KyuPlacings, {type KyuPlacingsData} from '@/components/KyuPlacings';
@@ -33,10 +35,17 @@ async function loadKyu(goId:string):Promise<KyuPlacingsData>{
 export default async function HistoryPage({params}:{params:Promise<{goId:string}>}){
  const goId=decodeURIComponent((await params).goId);
  const [p,crew,kyu]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null)]);if(!p)notFound();
+ const athleteId=p.results_context?.athlete?.id;
+ const certResult=athleteId?await publicDb()?.rpc('gt_athlete_certificates_v1',{p_athlete:athleteId}):null;
+ const certs=(certResult?.error?[]:certResult?.data??[]) as Cert[];
  return <PublicPage fullWidth icon="athlete" title="โปรไฟล์นักกีฬา" sub="ประวัติการแข่งขันและอันดับที่ได้รับทุกปี" current="/athletes" hero={<AthleteHomeBanner/>}>
   <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
-  <div className="mt-3"><HistoryProfileMobile profile={p} kyu={kyu}/></div>
+  <div className="mt-3"><HistoryProfileMobile profile={p} kyu={kyu} hasCertificates={certs.length>0||!!crew}/></div>
   <div className="mx-auto max-w-2xl"><KyuPlacings data={kyu}/></div>
-  {crew&&<div className="mx-auto mt-4 max-w-2xl"><CrewCertificates certs={crew.certs} athleteId={crew.athleteId}/></div>}
+  <div id="athlete-certificates" className="mx-auto mt-4 max-w-2xl scroll-mt-24">
+    {athleteId&&certs.length>0&&<section className="rounded-2xl border-2 border-[#2f6fc4] bg-white p-4"><h2 className="mb-2 text-lg font-bold text-[#0f3570]">ใบประกาศการแข่งขัน</h2><Certificates certs={certs} name={p.full_name} athleteId={athleteId}/></section>}
+    {crew&&<div className="mt-4"><CrewCertificates certs={crew.certs} athleteId={crew.athleteId}/></div>}
+    {!certs.length&&!crew&&<p className="text-sm text-[#4f6683]">ยังไม่มีใบประกาศที่เผยแพร่</p>}
+  </div>
  </PublicPage>;
 }

@@ -18,26 +18,26 @@ const outcome=(g:Game)=>g.kind==='bye'?'ได้บาย':g.kind==='not_played
 export default function AthleteEventResults({profile,mode}:{profile:AthleteHistoryProfile;mode:'cards'|'table'}){
  const events=groupResultEvents(profile);
  return <section aria-labelledby="athlete-event-results" className="space-y-3">
-  <h2 id="athlete-event-results" className="text-lg font-bold text-[#0f3570]">รายการแข่งขันและอันดับที่ได้รับ</h2>
+  <h2 id="athlete-event-results" className="text-lg font-bold text-[#0f3570] lg:text-2xl">รายการแข่งขันและอันดับที่ได้รับ</h2>
   {!events.length&&<p className="rounded-xl border-2 border-[#c9daf1] bg-white p-4 text-[#5b6f88]">ยังไม่มีผลการแข่งขันที่ตรวจสอบแล้ว</p>}
-  {mode==='table'?<div className="overflow-hidden rounded-2xl border-2 border-[#2f6fc4] bg-white"><table className="w-full table-fixed border-collapse text-left text-xs sm:text-sm">
-   <thead className="bg-[#1550ad] text-white"><tr>{['รายการ / วันที่','รุ่น','อันดับ','รายละเอียด'].map(t=><th key={t} className="p-2">{t}</th>)}</tr></thead>
+  {mode==='table'?<div className="overflow-hidden rounded-2xl border-2 border-[#2f6fc4] bg-white"><table className="w-full table-fixed border-collapse text-left text-xs sm:text-sm lg:text-base">
+   <thead className="bg-[#1550ad] text-white"><tr>{['รายการ / วันที่','รุ่น','อันดับ','รายละเอียด'].map(t=><th key={t} className="p-2 lg:p-3">{t}</th>)}</tr></thead>
    <tbody>{events.map((e,i)=>e.divisions.map((d,j)=><tr key={`${e.id}|${d.id}`} className="border-b border-[#d9e5f4] align-top">
-    {j===0&&<td rowSpan={e.divisions.length} className="break-words border-r border-[#d9e5f4] p-2"><b>{i+1}. {e.title}</b><span className="mt-1 block text-xs text-[#5b6f88]">{date(e.date)}</span></td>}
-    <td className="break-words p-2">{d.name}</td><td className="break-words p-2 font-bold text-[#765600]">{d.placings.length?d.placings.map(p=>`${p.pool?`${p.pool}: `:''}${p.place}${p.award?` · ${p.award}`:''}`).join(' / '):'—'}</td>
-    <td className="break-words p-2"><details><summary className="min-h-10 cursor-pointer font-semibold text-[#1357a2]">{d.totals.games} กระดาน ▾</summary><p className="my-2">ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</p>{!d.games.length&&<p>ยังไม่มีรายรอบ</p>}{d.games.map(g=><div key={g.id} className="border-t border-[#e2ebf6] py-2"><b>รอบ {g.round_label??'—'} · {outcome(g)}</b><GameOpponent game={g} goId={profile.go_id}/></div>)}<Link className="inline-flex min-h-10 items-center underline" href={wall(e.id,d.games[0]?.source_division??d.name)}>ดูวอลิส</Link></details></td>
+    {j===0&&<td rowSpan={e.divisions.length} className="break-words border-r border-[#d9e5f4] p-2 lg:p-3"><b>{i+1}. {e.title}</b><span className="mt-1 block text-xs text-[#5b6f88]">{date(e.date)}</span></td>}
+    <td className="break-words p-2 lg:p-3">{d.name}</td><td className="break-words p-2 font-bold text-[#765600]">{d.placings.length?d.placings.map(p=>`${p.pool?`${p.pool}: `:''}${p.place}${p.award?` · ${p.award}`:''}`).join(' / '):'—'}</td>
+    <td className="break-words p-2 lg:p-3"><details><summary className="min-h-10 cursor-pointer font-semibold text-[#1357a2]">{d.totals.games} กระดาน ▾</summary><p className="my-2">ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</p>{!d.games.length&&<p>ยังไม่มีรายรอบ</p>}{d.games.map(g=><div key={g.id} className="border-t border-[#e2ebf6] py-2"><b>รอบ {g.round_label??'—'} · {outcome(g)}</b><GameOpponent game={g} goId={profile.go_id}/></div>)}<Link className="inline-flex min-h-10 items-center underline" href={wall(e.id,d.games[0]?.source_division??d.name)}>ดูวอลิส</Link></details></td>
    </tr>))}</tbody>
-  </table></div>:<ol className="m-0 space-y-3 p-0">
+  </table></div>:<ol className="m-0 grid items-start gap-3 p-0 lg:grid-cols-2 lg:gap-4">
    {events.map((e,i)=><li key={e.id} className="list-none overflow-hidden rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white shadow-[0_3px_0_#c7d9f2]">
-    <header className="border-b-2 border-[#d4a634] bg-gradient-to-r from-[#eef5ff] to-white px-3 py-3">
-     <h3 className="break-words font-bold leading-snug text-[#0f3570]">{i+1}. {e.title}</h3>
-     <p className="mt-1 text-xs text-[#4f6683]">{date(e.date)} · {e.divisions.length} รุ่น</p>
+    <header className="border-b-2 border-[#d4a634] bg-gradient-to-r from-[#eef5ff] to-white px-3 py-3 lg:px-5 lg:py-4">
+     <h3 className="break-words font-bold leading-snug lg:text-lg text-[#0f3570]">{i+1}. {e.title}</h3>
+     <p className="mt-1 text-xs text-[#4f6683] lg:text-sm">{date(e.date)} · {e.divisions.length} รุ่น</p>
     </header>
     <div className="divide-y divide-[#d9e5f4]">
     {e.divisions.map(d=><details key={d.id} className="group">
-     <summary className="min-h-14 cursor-pointer list-none px-3 py-3 text-[#173f73]">
-      <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-       <span className="min-w-0"><b className="block break-words text-sm">{d.name}</b><span className="text-xs">{d.totals.games} กระดาน · ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</span></span>
+     <summary className="min-h-14 cursor-pointer list-none px-3 py-3 lg:px-5 lg:py-4 text-[#173f73]">
+      <span className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 lg:p-3">
+       <span className="min-w-0"><b className="block break-words text-sm lg:text-base">{d.name}</b><span className="text-xs lg:text-sm">{d.totals.games} กระดาน · ชนะ {d.totals.wins} แพ้ {d.totals.losses} เสมอ {d.totals.draws}</span></span>
        <span className="text-right text-xs"><span className="block font-bold text-[#765600]">{d.placings.length?d.placings.map(p=>`${p.pool?`${p.pool} · `:''}อันดับ ${p.place}${p.award?` · ${p.award}`:''}`).join(' / '):'ยังไม่มีอันดับยืนยัน'}</span><span className="mt-1 block text-[#1357a2]">ดูรายละเอียด ▾</span></span>
       </span>
      </summary>

@@ -32,7 +32,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
   const items: Item[] = [
     { label: "ประวัติ", sub: "การแข่งขัน", href: historyHref, icon: "history" },
     { label: "ผลงาน", sub: "และรางวัล", href: historyHref, icon: "achievement" },
-    { label: "ใบประกาศ", href: competitionProfile, icon: "certificate" },
+    { label: "ใบประกาศ", href: competitionProfile ? `${competitionProfile}#athlete-certificates` : publicHistory ? `${publicHistory}#athlete-certificates` : null, icon: "certificate" },
     { label: "เงินรางวัล", href: "/account/prizes", icon: "prize" },
     { label: "บัญชีรับเงิน", href: "/account/prizes", icon: "bank" },
     { label: "เอกสาร", href: "/account/payouts", icon: "document" },
