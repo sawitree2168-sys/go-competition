@@ -40,7 +40,7 @@ export default async function HistoryPage({params}:{params:Promise<{goId:string}
  const certs=(certResult?.error?[]:certResult?.data??[]) as Cert[];
  return <PublicPage fullWidth icon="athlete" title="โปรไฟล์นักกีฬา" sub="ประวัติการแข่งขันและอันดับที่ได้รับทุกปี" current="/athletes" hero={<AthleteHomeBanner/>}>
   <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
-  <div className="mt-3"><HistoryProfileMobile profile={p} kyu={kyu} hasCertificates={certs.length>0||!!crew}/></div>
+  <div className="mt-3"><HistoryProfileMobile profile={p} kyu={kyu}/></div>
   <div className="mx-auto max-w-2xl"><KyuPlacings data={kyu}/></div>
   <div id="athlete-certificates" className="mx-auto mt-4 max-w-2xl scroll-mt-24">
     {athleteId&&certs.length>0&&<section className="rounded-2xl border-2 border-[#2f6fc4] bg-white p-4"><h2 className="mb-2 text-lg font-bold text-[#0f3570]">ใบประกาศการแข่งขัน</h2><Certificates certs={certs} name={p.full_name} athleteId={athleteId}/></section>}

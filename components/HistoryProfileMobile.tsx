@@ -67,7 +67,7 @@ function Table({head,children,cols}:{head:React.ReactNode[];children:React.React
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
-export default function HistoryProfileMobile({profile:all,kyu=null,hasCertificates=false}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData;hasCertificates?:boolean}){
+export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData}){
   const [year,setYear]=useState('all');
   const kyuResults=kyu?.results??[];
   const years=[...new Set([...kyuResults.flatMap(r=>r.d?[Number(r.d.slice(0,4))]:[]),...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
@@ -106,7 +106,6 @@ export default function HistoryProfileMobile({profile:all,kyu=null,hasCertificat
           <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
           {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
           {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</span>}
-          {hasCertificates&&<a href="#athlete-certificates" className="mt-2 flex min-h-10 w-fit items-center gap-2 rounded-lg bg-[#ffdfa0] px-3 text-sm font-bold text-[#302009] hover:bg-[#fff0be] lg:mt-3 lg:px-4 lg:text-base">ดูใบประกาศ <span aria-hidden="true">↓</span></a>}
         </div>
       </div>
       <div className="mt-3 grid grid-cols-4 gap-1.5 text-center lg:mt-0 lg:gap-2.5">

@@ -40,7 +40,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
         <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/athletes" /></div>
         <AthleteHomeBanner/>
         <div className="site-profile px-4 pt-4 sm:px-8">
-          <HistoryProfileMobile profile={profile} kyu={kyu} hasCertificates={data.certs.length+data.crew.length>0} />
+          <HistoryProfileMobile profile={profile} kyu={kyu} />
           <div className="mx-auto max-w-2xl">
             <KyuPlacings data={kyu ?? null} />
             <div id="athlete-certificates" className="scroll-mt-24">
