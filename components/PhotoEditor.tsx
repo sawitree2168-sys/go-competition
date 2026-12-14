@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import PhotoCropper from "@/app/tournaments/[id]/_ui/PhotoCropper";
 import AthleteAvatar from "@/components/AthleteAvatar";
@@ -37,10 +38,18 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [savedAction, setSavedAction] = useState<Action | null>(null);
+  const status = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const pickedSlot = useRef<Slot>(0);
   const saving = useRef(false);
   const permitted = mode === "self" ? consent : reason.trim().length >= 4;
+
+  useEffect(() => {
+    if (!savedAction) return;
+    status.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    status.current?.focus({ preventScroll: true });
+  }, [savedAction]);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +72,7 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
     if (f.type && !TYPES.includes(f.type)) { setMessage("รองรับรูป JPG, PNG, WebP หรือ HEIC"); return; }
     if (f.size > 15 * 1024 * 1024) { setMessage("ไฟล์ใหญ่เกิน 15 MB"); return; }
     setFile(f);
+    setSavedAction(null);
   }
 
   async function save(slot: Slot, action: Action, blob?: Blob) {
@@ -70,6 +80,7 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
     if (!db || !photos || !permitted || saving.current) return;
     saving.current = true;
     setBusy(true);
+    setSavedAction(null);
     setMessage("");
     try {
       let path: string | null = null;
@@ -96,6 +107,7 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
       setPhotos(saved);
       setReason("");
       setMessage(action === "promote" ? "ตั้งรูปหลักแล้ว" : action === "remove" ? "นำรูปออกแล้ว" : "บันทึกรูปแล้ว");
+      setSavedAction(action);
       onSaved(saved.primary);
     } catch (error) {
       setMessage(explain(error instanceof Error ? error.message : String(error)));
@@ -112,6 +124,14 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
         <p className="text-lg font-bold">{name}</p>
         <p className="text-sm text-[var(--gt-muted)]">{goId}</p>
       </div>
+      {(busy || message) && <div ref={status} tabIndex={-1} role="status" aria-live="polite"
+        className={`scroll-mt-24 rounded-xl border p-4 text-sm ${savedAction ? "border-green-600 bg-green-50 text-green-900" : "border-[var(--gt-line)] bg-[var(--gt-surface-2)]"}`}>
+        <p className="font-semibold">{busy ? "กำลังบันทึกรูป กรุณารอสักครู่…" : savedAction ? `✓ ${message}` : message}</p>
+        {savedAction && mode === "self" && <>
+          <p className="mt-1">บันทึกเรียบร้อยแล้ว สามารถกลับไปดูโปรไฟล์ได้เลย</p>
+          <Link href="/account" prefetch={false} className="gt-cta-btn mt-3 inline-flex min-h-11 items-center justify-center px-4">กลับไปดูโปรไฟล์ของฉัน</Link>
+        </>}
+      </div>}
       {mode === "self" ? (
         <label className="flex items-start gap-3 rounded-xl bg-[var(--gt-surface-2)] p-3 text-sm">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0" />
@@ -156,7 +176,6 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
         })}
       </div>
       {photos && legacyPrimary && <p className="text-sm text-[var(--gt-muted)]">นำรูปหลักเดิมออกก่อนตั้งรูปเพิ่มเติมเป็นรูปหลัก</p>}
-      {(busy || message) && <p role="status" aria-live="polite" className="text-sm font-semibold">{busy ? "กำลังบันทึก…" : message}</p>}
       {file && <PhotoCropper file={file} onCancel={() => setFile(null)} onDone={(blob) => { setFile(null); void save(pickedSlot.current, "add", blob); }} />}
     </div>
   );
