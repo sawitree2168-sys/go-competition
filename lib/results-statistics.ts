@@ -56,8 +56,8 @@ export function historicalAward(placing: Placing): Placing {
   return { ...placing, award: placing.place === 1 ? 'ถ้วยรางวัลและเงินรางวัล' : 'เงินรางวัล', award_confirmed: true };
 }
 
-/** Count explicitly named registry prizes. Numeric placings alone do not establish an award. */
-export function registryAwardCount(profile:AthleteHistoryProfile, rows:{d:string|null;e:string;t:string}[], year:string) {
+/** Association podium records and explicitly named prizes are confirmed achievements. */
+export function registryAwardCount(profile:AthleteHistoryProfile, rows:{d:string|null;e:string;t:string;p?:number|null}[], year:string) {
  const eventKey=(name:string,date:string|null)=>`${date??''}|${name.replace(/\s*\(\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*\)\s*$/,'').trim().toLowerCase().replace(/\s+/g,' ')}`;
  if(!rows.length)return 0;
  const events=new Map(profile.games.map(g=>[g.event_id,eventKey(g.title,g.event_date)]));
@@ -66,7 +66,8 @@ export function registryAwardCount(profile:AthleteHistoryProfile, rows:{d:string
  const counted=new Set<string>();
  for(const row of rows){
   if(year!=='all'&&row.d?.slice(0,4)!==year)continue;
-  if(!/เหรียญ(?:ทองแดง|ทอง|เงิน)|ถ้วยรางวัล/.test(row.t))continue;
+  const podium=row.p!=null&&[1,2,3].includes(row.p)&&/^ที่\s*[123](?:\s|$)/.test(row.t.trim());
+  if(!podium&&!/เหรียญ(?:ทองแดง|ทอง|เงิน)|ถ้วยรางวัล/.test(row.t))continue;
   const key=eventKey(row.e,row.d);
   if(!recorded.has(key))counted.add(`${key}|${row.t.trim()}`);
  }

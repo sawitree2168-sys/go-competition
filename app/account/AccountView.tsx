@@ -22,7 +22,7 @@ import { modesFromAccess } from "@/lib/modes.mjs";
 type Easy = { kind: string; name: string; using_default: boolean; has_recovery: boolean } | null;
 type Athlete = { id: string; go_id: string; name: string; rank: string | null; has_profile: boolean };
 type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null; multi: boolean };
-type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null; school: string | null };
+type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null; school: string | null; academies: string[] };
 type Summary = { stats: HistoryStats | null; level: string | null; rank: string | null; division_kyu: number | null; institution: string | null };
 type DisplayLevel = { dan: boolean; dan_rank: string | null; kyu: number | null };
 
@@ -54,12 +54,13 @@ export default function AccountView() {
         multi: modesFromAccess(access).length > 1,
       });
       if (!athlete) return;
-      const [photo, level, history, summary] = await Promise.all([
+      const [photo, level, history, summary, academies] = await Promise.all([
         db.rpc("gt_my_photo_v1"),
         db.rpc("gt_my_level_v1"),
         db.rpc("gt_history_stats_v1", { p_go_ids: [athlete.go_id], p_year: null }),
         // Same numbers as the public profile page (central history + this site's results).
         fetch(`/api/athletes/summary?id=${athlete.id}`).then((r) => (r.ok ? r.json() as Promise<Summary> : null)).catch(() => null),
+        db.rpc("gt_my_student_academies_v1"),
       ]);
       const lv = level.data as DisplayLevel | null;
       const central = (history.data?.[athlete.go_id] ?? null) as HistoryStats | null;
@@ -73,6 +74,7 @@ export default function AccountView() {
         rank: rank || null,
         history: stats && stats.games > 0 ? stats : central,
         school: summary?.institution ?? null,
+        academies: !academies.error && academies.data?.ok ? (academies.data.mine as {name:string}[]).map(a=>a.name) : [],
       });
     });
     return () => { active = false; };
@@ -129,7 +131,7 @@ export default function AccountView() {
           roles={["นักกีฬา",
             ...(me.referee.length > 0 && me.easy?.kind !== "referee" ? ["กรรมการ"] : []),
             ...(me.events.length > 0 ? ["แอดมินจับคู่ประจำงาน"] : []),
-            ...(me.institution ? [me.institution] : [])]} />
+            ...new Set([...(details?.athleteId === me.athlete.id ? details.academies : []), ...(me.institution ? [me.institution] : [])])]} />
       ) : <section className="gt-card p-5">
         <p className="text-sm text-[var(--gt-muted)]">บัญชีของฉัน</p>
         <h1 className="text-2xl font-bold">{me.name}</h1>
