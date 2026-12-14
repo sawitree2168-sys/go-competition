@@ -1,5 +1,6 @@
 'use client';
-import {Fragment,useMemo,useState} from 'react';
+import {Fragment,useEffect,useMemo,useState} from 'react';
+import {publicDb} from '@/app/tournaments/[id]/_ui/data';
 import AthleteEventResults,{GameOpponent} from './AthleteEventResults';
 import {resultTotals,resultOpponents,resultDevelopment,registryAwardCount} from '@/lib/results-statistics';
 import Link from 'next/link';
@@ -68,6 +69,16 @@ function Table({head,children,cols,compact=false}:{head:React.ReactNode[];childr
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
 export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData}){
+  const [currentPhoto,setCurrentPhoto]=useState<{goId:string;url:string|null}|null>(null);
+  useEffect(()=>{
+    let active=true;
+    const db=publicDb();
+    if(db)void Promise.resolve(db.rpc('gt_history_primary_photos_v1',{p_go_ids:[all.go_id]})).then(({data,error})=>{
+      if(active&&!error&&data)setCurrentPhoto({goId:all.go_id,url:data[all.go_id]??null});
+    }).catch(()=>{/* Keep the server-rendered photo when the refresh is unavailable. */});
+    return ()=>{active=false;};
+  },[all.go_id]);
+  const photo=currentPhoto?.goId===all.go_id?currentPhoto.url:all.photo;
   const [year,setYear]=useState('all');
   const kyuResults=kyu?.results??[];
   const years=[...new Set([...kyuResults.flatMap(r=>r.d?[Number(r.d.slice(0,4))]:[]),...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
@@ -98,10 +109,14 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
   const lv=p.level_history;const path=[...new Set((lv?.items??[]).map(i=>i.level_at_time).filter((x):x is string=>!!x))];
   const tabs:[Tab,string][]=[['events','ผลงาน'],['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
   return <div className="mx-auto max-w-6xl space-y-3 lg:space-y-5">
+    <nav aria-label="กลับไปโปรไฟล์" className="flex flex-wrap gap-2">
+      <Link href="/account" prefetch={false} className="gt-cta-btn inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold">← โปรไฟล์ของฉัน</Link>
+      <Link href="/dan" className="gt-outline-btn inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold">ทำเนียบนักกีฬา</Link>
+    </nav>
     <label className="flex items-center justify-end gap-2 text-sm font-semibold lg:text-base text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>
     <section data-template-profile-header className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-x-8 lg:gap-y-4 lg:bg-gradient-to-br lg:from-[#0b2e65] lg:via-[#124785] lg:to-[#1768bd] lg:p-7">
       <div className="flex items-center gap-3.5 lg:gap-5">
-        <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90 lg:h-36 lg:w-32 lg:border-[#f5d279]"><AthleteAvatar src={p.photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
+        <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90 lg:h-36 lg:w-32 lg:border-[#f5d279]"><AthleteAvatar key={photo??'default'} src={photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
         <div className="min-w-0">
           <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
           {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
