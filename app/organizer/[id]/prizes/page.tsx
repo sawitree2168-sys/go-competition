@@ -88,6 +88,24 @@ function Prizes({ id }: { id: string }) {
     const ok = await action.run(() => staffDb()!.rpc("gt_staff_set_prizes_open_v1", { p_tournament: id, p_open: next }));
     if (ok) await load();
   };
+  const replaceSlip = async (w: Winner, file: File) => {
+    const ext = ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" } as Record<string, string>)[file.type];
+    if (!ext || !file.size) return window.alert("กรุณาเลือกไฟล์ JPG, PNG, WebP หรือ PDF ที่เปิดได้");
+    if (!window.confirm(`เปลี่ยนสลิปของ ${w.name} ยอด ${baht(w.paid_amount ?? w.cash)} เป็นไฟล์ ${file.name}?\nสถานะ ยอดเงิน และเวลาบันทึกเดิมจะไม่เปลี่ยน`)) return;
+    const ok = await action.run(async () => {
+      const db = staffDb()!;
+      const path = `prize-slip/${crypto.randomUUID()}.${ext}`;
+      const up = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+      if (up.error) throw up.error;
+      return await db.rpc("gt_staff_replace_prize_slip_v1", {
+        p_division: w.division_id, p_athlete: w.athlete_id, p_previous: w.slip_path,
+        p_slip: path, p_paid_at: w.paid_at,
+      });
+    });
+    if (!ok) return window.alert("ยังยืนยันการเปลี่ยนสลิปไม่ได้ กรุณาโหลดหน้าใหม่เพื่อตรวจสอบ");
+    await load();
+    window.alert(`บันทึกสลิปของ ${w.name} แล้ว`);
+  };
   const mark = async (w: Winner, what: "trophy" | "paid", done: boolean, slip?: File) => {
     let slipPath: string | null = null;
     if (slip) {
@@ -224,7 +242,18 @@ function Prizes({ id }: { id: string }) {
                     ? <button type="button" onClick={() => mark(w, "trophy", false)} disabled={action.busy} className="min-h-11 rounded-xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] px-4 font-semibold">✓ มอบ{prizeItemText(w.item ?? "trophy").replace(/^\S+ /, "")}แล้ว · {when(w.trophy_given_at)}</button>
                     : <button type="button" onClick={() => mark(w, "trophy", true)} disabled={action.busy} className="gt-outline-btn min-h-11 px-4 font-semibold">{prizeItemText(w.item ?? "trophy").split(" ")[0]} มอบ{prizeItemText(w.item ?? "trophy").replace(/^\S+ /, "")}แล้ว</button>)}
                   {w.cash > 0 && (w.paid_at
-                    ? <span className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => mark(w, "paid", false)} disabled={action.busy} className="min-h-11 rounded-xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] px-4 font-semibold">✓ โอนแล้ว {baht(w.paid_amount ?? w.cash)} · {when(w.paid_at)}</button>{w.slip_path && <PrivateImage path={w.slip_path} label="สลิป" />}</span>
+                    ? <span className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => mark(w, "paid", false)} disabled={action.busy} className="min-h-11 rounded-xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] px-4 font-semibold">✓ โอนแล้ว {baht(w.paid_amount ?? w.cash)} · {when(w.paid_at)}</button>
+                      <button type="button" disabled={action.busy} className="gt-outline-btn min-h-11 px-4 font-semibold" onClick={() => {
+                        const input = document.createElement("input");
+                        input.type = "file";
+                        input.accept = "image/jpeg,image/png,image/webp,application/pdf";
+                        input.onchange = () => {
+                          const file = input.files?.[0];
+                          if (file) void replaceSlip(w, file);
+                        };
+                        input.click();
+                      }}>{w.slip_path ? "✏️ เปลี่ยนสลิป" : "📎 เพิ่มสลิป"}</button>
+                      {w.slip_path && <PrivateImage key={w.slip_path} path={w.slip_path} label="สลิป" />}</span>
                     : <>
                       <button type="button" onClick={() => { if (window.confirm(`บันทึกว่าโอน ${baht(w.cash)} ให้ ${w.name} แล้ว?`)) void mark(w, "paid", true); }} disabled={action.busy} className="gt-cta-btn min-h-11 px-4 font-semibold">💸 โอนแล้ว</button>
                       <label className="gt-outline-btn inline-flex min-h-11 cursor-pointer items-center px-4 font-semibold">📎 โอนแล้ว + แนบสลิป
