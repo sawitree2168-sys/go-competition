@@ -7,7 +7,8 @@ import { Shell } from "./[id]/_ui/chrome";
 import SiteBar from "./[id]/_ui/SiteBar";
 import { publicDb } from "./[id]/_ui/data";
 import EventBrowser, { type EventCard } from "./EventBrowser";
-import { loadResults } from "@/lib/public-site";
+import type { Board } from "../dan/DanBoard";
+import { loadResults, loadNews } from "@/lib/public-site";
 import { eventPoster } from "@/lib/event-organizers";
 import { divisionKey } from "@/lib/division-display";
 import PosterArchive from "@/components/PosterArchive";
@@ -61,8 +62,48 @@ async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
 }
 
 /** The competition list ("การแข่งขันทั้งหมด"); also the home page. */
+type Notice = { title: string; date: string; href: string; label: string };
+
+async function homeNotices(): Promise<Notice[]> {
+  const db = publicDb();
+  if (!db) return [];
+  const [news, dan] = await Promise.allSettled([loadNews(db,30,false), db.rpc("gt_dan_board_v1")]);
+  const rows: Notice[] = [];
+  if (news.status === "fulfilled") for (const n of news.value) {
+    if (n.date) rows.push({title:n.title, date:n.date, href:n.href, label:n.kind==="registration"?"รับสมัคร":"ประกาศ"});
+  }
+  const latest = dan.status==="fulfilled" ? (dan.value.data as Board | null)?.announcements?.[0] : null;
+  if (latest) rows.push({title:"ขอแสดงความยินดีกับ "+latest.name+" · เลขดั้ง "+latest.dan?.toLocaleString("en-US"),date:latest.announced_on,href:"/dan?tab=new",label:"ดั้งใหม่"});
+  return rows;
+}
+
+function HomeNews({rows,archive}:{rows:Notice[];archive:ArchivePoster[]}) {
+  const today = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const results = archive.filter(a=>a.event_date && a.event_date<=today && a.games>0).slice(0,3)
+    .map(a=>({title:"ผลการแข่งขัน "+a.title, date:a.event_date!, href:a.href, label:"ผลแข่งขัน"}));
+  const items = [...rows,...results].filter(n=>/^\d{4}-\d{2}-\d{2}/.test(n.date) && n.date<=today && Number.isFinite(Date.parse(n.date.slice(0,10)))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+  const fmt = new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"});
+  return <section aria-labelledby="home-news" className="my-5 overflow-hidden rounded-xl border border-blue-200 bg-white shadow-sm">
+    <div className="flex items-center justify-between gap-2 border-b-2 border-amber-400 bg-gradient-to-r from-blue-800 to-blue-950 px-4 py-2.5">
+      <h2 id="home-news" className="flex items-center gap-2 text-lg font-bold !text-white">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffdb78" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6M5 15l2 6h3l-2-6"/></svg>ประกาศข่าว
+      </h2>
+      <Link href="/news" className="text-sm font-semibold !text-white hover:underline">ดูข่าวทั้งหมด →</Link>
+    </div>
+    <ul className="m-0 list-none divide-y divide-blue-100 p-0">
+      {items.map((n,i)=><li key={n.href+i}><Link href={n.href} className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-blue-50 focus-visible:outline-offset-[-3px] sm:grid-cols-[7rem_1fr_auto_auto]">
+        <span className="rounded-md bg-amber-100 px-2 py-1 text-center text-xs font-bold text-amber-950 sm:text-sm">{n.label}</span>
+        <span className="col-span-2 col-start-1 row-start-2 break-words font-semibold text-blue-950 group-hover:underline sm:col-span-1 sm:col-start-2 sm:row-start-1">{n.title}</span>
+        <time dateTime={n.date} className="whitespace-nowrap text-sm text-slate-600">{fmt.format(new Date(n.date.slice(0,10)))}</time>
+        <span aria-hidden="true" className="col-start-3 row-span-2 row-start-1 text-xl text-blue-700 sm:col-start-4 sm:row-span-1">›</span>
+      </Link></li>)}
+    </ul>
+    {!items.length && <Link className="block p-4 text-blue-900" href="/news">ติดตามข่าวสารและผลการแข่งขัน →</Link>}
+  </section>;
+}
+
 export async function TournamentList({ current }: { current: string }) {
-  const archive = await loadPosterArchive();
+  const [archive, notices] = await Promise.all([loadPosterArchive(), current === "/" ? homeNotices() : Promise.resolve([])]);
   const events = await loadEvents(archive);
   return (
     <div className="min-h-screen">
@@ -88,7 +129,7 @@ export async function TournamentList({ current }: { current: string }) {
             )}
           </section>
           <div className="gt-directory-content relative mx-auto max-w-6xl px-4 sm:px-8">
-            {current === "/" && <SiteShortcuts />}
+            {current === "/" && <><SiteShortcuts /><HomeNews rows={notices} archive={archive} /></>}
             {current === "/" && <SubmitResultsBanner className="my-5" />}
             {current === "/" && <AlbumStrip />}
             {current === "/" && <PosterArchive events={archive} home compactOnMobile />}
@@ -97,7 +138,7 @@ export async function TournamentList({ current }: { current: string }) {
             </div>
             {current !== "/" && <div className="mt-10"><PosterArchive events={archive} home compactOnMobile /></div>}
           </div>
-          {current === "/" && <section className="site-main"><h2 className="site-section-title">ข่าวสารและประกาศ</h2><div className="site-shortcuts"><Link href="/news">ข่าวสารและผลล่าสุด →</Link><Link href="/results/submit">ส่งภาพผลการแข่งขัน →</Link></div></section>}
+
           <SiteFooter/>
         </div>
       </Shell>
