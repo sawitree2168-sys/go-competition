@@ -1,9 +1,8 @@
 import MenuIcon from "@/components/MenuIcon";
 import Link from 'next/link';
 import AthleteDirectorySection from '@/components/AthleteDirectorySection';
-import { PresentationBanner, Sponsors } from '@/components/Presentation';
+import { PresentationBanner } from '@/components/Presentation';
 import { defaultPresentation, normalizePresentation } from '@/lib/site-presentation';
-import { loadTgsSponsors } from '@/lib/tgs-sponsors';
 import "../tournaments/directory.css";
 import "./dan.css";
 import { SiteFooter } from "@/components/SiteDesign";
@@ -43,8 +42,6 @@ export default async function DanPage({ searchParams }: {
   const [board, ranking] = await load().catch(() => [null, null] as [Board | null, Ranking | null]);
   const config = await loadPresentation().catch(() => null);
   const presentation = config ? normalizePresentation(config) : defaultPresentation;
-  // Sponsors come from the TGS sponsor sheet; the list saved in the admin panel is the backup.
-  const sheetSponsors = await loadTgsSponsors().catch(() => null);
   return (
     <div className="min-h-screen">
       <Shell wide>
@@ -68,7 +65,6 @@ export default async function DanPage({ searchParams }: {
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
               : board ? <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} hideTabs={tab === 'new'} />
               : <p role="alert" className="gt-card p-6">ยังโหลดข้อมูลสมาคมไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
-            <Sponsors items={sheetSponsors ?? presentation.sponsors}/>
           </main>
           <SiteFooter />
         </div>

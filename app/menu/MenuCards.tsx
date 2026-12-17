@@ -23,6 +23,7 @@ const groups:{title:string;items:Item[]}[]=[
  {label:'ข่าวสาร',href:'/news',icon:'news',desc:'ข่าวประกาศและกิจกรรมล่าสุด'},
  {label:'อัลบั้มภาพการแข่งขัน',href:'/gallery',icon:'gallery',desc:'ดูและดาวน์โหลดรูปจากการแข่งขัน'},
  {label:'เอกสารดาวน์โหลด',href:'/documents',icon:'documents',desc:'ดาวน์โหลดเอกสารและแบบฟอร์ม'},
+ {label:'ผู้สนับสนุน',href:'/sponsors',icon:'heart',desc:'ผู้สนับสนุนอย่างเป็นทางการ สินค้า บริการ และเว็บไซต์'},
  {label:'หน้าสถาบัน',href:'/institution',icon:'school',desc:'ดูแลนักเรียนและติดตามการแข่งขัน'}]}
 ];
 const quick:Item[]=[{label:'เข้าสู่ระบบ',href:'/login',icon:'athlete',desc:'บัญชีนักกีฬา ครู และผู้จัด'},{label:'ส่งผลการแข่งขัน',href:'/results/submit',icon:'upload',desc:'ส่งผลเพื่อเก็บประวัตินักกีฬา'},{label:'เกี่ยวกับและติดต่อ',href:'/about',icon:'faq',desc:'รู้จักเว็บไซต์และติดต่อทีมงาน'},{label:'คำถามที่พบบ่อย',href:'/faq',icon:'faq',desc:'คำแนะนำการใช้งาน'},{label:'หน้าแรก',href:'/',icon:'home',desc:'ภาพรวม GO TOURNAMENT'}];
@@ -51,7 +52,7 @@ export default function MenuCards(){
   window.setTimeout(()=>router.push(href),280);
  };
  const matches=(a:Item)=>!query||norm(`${a.label}${a.desc}`).includes(query);
- const adminGroups=isPlatformAdmin(staff)?[{title:'แอดมิน',items:[{label:'ตรวจผลที่ผู้ปกครองส่ง',href:'/organizer/platform#photo-inbox',icon:'gallery' as const,desc:'เปิดภาพวอลล์ลิสต์ ตรวจสอบและอนุมัติผลที่ผู้ปกครองและคุณครูส่งมา'},{label:'ศูนย์ควบคุม ELO Rating',href:'/organizer/elo',icon:'stats' as const,desc:'คะแนนฉบับร่าง (ยังไม่เผยแพร่) ค้นหา ดูประวัติ เปรียบเทียบเวอร์ชัน คำนวณย้อนหลัง และย้อนคืน'}]}]:[];
+ const adminGroups=isPlatformAdmin(staff)?[{title:'แอดมิน',items:[{label:'จัดการผู้สนับสนุนเว็บไซต์',href:'/organizer/sponsors',icon:'heart' as const,desc:'เพิ่ม แก้ไข จัดลำดับ พรีวิว เผยแพร่ และดูสถิติ'},{label:'ตรวจผลที่ผู้ปกครองส่ง',href:'/organizer/platform#photo-inbox',icon:'gallery' as const,desc:'เปิดภาพวอลล์ลิสต์ ตรวจสอบและอนุมัติผลที่ผู้ปกครองและคุณครูส่งมา'},{label:'ศูนย์ควบคุม ELO Rating',href:'/organizer/elo',icon:'stats' as const,desc:'คะแนนฉบับร่าง (ยังไม่เผยแพร่) ค้นหา ดูประวัติ เปรียบเทียบเวอร์ชัน คำนวณย้อนหลัง และย้อนคืน'}]}]:[];
  const visible=[...adminGroups,...groups].map(g=>({...g,items:g.items.filter(matches)})).filter(g=>g.items.length);
  const links=quick.filter(matches);const count=visible.reduce((n,g)=>n+g.items.length,0)+links.length;
  return <><div className="menu-intro"><div><h1>เมนูทั้งหมด</h1><p>ทุกบริการหมากล้อมในที่เดียว</p></div><div className="menu-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><label className="sr-only" htmlFor="menu-search">ค้นหาเมนู</label><input id="menu-search" type="search" placeholder="ค้นหาเมนูที่ต้องการ…" value={q} onChange={e=>setQ(e.target.value)}/></div></div>

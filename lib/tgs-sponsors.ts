@@ -1,11 +1,11 @@
 import { unstable_cache } from 'next/cache';
-import { defaultPresentation, safeMedia, type Presentation } from '@/lib/site-presentation';
+import { driveLogo, SAMPLE_SPONSORS, safeHttps, type Sponsor } from '@/lib/sponsors';
 
 /**
  * Sponsor logos come straight from the TGS sponsor sheet ("TGS 2026 - Sponsors", tab "Sponsors")
  * and the original files in its Google Drive folder — nothing is uploaded again here.
  * Read only: this site never writes to the sheet or the Drive files.
- * If the sheet can't be read, the page keeps using the sponsors saved in the admin panel.
+ * Used by the admin page's "นำเข้าจากชีต TGS" button; visitors read the published list from the database.
  */
 export const TGS_SPONSOR_SHEET_ID = '1hmJAaCB1NACEJ336j-BvwpA11KgiDXONAngV8BhrhfI';
 const SHEET_CSV = `https://docs.google.com/spreadsheets/d/${TGS_SPONSOR_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Sponsors`;
@@ -19,9 +19,6 @@ const REPLACED_FILES: Record<string, string> = {
   '13Cx06P0rcdY6-4Mf2jJGnKD5_z6e5K0C': '1j0E6_LtHZMYC6kwzQkEPBJBTX-6oQ5Qt',
 };
 
-export type SponsorItem = Presentation['sponsors'][number] & { fallback?: string };
-
-export const driveLogo = (fileId: string) => `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId)}&sz=w500`;
 
 /** Minimal CSV reader (quoted fields, doubled quotes, commas and line breaks inside quotes). */
 export function parseCsv(text: string): string[][] {
@@ -46,26 +43,29 @@ export function parseCsv(text: string): string[][] {
 const FILE_ID = /^[A-Za-z0-9_-]{10,100}$/;
 
 /** Turns the sheet's rows into the sponsor list shown on the site (active only, by displayOrder). */
-export function sponsorsFromCsv(text: string): SponsorItem[] {
+export function sponsorsFromCsv(text: string): Sponsor[] {
   const [header, ...rows] = parseCsv(text);
   if (!header) return [];
   const col = (name: string) => header.findIndex(h => h.trim().toLowerCase() === name.toLowerCase());
-  const c = { name: col('name'), file: col('driveFileId'), web: col('websiteUrl'), order: col('displayOrder'), active: col('active') };
+  const c = { id: col('id'), name: col('name'), file: col('driveFileId'), web: col('websiteUrl'), order: col('displayOrder'), active: col('active') };
   if (c.name < 0 || c.file < 0) return [];
   // Local copies already on this site, keyed by Drive file id, are only a backup if Google is slow.
-  const local = new Map(defaultPresentation.sponsors.map(s => [s.id, s.logo]));
+  const local = new Map(SAMPLE_SPONSORS.filter(s => s.driveFileId && s.fallback).map(s => [s.driveFileId!, s.fallback!]));
   return rows
     .map(r => {
       const sheetId = (r[c.file] ?? '').trim();
       const fileId = REPLACED_FILES[sheetId] ?? sheetId;
       const order = Number(r[c.order] ?? '');
+      const sheetRow = (r[c.id] ?? '').trim();
       return {
-        id: fileId,
+        id: sheetRow ? `tgs-${sheetRow.toLowerCase().replace(/[^a-z0-9-]/g, '')}` : `tgs-${fileId}`,
         name: (r[c.name] ?? '').trim().slice(0, 120),
         logo: FILE_ID.test(fileId) ? driveLogo(fileId) : '',
-        href: safeMedia((r[c.web] ?? '').trim()),
-        enabled: c.active < 0 || (r[c.active] ?? '').trim().toUpperCase() === 'TRUE',
+        driveFileId: FILE_ID.test(fileId) ? fileId : undefined,
         fallback: local.get(fileId),
+        website: safeHttps(r[c.web]), description: '', products: '', services: '', video: '',
+        enabled: c.active < 0 || (r[c.active] ?? '').trim().toUpperCase() === 'TRUE',
+        startsAt: null, endsAt: null, sample: true, source: `TGS 2026 - Sponsors${sheetRow ? ' · ' + sheetRow : ''}`,
         order: Number.isFinite(order) && (r[c.order] ?? '').trim() !== '' ? order : 9999,
       };
     })
@@ -75,7 +75,7 @@ export function sponsorsFromCsv(text: string): SponsorItem[] {
     .map(({ order, ...s }) => { void order; return s; });
 }
 
-async function fetchSheetSponsors(): Promise<SponsorItem[] | null> {
+async function fetchSheetSponsors(): Promise<Sponsor[]> {
   const res = await fetch(SHEET_CSV, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
   if (!res.ok) throw new Error(`sponsor sheet ${res.status}`); // errors are not cached
   const list = sponsorsFromCsv(await res.text());
