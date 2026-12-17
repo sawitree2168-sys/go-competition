@@ -5,7 +5,7 @@ import {useEffect,useState} from "react";
 
 const colors = {"ทั้งหมด":"#132f67","ดั้งใหม่":"#ffb900","ผลแข่งขัน":"#1263eb","รับสมัคร":"#039455","ประกาศ":"#7936cd"};
 type Category = keyof typeof colors;
-export type Notice = {title:string; date:string; href:string; label:Exclude<Category,"ทั้งหมด">; image?:string|null};
+export type Notice = {title:string; date:string; href:string; label:Exclude<Category,"ทั้งหมด">; image?:string|null; description?:string|null};
 const months="มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม".split(" ");
 const fmt=new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"2-digit",timeZone:"Asia/Bangkok"});
 const key="gt.home.news.view";
@@ -78,6 +78,14 @@ export default function HomeNews({items}:{items:Notice[]}) {
  .gt-bulletin .lines time{grid-column:2;align-self:start;font-size:12px}
  .gt-bulletin .lines b{grid-column:3;grid-row:1/3}
  }
+ .gt-bulletin .tiles .elo-feature{border:2px solid #eab308;box-shadow:0 2px 7px #d6a90030}
+ .gt-bulletin .tiles .elo-feature .thumb{aspect-ratio:4/3}
+ .gt-bulletin .tiles .elo-feature .headline{font-weight:800;-webkit-line-clamp:unset}
+ .gt-bulletin .news-summary{font-size:13px;line-height:1.45;margin:3px 0 8px;color:#334155}
+ .gt-bulletin .news-footer{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-top:auto}
+ .gt-bulletin .news-cta{background:#ffda55;color:#102c5d;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:700}
+ .gt-bulletin .news-tag{position:absolute;top:5px;left:5px;background:#7936cd;color:white;border:1px solid white;border-radius:20px;padding:2px 6px;font-size:11px;font-weight:700}
+ @media(max-width:760px){.gt-bulletin .news-summary{font-size:11px}.gt-bulletin .news-cta{font-size:10px;padding:3px 5px}.gt-bulletin .lines .news-footer{grid-column:2;align-self:start}.gt-bulletin .news-tag{font-size:9px}}
  `}</style>
  <div className="flex items-center justify-between gap-2 border-b-2 border-amber-400 bg-gradient-to-r from-blue-800 to-blue-950 px-4 py-2.5">
  <h2 id="home-news" className="flex items-center gap-2 text-lg font-bold !text-white"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffdb78" strokeWidth="1.8"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6M5 15l2 6h3l-2-6"/></svg>ประกาศข่าว</h2>
@@ -89,11 +97,11 @@ export default function HomeNews({items}:{items:Notice[]}) {
  <select aria-label="ปีข่าว" value={year} onChange={e=>{setYear(e.target.value);expand(false)}}><option value="">ทุกปี</option>{years.map(y=><option value={y} key={y}>ปี {Number(y)+543}</option>)}</select></div>
  <div className="grouping views ml-auto" role="group" aria-label="มุมมองข่าว">{["การ์ด","ลิสต์"].map((v,i)=><button key={v} aria-label={v} title={v} aria-pressed={list===Boolean(i)} onClick={()=>choose(Boolean(i))}><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={i?"M2 3h3v3H2zM7 3h11v3H7zM2 9h3v3H2zM7 9h11v3H7zM2 15h3v3H2zM7 15h11v3H7z":"M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"}/></svg><span>{v}</span></button>)}</div></div>
  <div className={(list?"lines":"tiles")+(expanded?"":" collapsed")}>
- {(expanded?rows:rows.slice(0,pageSize)).map((n,i)=><Link prefetch={false} key={n.href+n.date+i} href={n.href} title={n.title}>
+ {(expanded?rows:rows.slice(0,pageSize)).map((n,i)=><Link prefetch={false} key={n.href+n.date+i} href={n.href} title={n.title} className={n.href==="/elo-rating"?"elo-feature":undefined}>
  <span className={n.label!=="ดั้งใหม่" && n.image && !n.image.startsWith("/posters/stock/")?"thumb full-poster":"thumb"}>
  <img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":n.image?.startsWith("/posters/stock/")?"stock-news":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/>{n.image?.startsWith("/posters/stock/")?<span className="cover-title" aria-hidden="true">{n.title}</span>:n.label!=="ดั้งใหม่"&&<><span className="poster-band" aria-hidden="true">GO TOURNAMENT</span><span className="poster-band bottom" aria-hidden="true">{n.label==="ผลแข่งขัน"?"ผลการแข่งขัน":n.label}</span></>}
- <i className="signal" style={{color:colors[n.label]}}/><span className="sr-only">{n.label}</span></span>
- <span className="headline">{n.title}</span><time dateTime={n.date}>{fmt.format(new Date(n.date))}</time>{list&&<b aria-hidden="true">›</b>}</Link>)}</div>
+ {!list&&n.href==="/elo-rating"?<span className="news-tag">● ประกาศ</span>:<i className="signal" style={{color:colors[n.label]}}/>}<span className="sr-only">{n.label}</span></span>
+ <span className="headline">{n.title}</span>{!list&&n.href==="/elo-rating"&&<span className="news-summary">{n.description||"ระบบคะแนนที่ช่วยให้เห็นพัฒนาการและระดับฝีมืออย่างชัดเจน"}</span>}<span className="news-footer"><time dateTime={n.date}>{fmt.format(new Date(n.date))}</time>{!list&&n.href==="/elo-rating"&&<span className="news-cta">ดูเพิ่มเติม →</span>}</span>{list&&<b aria-hidden="true">›</b>}</Link>)}</div>
  {!rows.length&&<p role="status" className="p-4 text-center">ไม่พบข่าวตามตัวกรองที่เลือก</p>}
  {rows.length>pageSize&&<div className="text-center pb-3"><button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"แสดงน้อยลง ↑":"ดูข่าวเพิ่มเติม ↓"}</button></div>}
  </section>
