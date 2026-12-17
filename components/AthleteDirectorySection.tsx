@@ -4,7 +4,7 @@ import { publicDb } from '@/app/tournaments/[id]/_ui/data';
 import { unstable_cache } from 'next/cache';
 import AthletePaging, { AthletePageSize } from '@/components/AthletePaging';
 import { loadHistoryStats } from '@/lib/central-history';
-import { ATHLETE_GRADES, athleteGradeLabel } from '@/lib/athlete-directory-ranks';
+import { ATHLETE_GRADES } from '@/lib/athlete-directory-ranks';
 import AthleteLevelFilter from '@/components/AthleteLevelFilter';
 
 
@@ -49,12 +49,8 @@ export default async function AthleteDirectorySection({ searchParams }: {
     losses: stats?.[athlete.go_id]?.losses ?? 0,
   }));
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
-  const levelLabel = family && grade !== null ? athleteGradeLabel(family, grade) : level.label;
-  const heading = q ? 'ผลการค้นหา' : family ? `นักกีฬาระดับ${levelLabel}` : 'นักกีฬาทั้งหมด';
-
   return (
-    <section aria-label="ค้นหานักกีฬา">
-      <Link href="/head-to-head" className="gt-outline-btn mb-4 inline-flex min-h-12 items-center px-5">สถิติการพบกัน</Link>
+    <section className="directory-search-area" aria-label="ค้นหานักกีฬา">
       <form key={q} action="/dan" className="space-y-3">
         <input type="hidden" name="tab" value="athletes" />
         <input type="hidden" name="size" value={size} />
@@ -62,23 +58,28 @@ export default async function AthleteDirectorySection({ searchParams }: {
         <div className="flex gap-2">
           <label className="gt-card flex min-h-12 min-w-0 flex-1 items-center px-3">
             <span className="sr-only">ชื่อนักกีฬาหรือรหัส GO</span>
-            <input type="search" name="q" defaultValue={q} maxLength={80} placeholder="ค้นหาชื่อ นามสกุล หรือรหัส GO"
+            <input type="search" name="q" defaultValue={q} maxLength={80} placeholder="ชื่อ นามสกุล หรือ GO ID"
               className="min-w-0 flex-1 bg-transparent text-base outline-none" />
           </label>
           <button type="submit" name="level" value={skillFilter} className="gt-cta-btn min-h-12 shrink-0 px-5">ค้นหา</button>
         </div>
       </form>
-      <p className="mt-3 text-sm text-[var(--gt-muted)]">ระดับดั้งอ้างอิงทำเนียบสมาคม · ระดับคิวระบุที่มาจากรุ่นแข่งขัน ทำเนียบคิว หรือนักกีฬาระบุเอง</p>
-      <div className="mt-3"><AthleteLevelFilter selected={skillFilter} q={q} size={size} view={view} /></div>
+      <div className="directory-filters">
+        <AthleteLevelFilter selected={skillFilter} q={q} size={size} view={view} />
+        <details>
+          <summary>ⓘ ที่มาข้อมูล</summary>
+          <p>ระดับดั้งอ้างอิงทำเนียบสมาคม ส่วนระดับคิวอ้างอิงรุ่นแข่งขัน ทำเนียบคิว หรือข้อมูลที่นักกีฬาระบุเอง</p>
+          <p>สถิติปี 2569 นับเฉพาะแมตช์ที่ตรวจสอบแล้วในประวัติกลาง ยังไม่ครอบคลุมทุกการแข่งขัน</p>
+          <p>แตะรูปเพื่อขยาย หรือเลือกดูผลงานเพื่อดูประวัติการแข่งขัน</p>
+        </details>
+      </div>
+      {q && <Link href="/dan" className="mt-2 inline-block text-sm text-[var(--gt-brand)] underline">ดูนักกีฬาทั้งหมด</Link>}
       {data ? (
         <>
-          <div className="mt-5 flex flex-wrap justify-between gap-3">
-            <h2 className="text-xl font-bold">{heading} {data.total.toLocaleString('th-TH')} คน</h2>
-            {q && <Link href="/dan" className="text-[var(--gt-brand)] underline">ดูนักกีฬาทั้งหมด</Link>}
-          </div>
-          <p className="mt-2 text-sm text-[var(--gt-muted)]">สถิติปี 2569 จากแมตช์ที่ตรวจสอบแล้วในประวัติกลาง • อยู่ระหว่างนำเข้าข้อมูลเพิ่มเติม ยังไม่ใช่ประวัติทั้งหมด</p>
-          {!grouped && <AthletePageSize size={data.page_size} total={data.total} start={(data.page - 1) * data.page_size + 1} end={Math.min(data.page * data.page_size, data.total)} />}
-          {rows.length ? <AthleteDirectory rows={rows} initialView={view} rankFamily={family} grouped={grouped} /> : <p className="gt-card mt-4 p-6">ไม่พบรายชื่อที่ตรงกับคำค้นหรือระดับที่เลือก</p>}
+          {rows.length ? <AthleteDirectory rows={rows} initialView={view} rankFamily={family} grouped={grouped}
+            total={data.total} pageControl={!grouped && <AthletePageSize size={data.page_size} total={data.total} start={(data.page - 1) * data.page_size + 1} end={Math.min(data.page * data.page_size, data.total)} />} />
+            : <p className="gt-card mt-4 p-6">ไม่พบรายชื่อที่ตรงกับคำค้นหรือระดับที่เลือก</p>}
+          {!grouped && <p className="mt-4 text-center text-xs text-[var(--gt-muted)]">แสดง {data.total ? ((data.page-1)*data.page_size+1).toLocaleString('th-TH') : 0}–{Math.min(data.page*data.page_size,data.total).toLocaleString('th-TH')} จาก {data.total.toLocaleString('th-TH')} คน</p>}
           {!grouped && <AthletePaging page={data.page} pages={pages} />}
         </>
       ) : (
