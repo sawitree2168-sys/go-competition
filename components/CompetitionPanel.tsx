@@ -11,7 +11,8 @@ import "./CompetitionPanel.css";
  * `onClose`: the panel opens straight in full screen (e.g. from a "ดูเต็มจอ" button) and closing calls it.
  * The photo switch hides athlete pictures on screen and in the PNG / PDF at the same time.
  */
-export default function CompetitionPanel({ children, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false, share }: {
+export default function CompetitionPanel({ children, directoryHeading, pageControl, className = "", title, context, onClose, actionsAtTop = false, exportWidth, exportHeader, disableDownload = false, test = false, share }: {
+  directoryHeading?: ReactNode; pageControl?: ReactNode;
   children: ReactNode; className?: string; title: string; context: string; onClose?: () => void;
   actionsAtTop?: boolean; exportWidth?: number; exportHeader?: ReactNode; disableDownload?: boolean;
   /** โหมดทดลอง: a red stamp on screen and in every PNG / PDF */ test?: boolean;
@@ -168,12 +169,14 @@ export default function CompetitionPanel({ children, className = "", title, cont
 
   return <section ref={panel} className={`cd-panel cd-download-panel ${className} ${expanded ? "cd-expanded" : ""} ${includePhotos ? "" : "gt-hide-photos"}`}
     role={expanded ? "dialog" : undefined} aria-modal={expanded || undefined} aria-label={title}>
+    {directoryHeading}
     <div className="cd-panel-controls" data-export-ignore="true">
-      <span>{title}</span>
+      {!directoryHeading && <span>{title}</span>}
       <span className="cd-panel-buttons">
         {!actionsAtTop && <button type="button" aria-pressed={includePhotos} disabled={!!busy} onClick={() => setIncludePhotos(v => !v)}>{includePhotos ? "ซ่อนรูป" : "แสดงรูป"}</button>}
-        <button ref={toggle} type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>{expanded ? (onClose ? "✕ ปิด" : "✕ กลับมุมมองเดิม") : "⛶ ดูเต็มหน้า"}</button>
+        <button ref={toggle} type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>{expanded ? (onClose ? "✕ ปิด" : "✕ กลับมุมมองเดิม") : directoryHeading ? "⛶ เต็มจอ" : "⛶ ดูเต็มหน้า"}</button>
       </span>
+      {pageControl}
     </div>
     {actionsAtTop && downloadActions}
     <div className="cd-panel-reader"><div ref={content} className="cd-export-content">
