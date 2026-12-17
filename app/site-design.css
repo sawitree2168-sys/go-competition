@@ -280,5 +280,7 @@ body{background:#f2f8ff;color:#082557}b,strong{font-weight:700}
 
 @media(max-width:767px){
   .gt-global-mobile-nav a{touch-action:manipulation;transition:none}
-  .gt-global-mobile-nav a:active{background:#ffdf66!important;color:#082557!important;border-radius:14px}
+  body .gt-global-mobile-nav a:not([aria-current="page"]){background:transparent!important;color:white!important;border:none!important;box-shadow:none!important;margin:0!important}
+  .gt-global-mobile-nav a:active{transform:scale(.95)}
+  .gt-global-mobile-nav[aria-busy=true] a[aria-current=page]{outline:2px solid white;outline-offset:-3px}
 }

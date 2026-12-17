@@ -31,9 +31,9 @@ export default function MobileNav() {
     : /^\/(tournaments|results|register|competition)(\/|$)/.test(selected) ? "/tournaments"
     : "/menu";
   return (
-    <nav aria-label="เมนูหลักบนมือถือ" className="gt-global-mobile-nav">
+    <nav aria-busy={selected !== pathname} aria-label="เมนูหลักบนมือถือ" className="gt-global-mobile-nav">
       {visibleTabs.map((tab) => (
-        <Link key={tab.href} href={tab.href} prefetch={tab.href === "/" ? true : tab.href === "/account" ? false : undefined}
+        <Link key={tab.href} href={tab.href} prefetch={(tab.href === "/" || tab.href === "/go-fan") ? true : tab.href === "/account" ? false : undefined}
           onNavigate={(event) => {
             event.preventDefault();
             startTransition(() => {
