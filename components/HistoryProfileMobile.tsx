@@ -6,6 +6,7 @@ import {resultTotals,resultOpponents,resultDevelopment,registryAwardCount} from 
 import Link from 'next/link';
 import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
+import EloProfileCard from './EloProfileCard';
 import type {AthleteHistoryProfile,Placing} from '@/lib/central-history';
 import {TONE,LABEL,Words} from '@/app/institution/_ui/RoundCard';
 import {DisplayModeToggle,type DisplayMode} from '@/app/institution/_ui/DisplayMode';
@@ -136,6 +137,8 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
       <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
     </section>
+
+    <EloProfileCard key={all.go_id} goId={all.go_id||null} officialLevel={lv?.current?.label} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>
 
     <div className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
       <nav className="grid grid-cols-4 gap-1 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-1" aria-label="ข้อมูลนักกีฬา">
