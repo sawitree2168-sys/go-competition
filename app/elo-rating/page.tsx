@@ -9,7 +9,9 @@ export const metadata:Metadata={title:"คะแนน ELO Rating เข้า�
 export default function EloPage(){
  return <PublicPage icon="stats" title="คะแนน ELO Rating เข้าใจง่าย" current="/elo-rating" hero={<div style={{background:"#eaf3ff",borderBottom:"3px solid #d6ac4c"}}><h1 className="sr-only">ELO Rating เข้าใจง่าย</h1><Image src="/images/elo-rating-banner.png?v=20261217-2" alt="GO TOURNAMENT — ระบบคะแนน ELO Rating คะแนนจัดอันดับนักกีฬาหมากล้อม วัดพัฒนาการหลังแข่งขัน จัดอันดับอย่างเป็นธรรม สร้างกำลังใจให้พัฒนาต่อเนื่อง" width={2172} height={724} priority unoptimized sizes="100vw" style={{display:"block",width:"100%",height:"auto",maxWidth:1600,margin:"0 auto"}}/></div>}>
  <div className="elo-body">
+ <section className="elo-panel"><h2> ELO คืออะไร?</h2><p>คะแนนที่ช่วยให้นักกีฬาและผู้ปกครองติดตามพัฒนาการจากการแข่งขันหมากล้อม ชนะแล้วคะแนนเพิ่ม แพ้แล้วคะแนนอาจลดลง แต่ทุกกระดานคือประสบการณ์</p></section>
  <div className="elo-basics"><article><MenuIcon name="trophy"/><div><b>ชนะ</b><p>คะแนนเพิ่ม</p></div></article><article><span aria-hidden="true" className="elo-down">↓</span><div><b>แพ้</b><p>คะแนนลดได้</p></div></article><article><span className="elo-shield" aria-hidden="true">10</span><div><b>ถึง 10 คะแนนแล้ว</b><p>จะไม่ลดต่ำกว่า 10</p></div></article></div>
+ <section className="elo-panel"><h2>ตัวอย่างสำหรับน้อง ๆ</h2><p>ถ้าลูกมี 10 คะแนน และคู่แข่งมี 10 คะแนนเท่ากัน ในรุ่น Friendship 9×9 ชนะจะมี 12.5 คะแนน หากแพ้จะยังมี 10 คะแนน เพราะระบบรักษาฐานขั้นต่ำ</p><p>ลองเปลี่ยนคะแนนและรุ่นแข่งขันในเครื่องคำนวณด้านล่างได้เลย</p></section>
  <EloCalculator/>
  <DivisionLockCalculator/>
  <section className="elo-panel"><h2>จำง่าย ๆ</h2><div className="elo-rules"><article><b>0 คะแนน</b><p>ผู้เริ่มต้น · ไม่ติดลบ</p></article><article><b>×0.25</b><p>Friendship / ? คิว และ 15–13 คิว</p></article><article><b>×1</b><p>12–1 คิว</p></article></div><p className="elo-note">แนะนำรุ่นตามคะแนนและผลงาน ไม่ล็อกสิทธิ์สมัคร · ระดับดั้งใช้ GAT POINT ของสมาคม</p></section>
