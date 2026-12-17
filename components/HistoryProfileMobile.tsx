@@ -102,6 +102,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
   },[p.games,p.placings]);
   const s=resultTotals(p.games,p.placings);
   const awards=s.awards+registryAwardCount(p,kyuResults,year);
+  const estimatedAwards=(p.placings??[]).filter(x=>!x.award_confirmed&&Number.isInteger(x.place)&&x.place>=1&&x.place<=6&&!/friendship|เฟรน|เฟรนด์|มิตรภาพ|playoff|เพลย์ออฟ|super final/i.test(x.division+' '+(p.result_events?.find(e=>e.id===x.event_id)?.title??''))).length;
   const pct=s.games?Math.round(s.wins/s.games*100):null;
   const rated=resultDevelopment(p.games);
   const first=rated[0],last=rated.at(-1);
@@ -124,7 +125,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
         </div>
       </div>
       <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
-        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards===0&&s.awards_pending?'—':awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.3rem,6vw,1.65rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[13px] font-bold leading-tight text-[#41556f] [overflow-wrap:anywhere] lg:text-sm">{t}</span></div>)}
+        {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัลยืนยัน',awards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.3rem,6vw,1.65rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[13px] font-bold leading-tight text-[#41556f] [overflow-wrap:anywhere] lg:text-sm">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px] lg:col-span-2 lg:mt-0 lg:px-4 lg:text-base">
         {growth==null&&<span className="font-semibold">พัฒนาการ</span>}
@@ -133,7 +134,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
-      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}</p>
+      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลประเมินเบื้องต้น ${estimatedAwards} รายการ (ยังไม่ยืนยัน)`:''}</p>
     </section>
 
     <div className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
