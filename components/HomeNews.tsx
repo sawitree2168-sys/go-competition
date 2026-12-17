@@ -33,6 +33,8 @@ export default function HomeNews({items}:{items:Notice[]}) {
  .gt-bulletin .tiles a{border:1px solid #cbdcf1;padding:7px;border-radius:13px;box-shadow:0 2px 5px #1237640e;display:flex;flex-direction:column;min-width:0}
  .gt-bulletin .thumb{display:block;position:relative;overflow:hidden;border-radius:9px;background:#edf4fe;aspect-ratio:4/5;width:100%}
  .gt-bulletin .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+ .gt-bulletin .thumb img.backdrop-news{object-fit:cover;filter:blur(14px);transform:scale(1.25);opacity:.65}
+ .gt-bulletin .thumb img.stock-news{object-fit:cover}
  .gt-bulletin .thumb img.face{object-fit:cover;object-position:center 24%}
  .gt-bulletin .signal{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;background:currentColor;border:2px solid white;box-shadow:0 0 4px #142b54}
  @media(prefers-reduced-motion:no-preference){.gt-bulletin .signal:after{content:"";position:absolute;inset:-2px;border-radius:50%;background:currentColor;animation:gtNewsPulse 2s infinite ease-out}}
@@ -78,7 +80,7 @@ export default function HomeNews({items}:{items:Notice[]}) {
  <div className="grouping views ml-auto" role="group" aria-label="มุมมองข่าว">{["การ์ด","ลิสต์"].map((v,i)=><button key={v} aria-label={v} title={v} aria-pressed={list===Boolean(i)} onClick={()=>choose(Boolean(i))}><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={i?"M2 3h3v3H2zM7 3h11v3H7zM2 9h3v3H2zM7 9h11v3H7zM2 15h3v3H2zM7 15h11v3H7z":"M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"}/></svg><span>{v}</span></button>)}</div></div>
  <div className={(list?"lines":"tiles")+(expanded?"":" collapsed")}>
  {(expanded?rows:rows.slice(0,5)).map((n,i)=><Link prefetch={false} key={n.href+n.date+i} href={n.href} title={n.title}>
- <span className="thumb"><img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/><i className="signal" style={{color:colors[n.label]}}/><span className="sr-only">{n.label}</span></span>
+ <span className="thumb">{n.label!=="ดั้งใหม่" && n.image && !n.image.startsWith("/posters/stock/") && <img className="backdrop-news" aria-hidden="true" src={n.image} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>}<img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":n.image?.startsWith("/posters/stock/")?"stock-news":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/><i className="signal" style={{color:colors[n.label]}}/><span className="sr-only">{n.label}</span></span>
  <span className="headline">{n.title}</span><time dateTime={n.date}>{fmt.format(new Date(n.date))}</time>{list&&<b aria-hidden="true">›</b>}</Link>)}</div>
  {!rows.length&&<p role="status" className="p-4 text-center">ไม่พบข่าวตามตัวกรองที่เลือก</p>}
  {rows.length>4&&<div className={rows.length===5?(list?"hidden":"min-[761px]:hidden text-center pb-3"):"text-center pb-3"}><button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"แสดงน้อยลง ↑":"ดูข่าวเพิ่มเติม ↓"}</button></div>}
