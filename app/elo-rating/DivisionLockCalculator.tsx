@@ -13,6 +13,44 @@ export default function DivisionLockCalculator(){
  const [achieved,setAchieved]=useState("2026-11-25");
  const [reported,setReported]=useState("2026-11-25");
  const [showResult,setShowResult]=useState(false);
+ const [sound,setSound]=useState(true);
+ const soundRef=useRef(true);
+ const audio=useRef<AudioContext|null>(null);
+ const toneKind=useRef<"success"|"change"|"review">("success");
+ function unlockAudio(){
+  if(!soundRef.current)return;
+  try{
+   const C=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
+   if(!C)return;
+   if(!audio.current||audio.current.state==="closed")audio.current=new C();
+   if(audio.current.state==="suspended")void audio.current.resume().catch(()=>{});
+  }catch{/* Audio is optional. */}
+ }
+ function play(kind:"success"|"change"|"review"|"close"){
+  const ctx=audio.current;
+  if(!soundRef.current||!ctx||ctx.state!=="running")return;
+  try{
+   const notes=kind==="success"?[523.25,659.25,783.99]:kind==="change"?[440,587.33]:kind==="review"?[392,329.63]:[520];
+   const start=ctx.currentTime+.015;
+   notes.forEach((hz,i)=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*.105;
+    const duration=kind==="close"?.065:.17;
+    osc.type="sine";osc.frequency.value=hz;
+    gain.gain.setValueAtTime(.0001,t);
+    gain.gain.exponentialRampToValueAtTime(kind==="close"?.025:.075,t+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
+    osc.start(t);osc.stop(t+duration+.01);
+   });
+  }catch{/* Never block calculator if audio fails. */}
+ }
+ useEffect(()=>{try{const saved=localStorage.getItem("gt-elo-lock-sound");if(saved==="off"){soundRef.current=false;setSound(false);}}catch{}return()=>{if(audio.current){void audio.current.close().catch(()=>{});audio.current=null;}};},[]);
+ function toggleSound(){
+  const next=!soundRef.current;soundRef.current=next;setSound(next);
+  try{localStorage.setItem("gt-elo-lock-sound",next?"on":"off");}catch{}
+  if(next){unlockAudio();}
+ }
  const dialog=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
  const lastInput=useRef<HTMLElement|null>(null);
@@ -20,11 +58,11 @@ export default function DivisionLockCalculator(){
  useEffect(()=>{
   const node=dialog.current;
   if(!node)return;
-  if(showResult&&!node.open)node.showModal();
+  if(showResult&&!node.open){node.showModal();play(toneKind.current);}
   if(!showResult&&node.open)node.close();
  },[showResult]);
- function closeResult(){setShowResult(false);}
- function changeDate(setter:(v:string)=>void,value:string,target:HTMLElement){changed.current=true;lastInput.current=target;setter(value);}
+ function closeResult(){play("close");setShowResult(false);}
+ function changeDate(setter:(v:string)=>void,value:string,target:HTMLElement){unlockAudio();changed.current=true;lastInput.current=target;setter(value);}
 
  const e=dateValue(event),a=dateValue(achieved),r=dateValue(reported);
  const lock=e===null?null:e-LOCK_DAYS*DAY;
@@ -39,6 +77,7 @@ export default function DivisionLockCalculator(){
   const timer=window.setTimeout(()=>setShowResult(true),300);
   return ()=>window.clearTimeout(timer);
  },[event,achieved,reported,valid]);
+ toneKind.current=!valid||late?"review":remaining!<=LOCK_DAYS?"success":"change";
  const status=!valid?"ตรวจสอบวันที่":late?"ให้ผู้จัดตรวจสอบการแจ้งล่าช้า":remaining!<=LOCK_DAYS?"แข่งขันรุ่นเดิมได้":"เปลี่ยนรุ่นหากมีที่ว่าง";
  return <section className="elo-panel" aria-labelledby="division-lock-title">
  <h2 id="division-lock-title">กติกาเปลี่ยนรุ่น · 10 วันก่อนแข่งขัน</h2>
@@ -48,12 +87,15 @@ export default function DivisionLockCalculator(){
  <article style={{background:"#fff8e7",borderColor:"#c9a34c",color:"#12376b"}}><h3>ภายใน 10 วัน</h3><strong>ล็อกรุ่นเดิม</strong><p>ต้องแจ้งผู้จัดตามจริง</p></article></div>
  <p className="elo-note">ไม่แจ้งข้อมูลอาจถูก Challenge · รายการถัดไปสมัครตามระดับใหม่ · คะแนน ELO อย่างเดียวไม่บังคับเปลี่ยนรุ่น</p>
  <h2 style={{marginTop:18}}>ทดลองนับวันก่อนแข่งขัน</h2><p>ตัวอย่าง ZEER GO KYU WAR 2026 หรือเลือกวันของรายการอื่นได้</p>
- <div className="elo-inputs" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))"}}>
+ <div onPointerDown={unlockAudio} onKeyDown={unlockAudio} className="elo-inputs" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))"}}>
  <label style={{gridColumn:"auto"}}>วันแข่งขัน<input type="date" value={event} onChange={v=>changeDate(setEvent,v.target.value,v.currentTarget)}/></label>
  <label>วันที่ได้รับรางวัล / ผ่านสอบ<input type="date" value={achieved} onChange={v=>changeDate(setAchieved,v.target.value,v.currentTarget)}/></label>
  <label>วันที่แจ้งผู้จัด<input type="date" value={reported} onChange={v=>changeDate(setReported,v.target.value,v.currentTarget)}/></label>
  </div>
- <button ref={trigger} type="button" onClick={()=>{lastInput.current=trigger.current;setShowResult(true);}} style={{width:"100%",minHeight:46,marginBottom:12,background:"#12376b",color:"#fff",border:"1px solid #b99137",borderRadius:10,fontWeight:700,fontSize:16,cursor:"pointer"}}>ดูผลการคำนวณ</button>
+ <div style={{display:"flex",justifyContent:"flex-end",margin:"0 0 10px"}}>
+ <button type="button" aria-pressed={sound} onClick={toggleSound} style={{display:"inline-flex",gap:7,alignItems:"center",minHeight:44,padding:"7px 12px",border:"1px solid #b7cbe4",borderRadius:10,background:"#f1f6ff",color:"#12376b",fontSize:14,fontWeight:700,cursor:"pointer"}}><span aria-hidden="true">{sound?"🔊":"🔇"}</span>เสียง: {sound?"เปิด":"ปิด"}</button>
+ </div>
+ <button ref={trigger} type="button" onClick={()=>{unlockAudio();lastInput.current=trigger.current;setShowResult(true);}} style={{width:"100%",minHeight:46,marginBottom:12,background:"#12376b",color:"#fff",border:"1px solid #b99137",borderRadius:10,fontWeight:700,fontSize:16,cursor:"pointer"}}>ดูผลการคำนวณ</button>
  <dialog ref={dialog} aria-labelledby="elo-lock-result-title" onClose={()=>lastInput.current?.focus({preventScroll:true})} onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}} className="elo-lock-dialog">
  <div className="elo-lock-popup">
  <button type="button" aria-label="ปิดผลการคำนวณ" onClick={closeResult} className="elo-lock-close">×</button>
