@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useOptimistic, startTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import MenuIcon, { type MenuIconName } from "./MenuIcon";
 
 const tabs: { label: string; href: string; icon: MenuIconName }[] = [
@@ -18,19 +19,28 @@ const rankingTab = { href: "/dan" } as const;
 /** A single persistent navigation bar, shared by every mobile page. */
 export default function MobileNav() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [selected, select] = useOptimistic(pathname);
   if(/^\/(organizer|referee|institution)(\/|$)/.test(pathname))return null;
-  const isRanking = pathname === "/dan";
+  const isRanking = selected === "/dan";
   const visibleTabs = tabs;
-  const active = isRanking ? rankingTab.href : pathname === "/" ? "/"
-    : pathname.startsWith("/go-fan") ? "/go-fan"
-    : pathname.startsWith("/athletes") ? "/dan"
-    : /^\/account(\/|$)/.test(pathname) ? "/account"
-    : /^\/(tournaments|results|register|competition)(\/|$)/.test(pathname) ? "/tournaments"
+  const active = isRanking ? rankingTab.href : selected === "/" ? "/"
+    : selected.startsWith("/go-fan") ? "/go-fan"
+    : selected.startsWith("/athletes") ? "/dan"
+    : /^\/account(\/|$)/.test(selected) ? "/account"
+    : /^\/(tournaments|results|register|competition)(\/|$)/.test(selected) ? "/tournaments"
     : "/menu";
   return (
     <nav aria-label="เมนูหลักบนมือถือ" className="gt-global-mobile-nav">
       {visibleTabs.map((tab) => (
-        <Link key={tab.href} href={tab.href} prefetch={tab.href === "/account" ? false : undefined} aria-label={tab.href === "/account" ? "โปรไฟล์ของฉัน" : tab.label} aria-current={active === tab.href ? "page" : undefined}>
+        <Link key={tab.href} href={tab.href} prefetch={tab.href === "/" ? true : tab.href === "/account" ? false : undefined}
+          onNavigate={(event) => {
+            event.preventDefault();
+            startTransition(() => {
+              select(tab.href);
+              router.push(tab.href);
+            });
+          }} aria-label={tab.href === "/account" ? "โปรไฟล์ของฉัน" : tab.label} aria-current={active === tab.href ? "page" : undefined}>
           <MenuIcon name={tab.icon} className="h-6 w-6" />
           <span>{tab.label}</span>
         </Link>
