@@ -465,7 +465,7 @@ function PublishTab({ov,labels,reload}:{ov:Overview;labels:Record<string,string>
  const [message,setMessage]=useState("");
  const selected=ov.runs.find(r=>r.selected);
  const refresh=useCallback(async()=>{try{setStatus(await rpc<PublicationStatus>("gt_admin_elo_publication_status_v1"));}catch(e){setStatus(null);setError(eloErrorMessage(e instanceof Error?e.message:""));}},[]);
- useEffect(()=>{void refresh();},[refresh]);
+ useEffect(()=>{queueMicrotask(()=>void refresh());},[refresh]);
  async function act(action:"publish"|"unpublish"){
   if(!status||!selected||!confirm||reason.trim().length<5||busy)return;
   if(!window.confirm(action==="publish"?`ยืนยันเผยแพร่คะแนน ${labels[selected.run_id]} ของนักกีฬา ${selected.athlete_count} คนสู่สาธารณะ? คะแนนระดับและสิทธิ์สมัครไม่เปลี่ยน`:"ยืนยันซ่อนคะแนน ELO สาธารณะทั้งหมด? ไม่ลบคะแนนฉบับร่าง"))return;
@@ -487,7 +487,7 @@ function PublishTab({ov,labels,reload}:{ov:Overview;labels:Record<string,string>
  {status&&<p className="elo-cc-muted">{status.count>0?"เปิดแสดงคะแนนสาธารณะแล้ว":"ยังไม่เผยแพร่"}{status.last_action&&<> · ล่าสุด {thaiDateTime(status.last_action.changed_at)} · {status.last_action.reason}</>}</p>}
  <p className="elo-cc-note">ตรวจสอบคะแนนและเปรียบเทียบเวอร์ชันก่อนเผยแพร่ หากมีข้อมูลย้อนหลังเพิ่ม ต้องคำนวณใหม่และอนุมัติอีกครั้ง</p>
  <label className="elo-cc-field">เหตุผล (อย่างน้อย 5 ตัวอักษร)<textarea rows={3} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="บันทึกเหตุผลการอนุมัติหรือซ่อนคะแนน"/></label>
- <label className="flex items-center gap-2 py-3"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>ตรวจสอบชุดคะแนนแล้ว และเข้าใจผลต่อการแสดงข้อมูลสาธารณะ</label>
+ <label className="flex min-h-11 cursor-pointer items-center gap-3 py-3"><input type="checkbox" className="h-6 w-6 shrink-0 accent-[#1550ad]" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>ตรวจสอบชุดคะแนนแล้ว และเข้าใจผลต่อการแสดงข้อมูลสาธารณะ</label>
  <div className="elo-cc-actions"><button type="button" className="elo-cc-btn" disabled={!status||!selected||!confirm||busy||reason.trim().length<5} onClick={()=>void act("publish")}>{busy?"กำลังดำเนินการ…":"อนุมัติและเผยแพร่"}</button><button type="button" className="elo-cc-btn ghost" disabled={!status?.count||!confirm||busy||reason.trim().length<5} onClick={()=>void act("unpublish")}>ซ่อนคะแนนสาธารณะ</button></div>
  </section>;
 }
