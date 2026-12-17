@@ -13,9 +13,10 @@ function searchTitle(value: string) {
 }
 
 export default function PosterArchive({
-  events, home = false, compactOnMobile = false, archivePage,
+  events, preview = false, home = false, compactOnMobile = false, archivePage,
 }: {
   events: ArchivePoster[];
+  preview?: boolean;
   home?: boolean;
   compactOnMobile?: boolean;
   archivePage?: number;
@@ -34,10 +35,11 @@ export default function PosterArchive({
   const matches = filtered
     ? events.filter(event => (!year || String(event.event_year) === year) && searchTitle(event.title).includes(term))
     : events;
-  const pages = Math.ceil(matches.length / POSTER_ARCHIVE_PAGE_SIZE);
+  const pageSize = preview ? 6 : POSTER_ARCHIVE_PAGE_SIZE;
+  const pages = Math.ceil(matches.length / pageSize);
   const current = Math.min((filtered ? page : archivePage ?? page), Math.max(1, pages));
-  const first = (current - 1) * POSTER_ARCHIVE_PAGE_SIZE;
-  const visible = interactive || home ? matches.slice(first, first + POSTER_ARCHIVE_PAGE_SIZE) : matches;
+  const first = (current - 1) * pageSize;
+  const visible = interactive || home ? matches.slice(first, first + pageSize) : matches;
 
   const list = view === "list";
   const compactCards = compactOnMobile && !list;
@@ -50,10 +52,10 @@ export default function PosterArchive({
   }
 
   return (
-    <section id="poster-archive" className={compactOnMobile ? "space-y-2.5 md:space-y-4" : "space-y-4"} aria-label="คลังโปสเตอร์การแข่งขันย้อนหลัง">
+    <section id="poster-archive" className={compactOnMobile ? "space-y-2.5 md:space-y-4" : "space-y-4"} aria-label="ผลรายการแข่งขันที่ผ่านมา">
       {home && (
         <header className={`flex items-center justify-between gap-2 ${compactOnMobile ? "poster-archive-header md:flex-wrap" : "flex-wrap"}`}>
-          <h2 className="site-section-title">คลังโปสเตอร์การแข่งขันย้อนหลัง</h2>
+          <h2 className="site-section-title">ผลรายการแข่งขันที่ผ่านมา</h2>
           <Link href="/results/history" className="gt-outline-btn inline-flex min-h-11 items-center px-4">ดูทั้งหมด {events.length} รายการ →</Link>
         </header>
       )}
@@ -75,7 +77,7 @@ export default function PosterArchive({
               </select>
             </label>
           </div>
-          <div role="group" aria-label="มุมมองคลังโปสเตอร์" className="flex gap-1">
+          <div role="group" aria-label="มุมมองผลการแข่งขัน" className="flex gap-1">
             <button type="button" onClick={() => setView("cards")} aria-pressed={!list}
               className={`${list ? "gt-outline-btn" : "gt-cta-btn"} min-h-11 px-3 text-sm`}>การ์ด</button>
             <button type="button" onClick={() => setView("list")} aria-pressed={list}
@@ -123,7 +125,7 @@ export default function PosterArchive({
         </div>
       )}
       {interactive && pages > 1 && (
-        <nav aria-label="หน้าโปสเตอร์ย้อนหลัง" className="flex flex-wrap justify-center gap-2">
+        <nav aria-label="หน้าผลการแข่งขัน" className="flex flex-wrap justify-center gap-2">
           {Array.from({ length: pages }, (_, i) => {
             const number = i + 1;
             const selected = number === current ? "page" : undefined;
