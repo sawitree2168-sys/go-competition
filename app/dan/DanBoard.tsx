@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
@@ -153,7 +154,8 @@ function Pager({ page, pages, go }: { page: number; pages: number; go: (p: numbe
 
 export default function DanBoard({ board, ranking, initialTab, hideTabs = false }: { board: Board; ranking: Ranking | null; initialTab?: Tab; hideTabs?: boolean }) {
   const [tab, setTab] = useState<Tab>(initialTab ?? (ranking ? "rank" : "new"));
-  const [q, setQ] = useState("");
+  const query = useSearchParams();
+  const [q, setQ] = useState(initialTab === "new" ? (query?.get("q") ?? "") : "");
   const [year, setYear] = useState("all");
   const [level, setLevel] = useState("all");
   const [page, setPage] = useState(1);
