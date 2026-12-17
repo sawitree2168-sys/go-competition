@@ -38,6 +38,7 @@ const TABS = [
   { id: "versions", label: "เวอร์ชัน · ย้อนคืน", icon: "🕘" },
   { id: "recalc", label: "คำนวณย้อนหลัง", icon: "🔁" },
   { id: "compare", label: "เปรียบเทียบ", icon: "⚖" },
+  { id: "publish", label: "อนุมัติ · เผยแพร่", icon: "🔒" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -84,7 +85,7 @@ function Control() {
             <p className="elo-cc-eyebrow">GO TOURNAMENT · แอดมิน</p>
             <h1>ศูนย์ควบคุม ELO Rating</h1>
           </div>
-          <span className="elo-cc-draft">ฉบับร่าง · ยังไม่เผยแพร่</span>
+          <span className="elo-cc-draft">พื้นที่จัดการคะแนนฉบับร่าง</span>
         </div>
         <div className="elo-cc-kpis">
           <div><b>{selected ? selected.athlete_count.toLocaleString("en-US") : "…"}</b><span>นักกีฬา</span></div>
@@ -93,7 +94,7 @@ function Control() {
           <div><b>{selected ? labels[selected.run_id] : "…"}</b><span>เวอร์ชันใช้งาน</span></div>
         </div>
         <ul className="elo-cc-guard">
-          <li>เห็นเฉพาะผู้ดูแลระบบ ไม่แสดงในหน้าสาธารณะ</li>
+          <li>คะแนนฉบับร่างเห็นเฉพาะผู้ดูแลระบบ · เผยแพร่แยกตามการอนุมัติ</li>
           <li>ไม่เปลี่ยนระดับนักกีฬาอัตโนมัติ</li>
           <li>ไม่เกี่ยวกับกติกาล็อกรุ่น 10 วัน</li>
           <li>ไม่มีการลบข้อมูล · ทุกการเปลี่ยนเวอร์ชันมีบันทึก</li>
@@ -114,6 +115,7 @@ function Control() {
         {tab === "versions" && <VersionsTab ov={ov} labels={labels} reload={load} onCompare={(a, b) => { setCompareSeed({ a, b }); setTab("compare"); }} />}
         {tab === "recalc" && <RecalcTab ov={ov} labels={labels} reload={load} onCompare={(a, b) => { setCompareSeed({ a, b }); setTab("compare"); }} />}
         {tab === "compare" && <CompareTab ov={ov} labels={labels} seed={compareSeed} onOpen={setOpen} />}
+        {tab === "publish" && <PublishTab ov={ov} labels={labels} reload={load} />}
       </>}
 
       {open && <AthleteDialog goId={open} run={viewRun || ov?.selected_run || ""} labels={labels} onClose={closeDialog} />}
@@ -451,4 +453,41 @@ function CompareTab({ ov, labels, seed, onOpen }: { ov: Overview; labels: Record
 
 export default function EloControlCenter() {
   return <Gate><Control /></Gate>;
+}
+
+type PublicationStatus = {count:number;last_action:{id:number;run_id:string|null;action:"publish"|"unpublish";reason:string;changed_at:string;athlete_count:number}|null};
+function PublishTab({ov,labels,reload}:{ov:Overview;labels:Record<string,string>;reload:()=>Promise<void>}){
+ const [status,setStatus]=useState<PublicationStatus|null>(null);
+ const [reason,setReason]=useState("");
+ const [confirm,setConfirm]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [message,setMessage]=useState("");
+ const selected=ov.runs.find(r=>r.selected);
+ const refresh=useCallback(async()=>{try{setStatus(await rpc<PublicationStatus>("gt_admin_elo_publication_status_v1"));}catch(e){setStatus(null);setError(eloErrorMessage(e instanceof Error?e.message:""));}},[]);
+ useEffect(()=>{void refresh();},[refresh]);
+ async function act(action:"publish"|"unpublish"){
+  if(!status||!selected||!confirm||reason.trim().length<5||busy)return;
+  if(!window.confirm(action==="publish"?`ยืนยันเผยแพร่คะแนน ${labels[selected.run_id]} ของนักกีฬา ${selected.athlete_count} คนสู่สาธารณะ? คะแนนระดับและสิทธิ์สมัครไม่เปลี่ยน`:"ยืนยันซ่อนคะแนน ELO สาธารณะทั้งหมด? ไม่ลบคะแนนฉบับร่าง"))return;
+  setBusy(true);setError("");setMessage("");
+  try{
+   const args={p_expected_publication:status.last_action?.id??null,p_reason:reason.trim(),p_confirm:action==="publish"?"PUBLISH":"UNPUBLISH"};
+   const result=await rpc<{count:number}>(action==="publish"?"gt_admin_elo_publish_v1":"gt_admin_elo_unpublish_v1",action==="publish"?{...args,p_run:selected.run_id}:args);
+   setMessage(action==="publish"?`เผยแพร่คะแนน ${result.count} คนแล้ว`:"ซ่อนคะแนนสาธารณะแล้ว");setReason("");setConfirm(false);
+   await refresh();await reload();
+  }catch(e){setError(eloErrorMessage(e instanceof Error?e.message:""));await refresh();}
+  finally{setBusy(false);}
+ }
+ return <section className="elo-cc-panel" aria-labelledby="elo-publish-title">
+ <h2 id="elo-publish-title">อนุมัติและเผยแพร่คะแนน ELO</h2>
+ <p className="elo-cc-note">คะแนนฉบับร่างไม่เผยแพร่โดยอัตโนมัติ การอนุมัติจะคัดลอกเฉพาะชุดคะแนนที่เลือกไปยังโปรไฟล์สาธารณะ ไม่เปลี่ยนระดับนักกีฬาหรือสิทธิ์สมัครแข่งขัน</p>
+ {error&&<p className="elo-cc-error" role="alert">{error} <button type="button" onClick={()=>void refresh()}>โหลดใหม่</button></p>}
+ {message&&<p className="elo-cc-ok" role="status">{message}</p>}
+ <div className="elo-cc-kpis small"><div><b>{status?.count??"…"}</b><span>นักกีฬาที่เผยแพร่แล้ว</span></div><div><b>{selected?labels[selected.run_id]:"…"}</b><span>ฉบับร่างที่เลือก</span></div><div><b>{selected?.athlete_count??"…"}</b><span>นักกีฬาในชุดร่าง</span></div></div>
+ {status&&<p className="elo-cc-muted">{status.count>0?"เปิดแสดงคะแนนสาธารณะแล้ว":"ยังไม่เผยแพร่"}{status.last_action&&<> · ล่าสุด {thaiDateTime(status.last_action.changed_at)} · {status.last_action.reason}</>}</p>}
+ <p className="elo-cc-note">ตรวจสอบคะแนนและเปรียบเทียบเวอร์ชันก่อนเผยแพร่ หากมีข้อมูลย้อนหลังเพิ่ม ต้องคำนวณใหม่และอนุมัติอีกครั้ง</p>
+ <label className="elo-cc-field">เหตุผล (อย่างน้อย 5 ตัวอักษร)<textarea rows={3} maxLength={500} value={reason} onChange={e=>setReason(e.target.value)} placeholder="บันทึกเหตุผลการอนุมัติหรือซ่อนคะแนน"/></label>
+ <label className="flex items-center gap-2 py-3"><input type="checkbox" checked={confirm} onChange={e=>setConfirm(e.target.checked)}/>ตรวจสอบชุดคะแนนแล้ว และเข้าใจผลต่อการแสดงข้อมูลสาธารณะ</label>
+ <div className="elo-cc-actions"><button type="button" className="elo-cc-btn" disabled={!status||!selected||!confirm||busy||reason.trim().length<5} onClick={()=>void act("publish")}>{busy?"กำลังดำเนินการ…":"อนุมัติและเผยแพร่"}</button><button type="button" className="elo-cc-btn ghost" disabled={!status?.count||!confirm||busy||reason.trim().length<5} onClick={()=>void act("unpublish")}>ซ่อนคะแนนสาธารณะ</button></div>
+ </section>;
 }
