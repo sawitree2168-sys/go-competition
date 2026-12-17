@@ -30,39 +30,38 @@ export default function SponsorStrip() {
 export function SponsorBand({ items, preview = false, title = 'ผู้สนับสนุนอย่างเป็นทางการ' }: { items: Sponsor[]; preview?: boolean; title?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Sponsor | null>(null);
-  const [paused, setPaused] = useState(false);
-  const resume = useRef<number | null>(null);
+  const hover = useRef(false);          // mouse over the band (desktop only)
+  const holdUntil = useRef(0);          // after a touch / arrow press, wait before moving again
   const sample = items.some(s => s.sample);
 
+  // Auto slide: one logo every 4 s, on phones and computers. Pauses only while a mouse is over the band,
+  // for a few seconds after the visitor swipes or presses an arrow, while a popup is open, or when the tab is hidden.
   useEffect(() => {
-    if (paused || open || items.length < 2) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (open || items.length < 2) return;
     const t = window.setInterval(() => {
       const el = track.current;
-      if (!el || document.hidden) return;
-      const card = el.querySelector<HTMLElement>('.sp-card');
-      const step = card ? card.offsetWidth + parseFloat(getComputedStyle(el).columnGap || '0') : el.clientWidth / 2;
+      if (!el || document.hidden || hover.current || Date.now() < holdUntil.current) return;
+      if (el.scrollWidth <= el.clientWidth + 4) return; // everything already fits
+      const card = el.querySelector<HTMLElement>('.sp-card-wrap');
+      const step = card ? card.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap || '0') : el.clientWidth / 2;
       const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: 'smooth' });
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollTo({ left: atEnd ? 0 : el.scrollLeft + step, behavior: calm ? 'auto' : 'smooth' });
     }, SLIDE_MS);
     return () => window.clearInterval(t);
-  }, [paused, open, items.length]);
+  }, [open, items.length]);
 
-  const holdThenResume = () => {
-    setPaused(true);
-    if (resume.current) window.clearTimeout(resume.current);
-    resume.current = window.setTimeout(() => setPaused(false), 8000);
-  };
+  const hold = (ms = 6000) => { holdUntil.current = Date.now() + ms; };
   const nudge = (dir: 1 | -1) => {
     const el = track.current; if (!el) return;
-    holdThenResume();
+    hold();
     el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
   };
 
   return (
     <section className="sp-band" aria-labelledby={preview ? undefined : 'sp-band-title'} aria-label={preview ? 'ตัวอย่างแถบผู้สนับสนุน' : undefined}
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      onPointerEnter={e => { if (e.pointerType === 'mouse') hover.current = true; }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse') hover.current = false; }}>
       <div className="sp-band-inner">
         <div className="sp-band-head">
           <h2 id={preview ? undefined : 'sp-band-title'}><span className="sp-star" aria-hidden>★</span>{title}</h2>
@@ -73,7 +72,7 @@ export function SponsorBand({ items, preview = false, title = 'ผู้สน�
         </div>
         <div className="sp-band-row">
           <button type="button" className="sp-arrow" aria-label="เลื่อนไปทางซ้าย" onClick={() => nudge(-1)}>‹</button>
-          <div ref={track} className="sp-track" role="list" onTouchStart={holdThenResume} onPointerDown={holdThenResume}>
+          <div ref={track} className="sp-track" role="list" onTouchStart={() => hold()} onTouchEnd={() => hold(4000)} onWheel={() => hold()}>
             {items.map(s => (
               <div role="listitem" key={s.id} className="sp-card-wrap">
                 <button type="button" className="sp-card" onClick={() => setOpen(s)} aria-label={`ดูรายละเอียด ${s.name}`}>
