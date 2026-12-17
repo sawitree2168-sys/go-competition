@@ -1,7 +1,7 @@
 import MenuIcon from "@/components/MenuIcon";
 import Link from 'next/link';
 import AthleteDirectorySection from '@/components/AthleteDirectorySection';
-import { PresentationBanner, Sponsors } from '@/components/Presentation';
+import { PresentationBanner } from '@/components/Presentation';
 import { defaultPresentation, normalizePresentation } from '@/lib/site-presentation';
 import "../tournaments/directory.css";
 import "./dan.css";
@@ -65,7 +65,6 @@ export default async function DanPage({ searchParams }: {
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
               : board ? <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} hideTabs={tab === 'new'} />
               : <p role="alert" className="gt-card p-6">ยังโหลดข้อมูลสมาคมไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
-            <Sponsors items={presentation.sponsors}/>
           </main>
           <SiteFooter />
         </div>
