@@ -30,18 +30,27 @@ export default function DivisionLockCalculator(){
   const ctx=audio.current;
   if(!soundRef.current||!ctx||ctx.state!=="running")return;
   try{
-   const notes=kind==="success"?[523.25,659.25,783.99]:kind==="change"?[440,587.33]:kind==="review"?[392,329.63]:[520];
+   // Original short chimes: bright mallet/bell timbre, soft attack and decay.
+   const notes: [number,number,number][] = kind==="success"
+    ? [[659.25,0,.16],[783.99,.075,.18],[1046.50,.15,.22],[1318.51,.23,.34],[1046.50,.23,.34]]
+    :kind==="change"?[[587.33,0,.18],[880,.115,.27]]
+    :kind==="review"?[[523.25,0,.15],[440,.14,.21]]
+    :[[880,0,.075]];
    const start=ctx.currentTime+.015;
-   notes.forEach((hz,i)=>{
-    const osc=ctx.createOscillator(),gain=ctx.createGain(),t=start+i*.105;
-    const duration=kind==="close"?.065:.17;
-    osc.type="sine";osc.frequency.value=hz;
-    gain.gain.setValueAtTime(.0001,t);
-    gain.gain.exponentialRampToValueAtTime(kind==="close"?.025:.075,t+.012);
-    gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
-    osc.connect(gain);gain.connect(ctx.destination);
-    osc.onended=()=>{osc.disconnect();gain.disconnect();};
-    osc.start(t);osc.stop(t+duration+.01);
+   notes.forEach(([hz,offset,duration])=>{
+    const t=start+offset;
+    const voices=kind==="success"?[[1,.052],[2,.013],[3,.004]]:kind==="close"?[[1,.018]]:[[1,.041],[2,.006]];
+    voices.forEach(([ratio,level])=>{
+     const osc=ctx.createOscillator(),gain=ctx.createGain();
+     const decay=ratio===1?duration:duration*.58;
+     osc.type="sine";osc.frequency.value=hz*ratio;
+     gain.gain.setValueAtTime(.0001,t);
+     gain.gain.exponentialRampToValueAtTime(level,t+.009);
+     gain.gain.exponentialRampToValueAtTime(.0001,t+decay);
+     osc.connect(gain);gain.connect(ctx.destination);
+     osc.onended=()=>{osc.disconnect();gain.disconnect();};
+     osc.start(t);osc.stop(t+decay+.012);
+    });
    });
   }catch{/* Never block calculator if audio fails. */}
  }
