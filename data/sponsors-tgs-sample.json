@@ -1,22 +1,5 @@
 [
  {
-  "id": "tgs-sp006",
-  "name": "TGS",
-  "logo": "https://drive.google.com/thumbnail?id=1j0E6_LtHZMYC6kwzQkEPBJBTX-6oQ5Qt&sz=w500",
-  "driveFileId": "1j0E6_LtHZMYC6kwzQkEPBJBTX-6oQ5Qt",
-  "fallback": "/sponsors/sponsor-1.webp",
-  "website": "",
-  "description": "",
-  "products": "",
-  "services": "",
-  "video": "",
-  "enabled": true,
-  "startsAt": null,
-  "endsAt": null,
-  "sample": true,
-  "source": "TGS 2026 - Sponsors · SP006"
- },
- {
   "id": "tgs-sp007",
   "name": "สมาคมกีฬาหมากล้อมแห่งประเทศไทย",
   "logo": "https://drive.google.com/thumbnail?id=1EQmhcjzDj7K3oRVFLMRxYORA-rO-Mesx&sz=w500",
