@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type {Metadata} from "next";
 import PublicPage from "@/components/PublicPage";
 import MenuIcon from "@/components/MenuIcon";
@@ -5,7 +6,7 @@ import EloCalculator from "./EloCalculator";
 import "./elo.css";
 export const metadata:Metadata={title:"คะแนน ELO Rating เข้าใจง่าย · GO TOURNAMENT",description:"ทดลองคำนวณคะแนนหมากล้อม ชนะ แพ้ และฐานคะแนนขั้นต่ำ"};
 export default function EloPage(){
- return <PublicPage icon="stats" title="คะแนน ELO Rating เข้าใจง่าย" current="/elo-rating" hero={<div className="elo-hero"><div><span>GO TOURNAMENT · ELO RATING</span><h1>คะแนน Elo <em>เข้าใจง่าย</em></h1><p>ดูพัฒนาการของนักกีฬา และแนะนำรุ่นแข่งขัน</p></div><svg viewBox="0 0 220 140" role="img" aria-label="กระดานหมากล้อมและหมากดำขาว"><rect x="30" y="9" width="132" height="132" rx="12" fill="#dba85b" stroke="#a57837" strokeWidth="3"/>{Array.from({length:9},(_,i)=><g key={i}><path d={`M${44+i*13} 23V127 M44 ${23+i*13}H148`} stroke="#805522" strokeWidth="1"/></g>)}{[[70,49],[96,75],[122,101]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="9" fill="#14243b" stroke="#071122"/>)}{[[83,49],[109,75],[96,101]].map(([x,y],i)=><circle key={i} cx={x} cy={y} r="9" fill="#fff" stroke="#c0c7d0"/>)}<path d="M174 90V48h-12l25-29 25 29h-12v42z" fill="#dfb64b" stroke="#b48a24" strokeWidth="2"/></svg></div>}>
+ return <PublicPage icon="stats" title="คะแนน ELO Rating เข้าใจง่าย" current="/elo-rating" hero={<div style={{background:"#eaf3ff",borderBottom:"3px solid #d6ac4c"}}><h1 className="sr-only">ELO Rating เข้าใจง่าย</h1><Image src="/images/elo-rating-banner.png" alt="GO TOURNAMENT — ระบบคะแนน ELO Rating คะแนนจัดอันดับนักกีฬาหมากล้อม วัดพัฒนาการหลังแข่งขัน จัดอันดับอย่างเป็นธรรม สร้างกำลังใจให้พัฒนาต่อเนื่อง" width={2172} height={724} priority sizes="100vw" style={{display:"block",width:"100%",height:"auto",maxWidth:1600,margin:"0 auto"}}/></div>}>
  <div className="elo-body">
  <div className="elo-basics"><article><MenuIcon name="trophy"/><div><b>ชนะ</b><p>คะแนนเพิ่ม</p></div></article><article><span aria-hidden="true" className="elo-down">↓</span><div><b>แพ้</b><p>คะแนนลดได้</p></div></article><article><span className="elo-shield" aria-hidden="true">10</span><div><b>ถึง 10 คะแนนแล้ว</b><p>จะไม่ลดต่ำกว่า 10</p></div></article></div>
  <EloCalculator/>
