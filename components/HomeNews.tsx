@@ -33,7 +33,13 @@ export default function HomeNews({items}:{items:Notice[]}) {
  .gt-bulletin .tiles a{border:1px solid #cbdcf1;padding:7px;border-radius:13px;box-shadow:0 2px 5px #1237640e;display:flex;flex-direction:column;min-width:0}
  .gt-bulletin .thumb{display:block;position:relative;overflow:hidden;border-radius:9px;background:#edf4fe;aspect-ratio:4/5;width:100%}
  .gt-bulletin .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
- .gt-bulletin .thumb img.backdrop-news{object-fit:cover;filter:blur(14px);transform:scale(1.25);opacity:.65}
+ .gt-bulletin .cover-title,.gt-bulletin .poster-band{display:none}
+ .gt-bulletin .tiles .cover-title{display:block;position:absolute;inset:0 0 auto;padding:28px 8px 24px;color:#0b3269;background:linear-gradient(#fffffff7,#ffffffdb 70%,transparent);font-size:clamp(15px,1.23vw,19px);font-weight:700;line-height:1.3;text-align:center;text-wrap:balance;overflow-wrap:anywhere}
+ .gt-bulletin .tiles .full-poster{background:linear-gradient(135deg,#0a2759,#1459a8);box-shadow:inset 0 0 0 1px #bda05a}
+ .gt-bulletin .tiles .poster-band{display:flex;position:absolute;inset:0 0 auto;align-items:center;justify-content:center;height:22%;color:#ffdf89;font-weight:600;font-size:13px;letter-spacing:.08em}
+ .gt-bulletin .tiles .poster-band.bottom{inset:auto 0 0;color:white;font-size:14px}
+ @media(max-width:970px){.gt-bulletin .tiles .poster-band{display:none}.gt-bulletin .tiles .cover-title{padding:17px 2px 5px;font-size:clamp(9px,2.4vw,12px);max-height:76%;overflow:hidden;background:#ffffffe0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}}
+ 
  .gt-bulletin .thumb img.stock-news{object-fit:cover}
  .gt-bulletin .thumb img.face{object-fit:cover;object-position:center 24%}
  .gt-bulletin .signal{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;background:currentColor;border:2px solid white;box-shadow:0 0 4px #142b54}
@@ -80,7 +86,9 @@ export default function HomeNews({items}:{items:Notice[]}) {
  <div className="grouping views ml-auto" role="group" aria-label="มุมมองข่าว">{["การ์ด","ลิสต์"].map((v,i)=><button key={v} aria-label={v} title={v} aria-pressed={list===Boolean(i)} onClick={()=>choose(Boolean(i))}><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={i?"M2 3h3v3H2zM7 3h11v3H7zM2 9h3v3H2zM7 9h11v3H7zM2 15h3v3H2zM7 15h11v3H7z":"M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"}/></svg><span>{v}</span></button>)}</div></div>
  <div className={(list?"lines":"tiles")+(expanded?"":" collapsed")}>
  {(expanded?rows:rows.slice(0,5)).map((n,i)=><Link prefetch={false} key={n.href+n.date+i} href={n.href} title={n.title}>
- <span className="thumb">{n.label!=="ดั้งใหม่" && n.image && !n.image.startsWith("/posters/stock/") && <img className="backdrop-news" aria-hidden="true" src={n.image} alt="" loading="lazy" onError={e=>{e.currentTarget.hidden=true}}/>}<img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":n.image?.startsWith("/posters/stock/")?"stock-news":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/><i className="signal" style={{color:colors[n.label]}}/><span className="sr-only">{n.label}</span></span>
+ <span className={n.label!=="ดั้งใหม่" && n.image && !n.image.startsWith("/posters/stock/")?"thumb full-poster":"thumb"}>
+ <img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":n.image?.startsWith("/posters/stock/")?"stock-news":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/>{n.image?.startsWith("/posters/stock/")?<span className="cover-title" aria-hidden="true">{n.title}</span>:n.label!=="ดั้งใหม่"&&<><span className="poster-band" aria-hidden="true">GO TOURNAMENT</span><span className="poster-band bottom" aria-hidden="true">{n.label==="ผลแข่งขัน"?"ผลการแข่งขัน":n.label}</span></>}
+ <i className="signal" style={{color:colors[n.label]}}/><span className="sr-only">{n.label}</span></span>
  <span className="headline">{n.title}</span><time dateTime={n.date}>{fmt.format(new Date(n.date))}</time>{list&&<b aria-hidden="true">›</b>}</Link>)}</div>
  {!rows.length&&<p role="status" className="p-4 text-center">ไม่พบข่าวตามตัวกรองที่เลือก</p>}
  {rows.length>4&&<div className={rows.length===5?(list?"hidden":"min-[761px]:hidden text-center pb-3"):"text-center pb-3"}><button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"แสดงน้อยลง ↑":"ดูข่าวเพิ่มเติม ↓"}</button></div>}
