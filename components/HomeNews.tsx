@@ -46,8 +46,8 @@ export default function HomeNews({items}:{items:Notice[]}) {
  .gt-bulletin .thumb img.face{object-fit:cover;object-position:center 24%}
  .gt-bulletin .tiles .thumb:has(img.face){aspect-ratio:16/9}
  .gt-bulletin .tiles .full-poster img{object-fit:cover}
- .gt-bulletin .tiles .full-poster img[src*='elo-rating-banner']{object-fit:contain;background:#123d78}
- .gt-bulletin .tiles a:has(img[src*='elo-rating-banner']) .headline{font-weight:800;-webkit-line-clamp:unset}
+ .gt-bulletin .tiles .full-poster img[src*='elo-rating-cover']{object-fit:contain;background:#123d78}
+ .gt-bulletin .tiles a:has(img[src*='elo-rating-cover']) .headline{font-weight:800;-webkit-line-clamp:unset}
  .gt-bulletin .signal{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;background:currentColor;border:2px solid white;box-shadow:0 0 4px #142b54}
  @media(prefers-reduced-motion:no-preference){.gt-bulletin .signal:after{content:"";position:absolute;inset:-2px;border-radius:50%;background:currentColor;animation:gtNewsPulse 2s infinite ease-out}}
  @keyframes gtNewsPulse{from{transform:scale(1);opacity:.5}to{transform:scale(2.2);opacity:0}}
