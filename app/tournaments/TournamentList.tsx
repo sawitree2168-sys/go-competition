@@ -74,7 +74,7 @@ async function homeNotices(): Promise<Notice[]> {
   const danEntries = dan.status==="fulfilled" ? (dan.value.data as Board | null)?.announcements : [];
   for (const a of danEntries ?? []) {
     if (!a.announced_on) continue;
-    rows.push({title:a.name+" · "+(a.level ? a.level+" Dan" : "ดั้งใหม่"),date:a.announced_on,
+    rows.push({title:a.name+" · "+(a.level ? a.level+"\u00a0Dan" : "ดั้งใหม่"),date:a.announced_on,
       href:"/dan?tab=new&q="+encodeURIComponent(String(a.dan??a.name)),image:a.photo||"/avatars/go-approved-square.svg",label:"ดั้งใหม่"});
   }
   return rows;
