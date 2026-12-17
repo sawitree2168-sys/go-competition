@@ -1,0 +1,27 @@
+"use client";
+import {useEffect,useState,useMemo} from "react";
+import Link from "next/link";
+import {publicDb} from "@/app/tournaments/[id]/_ui/data";
+import {fmtScore,levelByScore,thaiDate} from "@/lib/elo-admin.mjs";
+type Row={go_id:string;score_q:number;published_at:string};
+type Identity={go_id:string;full_name?:string;name?:string;level?:string;current_rank?:string};
+export default function EloRanking(){
+ const [rows,setRows]=useState<Row[]|null>(null),[names,setNames]=useState<Record<string,string>>({}),[error,setError]=useState(false),[q,setQ]=useState(""),[level,setLevel]=useState("all"),[page,setPage]=useState(1);
+ useEffect(()=>{let live=true;const db=publicDb();if(!db){queueMicrotask(()=>{if(live)setError(true);});return;}
+ async function load(){try{const all:Row[]=[];for(let i=0;;i+=500){const r=await db!.from("gt_elo_published_profiles_v1").select("go_id,score_q,published_at").order("score_q",{ascending:false}).order("go_id").range(i,i+499);if(r.error)throw r.error;const batch=r.data as Row[];all.push(...batch);if(batch.length<500)break;}if(!live)return;setRows(all);
+ // Resolve names from the existing public directory, not from draft tables.
+ const resolved:Record<string,string>={};for(let i=0;i<all.length;i+=12){await Promise.all(all.slice(i,i+12).map(async a=>{try{const r=await db!.rpc("gt_public_athlete_directory_v2",{p_query:a.go_id,p_page:1,p_size:30,p_level:"all"});const person=(r.data?.rows as Identity[]|undefined)?.find(x=>x.go_id===a.go_id);if(person)resolved[a.go_id]=person.full_name||person.name||a.go_id;}catch{/* GO ID remains visible */}}));if(!live)return;setNames({...resolved});}
+ }catch{if(live)setError(true);}}void load();return()=>{live=false;};},[]);
+ const ranked=useMemo(()=>{let rank=0,last:number|null=null;return (rows??[]).map((r,i)=>{if(r.score_q!==last){rank=i+1;last=r.score_q;}return {...r,rank,level:levelByScore(r.score_q/4),name:names[r.go_id]||r.go_id};});},[rows,names]);
+ const filtered=ranked.filter(r=>(level==="all"||r.level===level)&&(!q.trim()||(r.name+" "+r.go_id).toLowerCase().replace(/\s+/g,"").includes(q.toLowerCase().replace(/\s+/g,""))));
+ const pages=Math.max(1,Math.ceil(filtered.length/30)),current=Math.min(page,pages);
+ return <section className="mx-auto max-w-5xl space-y-4 p-3 text-[#12376b] sm:p-5">
+ <header className="rounded-2xl border-2 border-[#d4a634] bg-[#12376b] p-5 text-white"><h1 className="text-2xl font-bold text-[#ffe08a]">อันดับคะแนน ELO Rating</h1><p className="mt-2">ระดับคิว · คะแนนที่ได้รับอนุมัติให้เผยแพร่เท่านั้น</p><p className="mt-2 text-sm">ไม่ใช่อันดับ GAT POINT และไม่เปลี่ยนระดับนักกีฬาโดยอัตโนมัติ</p></header>
+ {error?<p role="alert" className="rounded-xl border bg-white p-4">โหลดข้อมูลไม่สำเร็จ กรุณาเปิดหน้าใหม่</p>:rows===null?<p role="status">กำลังโหลด…</p>:rows.length===0?<div className="rounded-xl border border-[#c9daee] bg-white p-6 text-center"><h2 className="font-bold">ยังไม่มีคะแนน ELO ที่เผยแพร่</h2><p className="mt-2 text-sm">อันดับจะปรากฏหลังผู้ดูแลอนุมัติชุดคะแนน</p></div>:<>
+ <div className="grid grid-cols-2 gap-2 rounded-xl border bg-white p-4"><div><p className="text-sm">นักกีฬาในชุดคะแนน</p><b className="text-2xl">{rows.length}</b></div><div><p className="text-sm">อัปเดตล่าสุด</p><b>{thaiDate(rows[0].published_at)}</b></div></div>
+ <div className="flex flex-wrap gap-2"><input aria-label="ค้นหานักกีฬา" type="search" value={q} onChange={e=>{setQ(e.target.value);setPage(1);}} placeholder="ชื่อ หรือ GO ID" className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#b7cbe4] bg-white px-3"/><select aria-label="ระดับตามคะแนน" value={level} onChange={e=>{setLevel(e.target.value);setPage(1);}} className="min-h-11 rounded-xl border border-[#b7cbe4] bg-white px-3"><option value="all">ทุกระดับ ELO</option><option value="? Kyu">? Kyu</option>{Array.from({length:15},(_,i)=>15-i).map(n=><option key={n}>{n} Kyu</option>)}</select></div>
+ <p className="text-sm">พบ {filtered.length} คน · คะแนนเท่ากันใช้อันดับเดียวกัน</p>
+ <div className="overflow-hidden rounded-xl border border-[#a7c2e2] bg-white"><table className="w-full table-fixed text-left text-sm sm:text-base"><thead className="bg-[#12376b] text-white"><tr><th className="w-12 p-2 text-center">อันดับ</th><th className="p-2">นักกีฬา</th><th className="w-20 p-2 text-right sm:w-28">คะแนน</th><th className="w-20 p-2 text-center sm:w-28">ระดับแนะนำ</th></tr></thead><tbody>{filtered.slice((current-1)*30,current*30).map(r=><tr key={r.go_id} className="border-b border-[#c9daee] even:bg-[#eef5ff]"><td className="p-2 text-center font-bold">{r.rank}</td><td className="break-words p-2"><Link className="font-bold underline" href={"/athletes/history/"+encodeURIComponent(r.go_id)}>{r.name}</Link>{r.name!==r.go_id&&<p className="text-xs">{r.go_id}</p>}</td><td className="p-2 text-right font-bold tabular-nums">{fmtScore(r.score_q/4)}</td><td className="p-2 text-center text-xs sm:text-sm">{r.level}</td></tr>)}</tbody></table></div>
+ <div className="flex items-center justify-between"><button disabled={current===1} onClick={()=>setPage(current-1)} className="min-h-11 rounded-lg border px-3 disabled:opacity-40">ก่อนหน้า</button><span>{current} / {pages}</span><button disabled={current>=pages} onClick={()=>setPage(current+1)} className="min-h-11 rounded-lg border px-3 disabled:opacity-40">ถัดไป</button></div></>}
+ <Link href="/elo-rating" className="underline">กติกาและวิธีคำนวณ ELO</Link></section>;
+}
