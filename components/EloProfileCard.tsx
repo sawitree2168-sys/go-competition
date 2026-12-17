@@ -38,9 +38,31 @@ export default function EloProfileCard({goId,officialLevel,isDan=false}:{goId:st
  </div>
  <div className="space-y-3 p-3 sm:p-5">
  <div className="grid grid-cols-3 gap-2 text-center">{[["รายการ",events.length],["ชนะ",total.wins],["แพ้",total.losses]].map(([label,n])=><div key={label} className="rounded-lg border border-[#c9daee] bg-[#f0f6ff] p-2"><b className="block text-xl tabular-nums">{n}</b><span className="text-xs">{label}</span></div>)}</div>
+ <EloProgressChart events={events} seed={data.seed_q}/>
  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold">ประวัติคะแนน ELO</h3><p className="text-xs text-[#52677f]">อัปเดต {date(data.published_at)}</p></div>
  {(expanded?events:events.slice(0,3)).map(e=><article key={e.event_id} className="rounded-xl border border-[#c9daee] p-3"><h4 className="break-words font-semibold">{e.title}</h4><p className="text-xs text-[#52677f]">{date(e.event_date)} · ชนะ {e.wins} แพ้ {e.losses}</p><div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-[#eef5ff] p-2 text-center tabular-nums"><div><p className="text-xs">ก่อนแข่ง</p><b>{points(e.before_q)}</b></div><div><p className="text-xs">เพิ่ม/ลดสุทธิ</p><b className={e.after_q>=e.before_q?"text-[#17643a]":"text-[#a2283f]"}>{signed(e.after_q-e.before_q)}</b></div><div><p className="text-xs">หลังแข่ง</p><b>{points(e.after_q)}</b></div></div>{e.floor_adjustment_q>0&&<p className="mt-1 text-xs text-[#765600]">ปรับฐานขั้นต่ำ +{points(e.floor_adjustment_q)} คะแนน</p>}</article>)}
  {events.length>3&&<button type="button" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className="min-h-11 w-full rounded-lg border border-[#b7cbe4] font-semibold">{expanded?"แสดงน้อยลง":"ดูประวัติทั้งหมด ("+events.length+" รายการ)"}</button>}
  <p className="text-xs leading-relaxed text-[#52677f]">คะแนน ELO เป็นข้อมูลแนะนำเพื่อประเมินพัฒนาการ ไม่เปลี่ยนระดับที่ได้รับการรับรองหรือสิทธิ์สมัครแข่งขันโดยอัตโนมัติ</p>
  </div></section>;
+}
+
+function EloProgressChart({events,seed}:{events:EventScore[];seed:number}){
+ const [show,setShow]=useState(false);
+ if(!events.length)return null;
+ const asc=[...events].reverse();
+ const values=[seed,...asc.map(e=>e.after_q)];
+ const lo=Math.max(0,Math.floor((Math.min(...values)-20)/40)*40),hi=Math.max(lo+40,Math.ceil((Math.max(...values)+20)/40)*40);
+ const x=(i:number)=>48+i*300/(values.length-1),y=(q:number)=>132-(q-lo)*108/(hi-lo);
+ const coords=values.map((q,i)=>x(i)+","+y(q)).join(" ");
+ return <section className="rounded-xl border border-[#c9daee] p-3" aria-label="กราฟพัฒนาการคะแนน ELO">
+ <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">พัฒนาการคะแนน ELO</h3><b className={values.at(-1)!>=seed?"text-[#17643a]":"text-[#a2283f]"}>{signed(values.at(-1)!-seed)} คะแนนสะสม</b></div>
+ <svg viewBox="0 0 368 164" role="img" aria-label="กราฟคะแนนเริ่มต้นถึงรายการล่าสุด" className="mt-2 h-auto w-full max-h-72">
+ {[lo,(lo+hi)/2,hi].map(q=><g key={q}><line x1="48" x2="348" y1={y(q)} y2={y(q)} stroke="#d4e3f6"/><text x="43" y={y(q)+4} textAnchor="end" fontSize="10" fill="#52677f">{points(q)}</text></g>)}
+ <polyline points={coords} fill="none" stroke="#1550ad" strokeWidth="2.5" strokeLinejoin="round"/>
+ {values.map((q,i)=><circle key={i} cx={x(i)} cy={y(q)} r={values.length>15?2:4} fill={i===values.length-1?"#d4a634":"#1550ad"} stroke="white" strokeWidth="1"><title>{i===0?"เริ่มต้น":asc[i-1].title}: {points(q)}</title></circle>)}
+ <text x="48" y="151" fontSize="10" fill="#52677f">เริ่มต้น</text><text x="348" y="151" textAnchor="end" fontSize="10" fill="#52677f">ล่าสุด</text>
+ </svg><p className="text-xs text-[#52677f]">แกนนอนเรียงตามรายการแข่งขัน · ไม่ใช่ช่วงเวลาที่ห่างเท่ากัน</p>
+ <button type="button" aria-expanded={show} onClick={()=>setShow(v=>!v)} className="mt-2 min-h-11 rounded-lg border border-[#b7cbe4] px-3 text-sm font-semibold">{show?"ซ่อนข้อมูลกราฟ":"ดูตัวเลขในกราฟ"}</button>
+ {show&&<ol className="mt-2 divide-y divide-[#c9daee]"><li className="flex justify-between py-2"><span>คะแนนเริ่มต้น</span><b>{points(seed)}</b></li>{asc.map(e=><li key={e.event_id} className="flex justify-between gap-2 py-2 text-sm"><span>{e.title} · {date(e.event_date)}</span><b>{points(e.after_q)}</b></li>)}</ol>}
+ </section>;
 }
