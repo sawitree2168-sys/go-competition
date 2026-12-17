@@ -40,7 +40,7 @@ async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
     const keys = new Map<string, string[]>();
     for (const d of (dv.data ?? []) as { tournament_id: string; name: string }[]) keys.set(d.tournament_id, [...(keys.get(d.tournament_id) ?? []), divisionKey(d.name)]);
     const current: EventCard[] = rows.map((r) => ({
-      id: r.id, title: r.title, event_date: r.event_date, poster: resolvePoster(settings.get(tournamentPosterKey(r.id)), r.poster_url ?? eventPoster(r.title)), venue: r.venue ?? null,
+      id: r.id, title: r.title, event_date: r.event_date, poster: archive.find(e => eventEditionKey(e.title, e.event_date) === eventEditionKey(r.title, r.event_date))?.poster ?? resolvePoster(settings.get(tournamentPosterKey(r.id)), r.poster_url ?? eventPoster(r.title)), venue: r.venue ?? null,
       registration_open_date: r.registration_open_date, registration_close_date: r.registration_close_date,
       registration_mode: r.registration_mode ?? null, kinds: divisionKinds(keys.get(r.id) ?? []),
     }));
@@ -149,8 +149,8 @@ export async function TournamentList({ current }: { current: string }) {
                 .gt-directory .gt-schedule-block .gt-event-grid > li.gt-event-card:only-child {
                   grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,28%) 1fr;gap:20px;align-items:center;padding:16px;
                 }
-                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-poster-link{width:100%;height:218px;aspect-ratio:auto}
-                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-poster-link > div{height:100%;aspect-ratio:auto}
+                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-poster-link{width:100%;height:auto;aspect-ratio:16/9}
+                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-poster-link > div{height:100%;aspect-ratio:16/9}
                 .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-action{max-width:270px}
               }
               @media(max-width:600px){
