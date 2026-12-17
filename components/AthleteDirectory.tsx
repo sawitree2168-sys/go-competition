@@ -94,7 +94,9 @@ function AthleteTable({ rows }: { rows: DirectoryAthlete[] }) {
   );
 }
 
-export default function AthleteDirectory({ rows, initialView = "cards", rankFamily, grouped }: {
+export default function AthleteDirectory({ rows, initialView = "cards", rankFamily, grouped, total, pageControl }: {
+  total?: number;
+  pageControl?: React.ReactNode;
   rows: DirectoryAthlete[];
   initialView?: string;
   rankFamily: AthleteRankFamily | null;
@@ -123,18 +125,17 @@ export default function AthleteDirectory({ rows, initialView = "cards", rankFami
   const Results = view === "cards" ? AthleteCards : AthleteTable;
 
   return (
-    <CompetitionPanel className="portrait-directory" title="รายชื่อนักกีฬา" context="GO TOURNAMENT · รายชื่อนักกีฬา (ตามตัวกรองที่เลือก)">
-      <section>
-        <div className="portrait-directory-toolbar">
-          <div>
-            <h2>รายชื่อนักกีฬา <span>{rows.length} คนในหน้านี้</span></h2>
-            <p>กดรูปเพื่อขยาย · เลือกดูผลงานเพื่อดูประวัติการแข่งขัน</p>
-          </div>
-          <div className="portrait-view-switch" role="group" aria-label="รูปแบบรายชื่อนักกีฬา">
+    <CompetitionPanel className="portrait-directory" title="รายชื่อนักกีฬา" context="GO TOURNAMENT · รายชื่อนักกีฬา (ตามตัวกรองที่เลือก)"
+      directoryHeading={<div className="directory-summary">
+        <h2>พบนักกีฬา {(total ?? rows.length).toLocaleString("th-TH")} คน</h2>
+        <div className="portrait-view-switch" role="group" aria-label="รูปแบบรายชื่อนักกีฬา">
             <button aria-pressed={view === "cards"} onClick={() => setView("cards")}>การ์ด</button>
             <button aria-pressed={view === "table"} onClick={() => setView("table")}>ตาราง</button>
           </div>
-        </div>
+      </div>}
+      pageControl={pageControl}>
+      <section>
+        <p className="directory-notice">สถิติปี 2569 ยังอยู่ระหว่างเพิ่มข้อมูล</p>
         {rankFamily ? (
           <div className="space-y-5">
             {Array.from(rankGroups, ([grade, athletes]) => {
