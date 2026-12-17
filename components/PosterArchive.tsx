@@ -24,6 +24,7 @@ export default function PosterArchive({
   const [query, setQuery] = useState("");
   const [year, setYear] = useState("");
   const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState<"cards" | "list">("cards");
 
   if (!events.length) return null;
@@ -35,11 +36,11 @@ export default function PosterArchive({
   const matches = filtered
     ? events.filter(event => (!year || String(event.event_year) === year) && searchTitle(event.title).includes(term))
     : events;
-  const pageSize = preview ? 6 : POSTER_ARCHIVE_PAGE_SIZE;
+  const pageSize = preview ? 12 : POSTER_ARCHIVE_PAGE_SIZE;
   const pages = Math.ceil(matches.length / pageSize);
   const current = Math.min((filtered ? page : archivePage ?? page), Math.max(1, pages));
   const first = (current - 1) * pageSize;
-  const visible = interactive || home ? matches.slice(first, first + pageSize) : matches;
+  const visible = preview ? (expanded ? matches : matches.slice(0, pageSize)) : interactive || home ? matches.slice(first, first + pageSize) : matches;
 
   const list = view === "list";
   const compactCards = compactOnMobile && !list;
@@ -49,6 +50,7 @@ export default function PosterArchive({
     setQuery("");
     setYear("");
     setPage(1);
+    setExpanded(false);
   }
 
   return (
@@ -65,12 +67,12 @@ export default function PosterArchive({
             <label className="min-w-0">
               <span className="sr-only">ค้นหาชื่อรายการย้อนหลัง</span>
               <input type="search" value={query} placeholder="ค้นหาชื่อรายการย้อนหลัง…"
-                onChange={event => { setQuery(event.target.value); setPage(1); }}
+                onChange={event => { setQuery(event.target.value); setPage(1); setExpanded(false); }}
                 className="block min-h-11 w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base placeholder:text-[var(--gt-muted)] placeholder:opacity-100 focus-visible:outline-2 focus-visible:outline-blue-700 sm:text-sm" />
             </label>
             <label>
               <span className="sr-only">ปีการแข่งขันย้อนหลัง</span>
-              <select value={year} onChange={event => { setYear(event.target.value); setPage(1); }}
+              <select value={year} onChange={event => { setYear(event.target.value); setPage(1); setExpanded(false); }}
                 className="min-h-11 rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-2 text-base font-semibold focus-visible:outline-2 focus-visible:outline-blue-700 sm:text-sm">
                 <option value="">ทุกปี</option>
                 {years.map(value => <option key={value} value={value}>ปี {value + 543}</option>)}
@@ -78,9 +80,9 @@ export default function PosterArchive({
             </label>
           </div>
           <div role="group" aria-label="มุมมองผลการแข่งขัน" className="flex gap-1">
-            <button type="button" onClick={() => setView("cards")} aria-pressed={!list}
+            <button type="button" onClick={() => { setView("cards"); setExpanded(false); }} aria-pressed={!list}
               className={`${list ? "gt-outline-btn" : "gt-cta-btn"} min-h-11 px-3 text-sm`}>การ์ด</button>
-            <button type="button" onClick={() => setView("list")} aria-pressed={list}
+            <button type="button" onClick={() => { setView("list"); setExpanded(false); }} aria-pressed={list}
               className={`${list ? "gt-cta-btn" : "gt-outline-btn"} min-h-11 px-3 text-sm`}>ลิสต์</button>
           </div>
           <p role="status" className="ml-auto text-xs text-[var(--gt-muted)] sm:ml-0">{status}</p>
@@ -92,9 +94,9 @@ export default function PosterArchive({
           {visible.map(event => {
             const fallbackDate = `ปี ${event.event_year + 543}`;
             return (
-              <li key={event.id} className="min-w-0">
+              <li key={event.id} className="min-w-0 flex flex-col">
                 <Link href={event.href} prefetch={false}
-                  className={`${styles.card} gt-card relative h-full overflow-hidden rounded-2xl border-2 transition-colors hover:border-[#c28c2c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${list ? "grid min-h-20 grid-cols-[100px_minmax(0,1fr)] items-center sm:grid-cols-[144px_minmax(0,1fr)]" : "flex flex-col"}`}>
+                  className={`${styles.card} gt-card relative flex-1 overflow-hidden rounded-2xl border-2 transition-colors hover:border-[#c28c2c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${list ? "grid min-h-20 grid-cols-[100px_minmax(0,1fr)] items-center sm:grid-cols-[144px_minmax(0,1fr)]" : "flex flex-col"}`}>
                   {list ? (
                     <div className="aspect-video overflow-hidden rounded-md ml-2 sm:ml-3">
                       <TournamentPoster choice={event.poster} title={event.title} thumbnail landscape />
@@ -124,7 +126,10 @@ export default function PosterArchive({
           <button type="button" onClick={clearFilters} className="gt-outline-btn mt-2 min-h-11 px-4 text-sm">ล้างตัวกรอง</button>
         </div>
       )}
-      {interactive && pages > 1 && (
+      {preview && matches.length > pageSize && (
+        <div className="flex justify-center pt-2"><button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)} className="gt-outline-btn min-h-11 px-4 text-sm">{expanded ? "แสดงน้อยลง ↑" : "ดูเพิ่มเติม ↓"}</button></div>
+      )}
+      {!preview && interactive && pages > 1 && (
         <nav aria-label="หน้าผลการแข่งขัน" className="flex flex-wrap justify-center gap-2">
           {Array.from({ length: pages }, (_, i) => {
             const number = i + 1;
