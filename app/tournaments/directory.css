@@ -261,3 +261,47 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Desktop home at normal browser zoom. Keep other routes and mobile independent. */
+@media (min-width: 1024px) {
+ .gt-dash.gt-directory-home .gt-directory-content,
+ .gt-dash.gt-directory-home .gt-directory-hero-home {
+   width:min(1440px,94vw) !important;max-width:1440px !important;margin-inline:auto !important;
+ }
+ .gt-dash.gt-directory-home .gt-directory-content{padding:18px 0 0 !important}
+ .gt-dash.gt-directory-home .gt-directory-hero-home {
+   margin-top:14px !important;height:clamp(205px,19vw,276px) !important;
+   aspect-ratio:auto !important;min-height:0 !important;
+ }
+ .gt-dash.gt-directory-home .gt-directory-hero-home .gt-directory-art,
+ .gt-dash.gt-directory-home .gt-directory-hero-home .gt-directory-art img {
+   width:100% !important;height:100% !important;object-fit:cover !important;object-position:center 48% !important;
+ }
+ .gt-dash.gt-directory-home .gt-sitebar > div {
+   max-width:1550px !important;min-height:62px !important;padding-block:8px !important;gap:9px;
+ }
+ .gt-dash.gt-directory-home .gt-sitebar .gt-sitebar-name{font-size:20px !important}
+ .gt-dash.gt-directory-home .gt-sitebar nav a {font-size:14px !important;padding-inline:8px !important}
+ .gt-dash.gt-directory-home .gt-sitebar-actions a,.gt-dash.gt-directory-home .gt-sitebar-actions button{font-size:14px !important;min-height:42px !important;height:42px !important}
+ .gt-dash.gt-directory-home nav.site-shortcuts a{height:68px !important;min-height:68px !important;padding:10px 16px !important}
+ .gt-dash.gt-directory-home nav.site-shortcuts strong{font-size:17px !important}
+ .gt-dash.gt-directory-home nav.site-shortcuts svg{width:23px;height:23px}
+ .gt-dash.gt-directory-home .gt-bulletin{margin:24px 0 30px !important}
+ .gt-dash.gt-directory-home .gt-bulletin > div:first-of-type{height:46px;padding:0 18px !important;background:#143d78}
+ .gt-dash.gt-directory-home #home-news{font-size:18px !important}
+ .gt-dash.gt-directory-home .gt-bulletin .controls{padding:14px 16px}
+ .gt-dash.gt-directory-home .gt-bulletin .tiles{padding:0 16px 16px;gap:18px}
+ .gt-dash.gt-directory-home .gt-bulletin .tiles a{padding:9px;box-shadow:0 2px 6px #153b6710}
+ .gt-dash.gt-directory-home .gt-bulletin .tiles .thumb{aspect-ratio: 10/11}
+ .gt-dash.gt-directory-home .gt-bulletin .tiles .headline{font-size:15px;line-height:1.4;min-height:2.8em;margin:9px 0 4px}
+ .gt-dash.gt-directory-home .gt-bulletin time{font-size:13px}
+ .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] {
+   padding:12px 20px !important;margin:30px 0 !important;gap:18px;
+   background:#edf5ff !important;color:#173862 !important;border:1px solid #b8d2ed !important;box-shadow:none;
+ }
+ .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] img{height:112px !important}
+ .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] b{font-size:18px !important;color:#103e79 !important}
+ .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] span span{font-size:15px !important}
+ .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] span span:last-child{min-height:36px;background:#144e99;color:white}
+ .gt-dash.gt-directory-home #albums-h.site-section-title{background:transparent !important;color:var(--gt-brand) !important;border-left:4px solid #e9b845;padding:4px 12px;font-size:19px}
+}
