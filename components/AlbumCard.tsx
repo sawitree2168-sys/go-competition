@@ -35,5 +35,5 @@ export default function AlbumCard({ album }: { album: Album }) {
 }
 
 export function AlbumGrid({ albums }: { albums: Album[] }) {
-  return <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">{albums.map(a => <AlbumCard key={a.id} album={a} />)}</div>;
+  return <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{albums.map(a => <AlbumCard key={a.id} album={a} />)}</div>;
 }
