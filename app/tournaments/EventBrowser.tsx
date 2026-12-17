@@ -72,6 +72,16 @@ export default function EventBrowser({ events, serverToday }: { events: EventCar
 
   return (
     <div>
+      <div className="gt-directory-results" id="event-results">
+        <div className="gt-directory-results-heading">
+          <h2>รายการแข่งขัน</h2>
+          <p className="text-sm text-white" aria-live="polite">{shown.length} รายการ</p>
+        </div>
+        <div role="group" aria-label="รูปแบบการแสดงรายการแข่งขัน" className="gt-directory-view-toggle">
+          <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")} className={view === "cards" ? "is-active" : ""}>▦ การ์ด</button>
+          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className={view === "list" ? "is-active" : ""}>☷ ลิสต์</button>
+        </div>
+      </div>
       <div className="gt-directory-tools">
         <label className="gt-directory-search relative block">
           <span className="sr-only">ค้นหารายการแข่งขัน</span>
@@ -96,16 +106,6 @@ export default function EventBrowser({ events, serverToday }: { events: EventCar
         </div>
       </div>
 
-      <div className="gt-directory-results" id="event-results">
-        <div className="gt-directory-results-heading">
-          <h2>รายการแข่งขัน</h2>
-          <p className="text-sm text-white" aria-live="polite">{shown.length} รายการ</p>
-        </div>
-        <div role="group" aria-label="รูปแบบการแสดงรายการแข่งขัน" className="gt-directory-view-toggle">
-          <button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")} className={view === "cards" ? "is-active" : ""}>▦ การ์ด</button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")} className={view === "list" ? "is-active" : ""}>☷ ตาราง / ลิสต์</button>
-        </div>
-      </div>
       {slice.length ? (
         view === "list" ? (
           <div className="overflow-hidden rounded-2xl border border-[var(--gt-dash-panel-line)] bg-[var(--gt-surface)]">
@@ -162,13 +162,7 @@ export default function EventBrowser({ events, serverToday }: { events: EventCar
               </li>
             );
           })}
-          {filter === "all" && !q.trim() && pages === 1 && slice.length < 3 &&
-            Array.from({ length: 3 - slice.length }, (_, i) => (
-              <li key={`future-${i}`} className="gt-event-placeholder" aria-label="พื้นที่สำหรับรายการแข่งขันในอนาคต">
-                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="m4 17 5-5 4 4 3-3 5 5" /><circle cx="15" cy="8" r="1.5" /></svg>
-                <p>พื้นที่สำหรับรายการถัดไป</p>
-              </li>
-            ))}
+
           </ul>
         )
       ) : (
