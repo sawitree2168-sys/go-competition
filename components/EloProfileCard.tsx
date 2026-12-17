@@ -2,39 +2,47 @@
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import {publicDb} from "@/app/tournaments/[id]/_ui/data";
+import {bandStatus,kyuBand} from "@/lib/elo-admin.mjs";
 
 type EventScore={event_id:string;title:string;event_date:string;before_q:number;delta_q:number;floor_adjustment_q:number;after_q:number;wins:number;losses:number};
+type Level={label:string;dan:boolean;kyu:number|null;source:string;event_date:string|null;move_up:{place:number;division:string}|null};
 type Snapshot={go_id:string;published_at:string;score_q:number;seed_q:number;events:EventScore[]};
-const floors=[0,10,20,40,70,100,140,200,280,360,450,550,650,750,850,950];
 const points=(q:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(q/4);
 const signed=(q:number)=>q>0?"+"+points(q):q<0?"−"+points(-q):"0";
-const level=(q:number)=>{let i=0;for(let j=0;j<floors.length;j++)if(q/4>=floors[j])i=j;return i===0?"? Kyu":(16-i)+" Kyu";};
 const date=(s:string)=>{const d=new Date(s.length===10?s+"T00:00:00+07:00":s);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"});};
 const integer=(x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x);
 function valid(x:Snapshot|null):x is Snapshot{return !!x&&integer(x.score_q)&&x.score_q>=0&&integer(x.seed_q)&&x.seed_q>=0&&Array.isArray(x.events)&&x.events.every(e=>typeof e.event_id==="string"&&typeof e.title==="string"&&typeof e.event_date==="string"&&[e.before_q,e.delta_q,e.floor_adjustment_q,e.after_q,e.wins,e.losses].every(integer)&&e.before_q+e.delta_q+e.floor_adjustment_q===e.after_q);}
-export default function EloProfileCard({goId,officialLevel,isDan=false}:{goId:string|null;officialLevel?:string|null;isDan?:boolean}){
- const [loaded,setLoaded]=useState<{id:string;data:Snapshot|null}|null>(null);
+export default function EloProfileCard({goId,isDan=false}:{goId:string|null;isDan?:boolean}){
+ const [loaded,setLoaded]=useState<{id:string;data:Snapshot|null;level:Level|null}|null>(null);
  const [expanded,setExpanded]=useState(false);
  useEffect(()=>{
   if(!goId||isDan)return;
   let alive=true;
   const db=publicDb();if(!db)return;
-  void Promise.resolve(db.from("gt_elo_published_profiles_v1").select("go_id,published_at,score_q,seed_q,events").eq("go_id",goId).maybeSingle()).then(({data,error})=>{
-   if(alive)setLoaded({id:goId,data:!error&&valid(data as Snapshot|null)?data as Snapshot:null});
-  }).catch(()=>{if(alive)setLoaded({id:goId,data:null});});
+  // Current level comes from real records (dan directory / latest kyu division played), never from the ELO score.
+  void Promise.all([
+   Promise.resolve(db.from("gt_elo_published_profiles_v1").select("go_id,published_at,score_q,seed_q,events").eq("go_id",goId).maybeSingle()),
+   Promise.resolve(db.rpc("gt_public_elo_level_v1",{p_go_id:goId})).catch(()=>({data:null,error:true})),
+  ]).then(([{data,error},lv])=>{
+   const level=!lv.error&&lv.data&&typeof (lv.data as Level).label==="string"?lv.data as Level:null;
+   if(alive)setLoaded({id:goId,data:!error&&valid(data as Snapshot|null)?data as Snapshot:null,level});
+  }).catch(()=>{if(alive)setLoaded({id:goId,data:null,level:null});});
   return()=>{alive=false;};
  },[goId,isDan]);
  if(isDan||!goId)return null;
  const data=loaded?.id===goId?loaded.data:null;
+ const lvl=loaded?.id===goId?loaded.level:null;
  if(!data)return null; // No draft score, no invented zero, no misleading unavailable status.
  const events=[...data.events].sort((a,b)=>b.event_date.localeCompare(a.event_date)||b.event_id.localeCompare(a.event_id));
  const latest=events[0],change=latest?latest.after_q-latest.before_q:null;
+ const band=lvl&&!lvl.dan?kyuBand(lvl.kyu):null,status=band?bandStatus(data.score_q/4,band):null;
  const total=events.reduce((s,e)=>({wins:s.wins+e.wins,losses:s.losses+e.losses}),{wins:0,losses:0});
  return <section aria-label="คะแนน ELO Rating" className="overflow-hidden rounded-2xl border-[2.5px] border-[#caa34f] bg-white text-[#12376b] shadow-[0_3px_0_#e5d4aa]">
  <div className="bg-gradient-to-br from-[#0b2e65] to-[#1768bd] p-4 text-white sm:p-6">
  <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-bold text-[#ffe08a]">ELO RATING</h2><Link href="/elo-rating" className="text-sm text-white underline">วิธีคิดคะแนน</Link></div>
  <div className="py-4 text-center"><p className="text-sm">คะแนน ELO ปัจจุบัน</p><p className="text-4xl font-bold tabular-nums sm:text-5xl">{points(data.score_q)}</p>{change!==null&&<p className={change>=0?"font-bold text-[#b9f6c7]":"font-bold text-[#ffd0d0]"}>{signed(change)} คะแนน จากรายการล่าสุด</p>}</div>
- <div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-white p-3 text-[#12376b]"><p className="text-xs">ระดับที่ได้รับการรับรอง</p><b className="break-words text-lg">{officialLevel||"ไม่ระบุ"}</b></div><div className="rounded-xl bg-[#fff3d3] p-3 text-[#765600]"><p className="text-xs">ระดับที่ ELO แนะนำ</p><b className="text-lg">{level(data.score_q)}</b></div></div>
+ <div className="grid grid-cols-2 gap-2 text-center"><div className="rounded-xl bg-white p-3 text-[#12376b]"><p className="text-xs">ระดับปัจจุบัน</p><b className="break-words text-lg">{lvl?.label||"ไม่ระบุ"}</b>{lvl&&<p className="mt-1 break-words text-[11px] leading-snug text-[#52677f]">{lvl.source}{lvl.event_date?" · "+date(lvl.event_date):""}</p>}</div><div className="rounded-xl bg-[#fff3d3] p-3 text-[#765600]">{band?<><p className="text-xs">เกณฑ์คะแนน {lvl!.kyu} คิว</p><b className="text-lg tabular-nums">{band.hi===null?points(band.lo*4)+" ขึ้นไป":points(band.lo*4)+" – ต่ำกว่า "+points(band.hi*4)}</b>{status&&<p className={"mt-1 text-xs font-bold "+(status.key==="within"?"text-[#17643a]":status.key==="below"?"text-[#a2283f]":"text-[#12376b]")}>ตอนนี้ {points(data.score_q)} · {status.label}{status.gap>0?" "+points(status.gap*4)+" คะแนน":""}</p>}</>:<><p className="text-xs">เกณฑ์คะแนน</p><b className="text-base">ยังไม่มีระดับคิวให้เทียบ</b></>}</div></div>
+ {lvl?.move_up&&<p className="mt-2 rounded-xl border border-[#ffe08a] bg-white/10 p-2 text-center text-sm font-semibold text-[#ffe08a]">ได้ที่ {lvl.move_up.place} รุ่น {lvl.move_up.division} → รายการถัดไปต้องลงรุ่นสูงขึ้น</p>}
  </div>
  <div className="space-y-3 p-3 sm:p-5">
  <div className="grid grid-cols-3 gap-2 text-center">{([["รายการ",events.length,"border-[#c9daee] bg-[#f0f6ff] text-[#12376b]"],["ชนะ",total.wins,"border-[#9fd8b0] bg-[#dcf5e3] text-[#17723a]"],["แพ้",total.losses,"border-[#f3b3c0] bg-[#fde2e6] text-[#b4233c]"]] as const).map(([label,n,tone])=><div key={label} className={"rounded-lg border-2 p-2 "+tone}><b className="block text-xl tabular-nums">{n}</b><span className="text-xs font-semibold">{label}</span></div>)}</div>
@@ -42,7 +50,7 @@ export default function EloProfileCard({goId,officialLevel,isDan=false}:{goId:st
  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold">ประวัติคะแนน ELO</h3><p className="text-xs text-[#52677f]">อัปเดต {date(data.published_at)}</p></div>
  {(expanded?events:events.slice(0,3)).map(e=><article key={e.event_id} className="rounded-xl border border-[#c9daee] p-3"><h4 className="break-words font-semibold">{e.title}</h4><p className="text-xs text-[#52677f]">{date(e.event_date)} · ชนะ {e.wins} แพ้ {e.losses}</p><div className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-[#eef5ff] p-2 text-center tabular-nums"><div><p className="text-xs">ก่อนแข่ง</p><b>{points(e.before_q)}</b></div><div><p className="text-xs">เพิ่ม/ลดสุทธิ</p><b className={e.after_q>=e.before_q?"text-[#17643a]":"text-[#a2283f]"}>{signed(e.after_q-e.before_q)}</b></div><div><p className="text-xs">หลังแข่ง</p><b>{points(e.after_q)}</b></div></div>{e.floor_adjustment_q>0&&<p className="mt-1 text-xs text-[#765600]">ปรับฐานขั้นต่ำ +{points(e.floor_adjustment_q)} คะแนน</p>}</article>)}
  {events.length>3&&<button type="button" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className="min-h-11 w-full rounded-lg border border-[#b7cbe4] font-semibold">{expanded?"แสดงน้อยลง":"ดูประวัติทั้งหมด ("+events.length+" รายการ)"}</button>}
- <p className="text-xs leading-relaxed text-[#52677f]">คะแนน ELO เป็นข้อมูลแนะนำเพื่อประเมินพัฒนาการ ไม่เปลี่ยนระดับที่ได้รับการรับรองหรือสิทธิ์สมัครแข่งขันโดยอัตโนมัติ</p>
+ <p className="text-xs leading-relaxed text-[#52677f]">คะแนนยังไม่ครบทุกรายการ ใช้ดูพัฒนาการ ไม่ใช้กำหนดรุ่น · ขึ้นระดับเมื่อได้ที่ 1–3 หรือสอบวัดระดับฝีมือผ่าน เท่านั้น</p>
  </div></section>;
 }
 
