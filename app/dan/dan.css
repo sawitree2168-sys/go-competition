@@ -833,7 +833,7 @@
 .tiles li>button{display:grid;justify-items:center;text-align:center;gap:2px;padding:3px}
 .tiles .position{position:absolute;top:4px;left:4px;width:24px;height:24px;font-size:11px;pointer-events:none}
 .tiles .identity{font-size:clamp(12px,2vw,16px);width:100%}
-.tiles .identity b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;height:3em;line-height:1.5}
+
 .tiles small{font-size:clamp(11px,1.6vw,14px)}
 .tiles .points{margin:0;justify-items:center;font-size:clamp(16px,2vw,21px)}
 .rank-info{margin:auto;background:var(--dan-row);color:var(--dan-ink);width:min(90vw,380px);padding:22px;border-radius:18px;line-height:2}
@@ -842,3 +842,19 @@
 .rank-info h3,.rank-info a{display:block;font-weight:bold}
 .rank-info a{margin-top:8px;text-decoration:underline}
 @media(min-width:800px){.compact-rank{max-width:1080px;margin:auto}.score-items:not(.tiles) li>button{padding-right:24px}.tiles .score-photo{max-width:200px}}
+
+.dan-board .rank-wide .cd-export-context{padding:10px 16px 6px!important}
+.compact-rank .score-items .identity{display:block;flex:1;min-width:0}
+.compact-rank .score-items .position,.compact-rank .score-items .points{flex:none}
+.compact-rank .score-items.tiles li>button{grid-template-columns:minmax(0,1fr)}
+.rank-fullname{display:block;width:100%;white-space:nowrap;line-height:1.55;min-height:1.55em}
+.rank-fullname b{display:inline-block;vertical-align:middle;width:max-content;white-space:nowrap}
+.compact-rank .identity small{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:3px}
+.compact-rank .identity small span{white-space:nowrap}
+.compact-rank .identity .skill{background:#124980;color:white;border-radius:6px;padding:2px 6px;font-weight:700;font-size:12px}
+.compact-rank .tiles small{flex-direction:column;gap:2px}
+@media(max-width:420px){
+.compact-rank .score-items:not(.tiles) .position{position:absolute;left:3px;bottom:3px;width:22px;height:22px;font-size:11px;pointer-events:none}
+.compact-rank .score-items:not(.tiles) .score-photo{left:8px;width:48px}
+.compact-rank .score-items:not(.tiles) li>button{padding-left:63px;padding-right:6px;gap:4px}
+}
