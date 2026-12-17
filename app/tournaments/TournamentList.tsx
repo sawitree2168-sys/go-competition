@@ -62,7 +62,14 @@ async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
 }
 
 /** The competition list ("การแข่งขันทั้งหมด"); also the home page. */
-type Notice = { title: string; date: string; href: string; label: string };
+const noticeColors = {
+  "ดั้งใหม่": { backgroundColor: "#FFE599", color: "#603900" },
+  "ผลแข่งขัน": { backgroundColor: "#174FA5", color: "#FFFFFF" },
+  "รับสมัคร": { backgroundColor: "#087550", color: "#FFFFFF" },
+  "ประกาศ": { backgroundColor: "#7040A6", color: "#FFFFFF" },
+};
+
+type Notice = { title: string; date: string; href: string; label: keyof typeof noticeColors };
 
 async function homeNotices(): Promise<Notice[]> {
   const db = publicDb();
@@ -80,7 +87,7 @@ async function homeNotices(): Promise<Notice[]> {
 function HomeNews({rows,archive}:{rows:Notice[];archive:ArchivePoster[]}) {
   const today = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const results = archive.filter(a=>a.event_date && a.event_date<=today && a.games>0).slice(0,3)
-    .map(a=>({title:"ผลการแข่งขัน "+a.title, date:a.event_date!, href:a.href, label:"ผลแข่งขัน"}));
+    .map(a=>({title:"ผลการแข่งขัน "+a.title, date:a.event_date!, href:a.href, label:"ผลแข่งขัน" as const}));
   const items = [...rows,...results].filter(n=>/^\d{4}-\d{2}-\d{2}/.test(n.date) && n.date<=today && Number.isFinite(Date.parse(n.date.slice(0,10)))).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   const fmt = new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"});
   return <section aria-labelledby="home-news" className="my-5 overflow-hidden rounded-xl border border-blue-200 bg-white shadow-sm">
@@ -92,7 +99,7 @@ function HomeNews({rows,archive}:{rows:Notice[];archive:ArchivePoster[]}) {
     </div>
     <ul className="m-0 list-none divide-y divide-blue-100 p-0">
       {items.map((n,i)=><li key={n.href+i}><Link href={n.href} className="group grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-blue-50 focus-visible:outline-offset-[-3px] sm:grid-cols-[7rem_1fr_auto_auto]">
-        <span className="rounded-md bg-amber-100 px-2 py-1 text-center text-xs font-bold text-amber-950 sm:text-sm">{n.label}</span>
+        <span style={noticeColors[n.label]} className="rounded-md px-2 py-1 text-center text-xs font-bold sm:text-sm">{n.label}</span>
         <span className="col-span-2 col-start-1 row-start-2 break-words font-semibold text-blue-950 group-hover:underline sm:col-span-1 sm:col-start-2 sm:row-start-1">{n.title}</span>
         <time dateTime={n.date} className="whitespace-nowrap text-sm text-slate-600">{fmt.format(new Date(n.date.slice(0,10)))}</time>
         <span aria-hidden="true" className="col-start-3 row-span-2 row-start-1 text-xl text-blue-700 sm:col-start-4 sm:row-span-1">›</span>
