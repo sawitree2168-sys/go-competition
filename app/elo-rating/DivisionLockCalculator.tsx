@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
 const DAY=86400000;
 const LOCK_DAYS=10;
 function dateValue(s:string):number|null{
@@ -12,6 +12,16 @@ export default function DivisionLockCalculator(){
  const [event,setEvent]=useState("2026-12-05");
  const [achieved,setAchieved]=useState("2026-11-25");
  const [reported,setReported]=useState("2026-11-25");
+ const [showResult,setShowResult]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const trigger=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{
+  const node=dialog.current;
+  if(!node)return;
+  if(showResult&&!node.open)node.showModal();
+  if(!showResult&&node.open)node.close();
+ },[showResult]);
+ function closeResult(){setShowResult(false);trigger.current?.focus();}
  const e=dateValue(event),a=dateValue(achieved),r=dateValue(reported);
  const lock=e===null?null:e-LOCK_DAYS*DAY;
  const remaining=e===null||a===null?null:(e-a)/DAY;
@@ -31,6 +41,31 @@ export default function DivisionLockCalculator(){
  <label>วันที่ได้รับรางวัล / ผ่านสอบ<input type="date" value={achieved} onChange={v=>setAchieved(v.target.value)}/></label>
  <label>วันที่แจ้งผู้จัด<input type="date" value={reported} onChange={v=>setReported(v.target.value)}/></label>
  </div>
+ <button ref={trigger} type="button" onClick={()=>setShowResult(true)} style={{width:"100%",minHeight:46,marginBottom:12,background:"#12376b",color:"#fff",border:"1px solid #b99137",borderRadius:10,fontWeight:700,fontSize:16,cursor:"pointer"}}>ดูผลการคำนวณ</button>
+ <dialog ref={dialog} aria-labelledby="elo-lock-result-title" onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}} className="elo-lock-dialog">
+ <div className="elo-lock-popup">
+ <button type="button" aria-label="ปิดผลการคำนวณ" onClick={closeResult} className="elo-lock-close">×</button>
+ <div className="elo-lock-emblem" data-state={!valid||late?"review":remaining!<=LOCK_DAYS?"locked":"change"} aria-hidden="true">{!valid||late?"!":remaining!<=LOCK_DAYS?"✓":"↗"}</div>
+ <p style={{fontWeight:700,color:"#8a6722",fontSize:12,letterSpacing:1}}>GO TOURNAMENT · ผลการคำนวณ</p>
+ <h3 id="elo-lock-result-title" style={{color:"#12376b",fontSize:"clamp(21px,5vw,30px)",lineHeight:1.35,fontWeight:700,margin:"10px 0"}}>{status}</h3>
+ <p style={{color:"#36506b",fontSize:14,lineHeight:1.6}}>{!valid?"ตรวจสอบวันที่ทั้งสามช่องให้ถูกต้อง":late?"ได้รับระดับใหม่ก่อนช่วงล็อก แต่แจ้งภายหลัง ให้ผู้จัดตรวจสอบ":remaining!<=LOCK_DAYS?"อยู่ในช่วงล็อกรุ่น 10 วัน ต้องแจ้งผู้จัดทันที และใช้ระดับใหม่ในรายการถัดไป":"ยังไม่เข้าสู่ช่วงล็อก หากรุ่นใหม่เต็ม ให้ผู้จัดพิจารณา"}</p>
+ <div style={{background:"#edf5ff",borderRadius:10,padding:10,margin:"14px 0",fontSize:14,lineHeight:1.6,color:"#12376b"}}>เริ่มล็อกรุ่น: <b>{lock===null?"—":thai(lock)}</b><br/>วันที่ได้รับระดับใหม่: {remaining===null?"—":remaining>0?"ก่อนแข่ง "+remaining+" วัน":remaining===0?"วันแข่งขัน":"หลังแข่งขัน "+(-remaining)+" วัน"}</div>
+ <button type="button" autoFocus onClick={closeResult} style={{width:"100%",minHeight:44,background:"#12376b",color:"#fff",borderRadius:10,border:"1px solid #bf9c49",fontWeight:700,cursor:"pointer"}}>รับทราบ</button>
+ <p style={{fontSize:11,color:"#52677f",marginTop:10}}>ผลจำลอง ไม่ใช่การอนุมัติสิทธิ์แข่งขัน</p>
+ </div>
+ </dialog>
+ <style>{`
+ .elo-lock-dialog{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;width:min(92vw,420px);max-height:85dvh;overflow:auto;border-radius:20px;color:#12376b;z-index:9999}
+ .elo-lock-dialog::backdrop{background:rgba(7,26,55,.66);backdrop-filter:blur(3px)}
+ .elo-lock-popup{position:relative;text-align:center;background:#fff;border:2px solid #caa34f;border-radius:20px;padding:24px 18px 18px;box-shadow:0 16px 48px rgba(8,30,66,.28);animation:eloLockPop .32s cubic-bezier(.2,.8,.3,1.15) both}
+ .elo-lock-close{position:absolute;top:7px;right:8px;background:#edf4ff;border-radius:50%;width:34px;height:34px;color:#12376b;font-size:24px;line-height:1;border:1px solid #b7cbe4;cursor:pointer}
+ .elo-lock-emblem{display:grid;place-items:center;margin:0 auto 12px;width:68px;height:68px;border-radius:50%;background:#e4f6e9;color:#177445;border:2px solid #b5dfbf;font-size:38px;font-weight:700;animation:eloLockIcon .45s ease-out both}
+ .elo-lock-emblem[data-state=review]{background:#fff3dd;color:#995d16;border-color:#e2bb77}
+ .elo-lock-emblem[data-state=change]{background:#eaf2ff;color:#12376b;border-color:#b7cbe4}
+ @keyframes eloLockPop{from{opacity:0;transform:scale(.88) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+ @keyframes eloLockIcon{from{transform:scale(.65);opacity:0}to{transform:scale(1);opacity:1}}
+ @media(prefers-reduced-motion:reduce){.elo-lock-popup,.elo-lock-emblem{animation:none}}
+ `}</style>
  <div aria-live="polite" style={{background:"#f0f6ff",border:"1px solid #b7cbe4",borderRadius:12,padding:14,textAlign:"center"}}>
  <p>เริ่มล็อกรุ่น: <b>{lock===null?"—":thai(lock)}</b></p>
  <p>วันที่ได้รับระดับใหม่: {remaining===null?"—":remaining>0?"ก่อนแข่ง "+remaining+" วัน":remaining===0?"วันแข่งขัน":"หลังวันแข่งขัน "+(-remaining)+" วัน"}</p>
