@@ -11,6 +11,8 @@ const fmt=new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"2-d
 const key="gt.home.news.view";
 export default function HomeNews({items}:{items:Notice[]}) {
  const [list,setList]=useState(false);
+ const [photo,setPhoto]=useState<{src:string;title:string}|null>(null);
+ useEffect(()=>{if(!photo)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setPhoto(null)};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[photo]);
  const [category,setCategory]=useState<Category>("ทั้งหมด");
  const [year,setYear]=useState("");
  const [month,setMonth]=useState("");
@@ -107,6 +109,24 @@ export default function HomeNews({items}:{items:Notice[]}) {
  .gt-bulletin .dan-tag,.gt-bulletin .dan-level{font-size:9px;padding:2px 4px}
  .gt-bulletin .dan-congrats{font-size:9px;margin-bottom:2px}
  }
+
+ .gt-bulletin .tiles .dan-feature .thumb{aspect-ratio:16/9}
+ .gt-bulletin .tiles .dan-feature .thumb img.face{object-fit:cover;object-position:center 18%}
+ .gt-bulletin .tiles .dan-feature .thumb{cursor:zoom-in}
+ .gt-bulletin .tiles .dan-tag,.gt-bulletin .tiles .dan-level{font-size:10px;padding:2px 5px}
+ .gt-bulletin .tiles .news-footer{align-items:center}
+ @media(max-width:760px){
+ .gt-bulletin .tiles .thumb,.gt-bulletin .tiles .elo-feature .thumb,.gt-bulletin .tiles .dan-feature .thumb{aspect-ratio:16/9}
+ .gt-bulletin .tiles .headline,.gt-bulletin .tiles .elo-feature .headline,.gt-bulletin .tiles a:has(img[src*='elo-rating-cover']) .headline{font-size:clamp(10px,2.65vw,13px)!important;line-height:1.3;margin:4px 0 2px}
+ .gt-bulletin .tiles .dan-feature .headline{font-size:clamp(9px,2.5vw,12px)!important}
+ .gt-bulletin .tiles .dan-tag,.gt-bulletin .tiles .dan-level{font-size:8px!important;padding:1px 3px;line-height:1.2}
+ .gt-bulletin .tiles .dan-tag{top:3px;left:3px}
+ .gt-bulletin .tiles .dan-level{bottom:3px;right:3px}
+ .gt-bulletin .tiles .news-footer{flex-wrap:nowrap;gap:2px;padding-top:2px}
+ .gt-bulletin .tiles .news-cta{font-size:8px!important;padding:2px 3px;white-space:nowrap}
+ .gt-bulletin .tiles .elo-feature .news-footer time{font-size:9px!important}
+ .gt-bulletin .tiles .dan-congrats{font-size:9px!important}
+ }
  `}</style>
  <div className="flex items-center justify-between gap-2 border-b-2 border-amber-400 bg-gradient-to-r from-blue-800 to-blue-950 px-4 py-2.5">
  <h2 id="home-news" className="flex items-center gap-2 text-lg font-bold !text-white"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffdb78" strokeWidth="1.8"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6M5 15l2 6h3l-2-6"/></svg>ประกาศข่าว</h2>
@@ -119,11 +139,12 @@ export default function HomeNews({items}:{items:Notice[]}) {
  <div className="grouping views ml-auto" role="group" aria-label="มุมมองข่าว">{["การ์ด","ลิสต์"].map((v,i)=><button key={v} aria-label={v} title={v} aria-pressed={list===Boolean(i)} onClick={()=>choose(Boolean(i))}><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={i?"M2 3h3v3H2zM7 3h11v3H7zM2 9h3v3H2zM7 9h11v3H7zM2 15h3v3H2zM7 15h11v3H7z":"M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"}/></svg><span>{v}</span></button>)}</div></div>
  <div className={(list?"lines":"tiles")+(expanded?"":" collapsed")}>
  {(expanded?rows:rows.slice(0,pageSize)).map((n,i)=><Link prefetch={false} key={n.href+n.date+i} href={n.href} title={n.title} className={n.href==="/elo-rating"?"elo-feature":n.label==="ดั้งใหม่"?"dan-feature":undefined}>
- <span className={n.label!=="ดั้งใหม่" && n.image && !n.image.startsWith("/posters/stock/")?"thumb full-poster":"thumb"}>
+ <span onClick={!list&&n.label==="ดั้งใหม่"&&n.image?e=>{e.preventDefault();e.stopPropagation();setPhoto({src:n.image!,title:n.title})}:undefined} className={n.label!=="ดั้งใหม่" && n.image && !n.image.startsWith("/posters/stock/")?"thumb full-poster":"thumb"}>
  <img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":n.image?.startsWith("/posters/stock/")?"stock-news":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/>{n.image?.startsWith("/posters/stock/")?<span className="cover-title" aria-hidden="true">{n.title}</span>:n.label!=="ดั้งใหม่"&&<><span className="poster-band" aria-hidden="true">GO TOURNAMENT</span><span className="poster-band bottom" aria-hidden="true">{n.label==="ผลแข่งขัน"?"ผลการแข่งขัน":n.label}</span></>}
  {!list&&n.label==="ดั้งใหม่"?<><span className="dan-tag">ดั้งใหม่</span><span className="dan-level">{n.title.split(" · ").at(-1)?.toUpperCase()}</span></>:!list&&n.href==="/elo-rating"?<span className="news-tag">● ประกาศ</span>:<i className="signal" style={{color:colors[n.label]}}/>}<span className="sr-only">{n.label}</span></span>
  <span className="headline">{!list&&n.label==="ดั้งใหม่"?n.title.split(" · ")[0]:n.title}</span>{!list&&n.label==="ดั้งใหม่"&&<span className="dan-congrats">ขอแสดงความยินดี</span>}{!list&&n.href==="/elo-rating"&&<span className="news-summary">{n.description||"ระบบคะแนนที่ช่วยให้เห็นพัฒนาการและระดับฝีมืออย่างชัดเจน"}</span>}<span className="news-footer"><time dateTime={n.date}>{fmt.format(new Date(n.date))}</time>{!list&&n.href==="/elo-rating"&&<span className="news-cta">ดูเพิ่มเติม →</span>}</span>{list&&<b aria-hidden="true">›</b>}</Link>)}</div>
  {!rows.length&&<p role="status" className="p-4 text-center">ไม่พบข่าวตามตัวกรองที่เลือก</p>}
  {rows.length>pageSize&&<div className="text-center pb-3"><button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"แสดงน้อยลง ↑":"ดูข่าวเพิ่มเติม ↓"}</button></div>}
+ {photo&&<div role="dialog" aria-modal="true" aria-label={photo.title} onClick={()=>setPhoto(null)} style={{position:"fixed",inset:0,zIndex:9999,background:"#000c",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}><div onClick={e=>e.stopPropagation()} style={{position:"relative",maxWidth:"92vw",maxHeight:"90vh",background:"white",borderRadius:12,padding:8,textAlign:"center"}}><button autoFocus aria-label="ปิดรูป" onClick={()=>setPhoto(null)} style={{position:"absolute",right:8,top:8,zIndex:1}}>✕</button><img src={photo.src} alt={photo.title} style={{maxWidth:"100%",maxHeight:"76vh",objectFit:"contain",margin:"auto"}}/><p style={{padding:8}}>{photo.title}</p></div></div>}
  </section>
 }
