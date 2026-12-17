@@ -48,7 +48,7 @@
 @media print { .sp-band { display: none !important; } }
 
 /* ---------- popup ---------- */
-.sp-modal { width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 20px; background: transparent; color: #092456; overflow: visible; }
+.sp-modal { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(640px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 20px; background: transparent; color: #092456; overflow: visible; }
 .sp-modal::backdrop { background: #020b25b8; backdrop-filter: blur(3px); }
 .sp-modal-card { position: relative; max-height: calc(100dvh - 32px); overflow-y: auto; border-radius: 20px; background: #fff; border: 3px solid var(--sp-gold); box-shadow: 0 24px 60px #0008; }
 .sp-modal-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--sp-gold); background: #fff; color: var(--sp-navy); font-size: 26px; line-height: 1; cursor: pointer; }
