@@ -7,7 +7,7 @@ export type WallDivision={name:string;games:number;players:number;has_rounds:boo
 export type HistoryWall={event:{id:string;title:string;event_date:string|null;date_status:string};divisions:WallDivision[];division:string|null;ranking_mode?:'source'|'calculated';has_rounds:boolean|null;rounds:number;rows:WallRow[];organizer_standings?:boolean;source?:{standings:string;rounds?:string;review?:string;review_label?:string}};
 export type HistoryEventItem={id:string;title:string;event_date:string|null;event_year:number;divisions:number;games:number};
 export async function loadHistoryWall(eventId:string,division?:string|null){
- if(!/^[a-z0-9]+:[A-Za-z0-9_-]{1,40}$/.test(eventId))return null;
+ if(!/^[a-z0-9]+:[A-Za-z0-9_+-]{1,40}$/.test(eventId))return null;
  const db=publicDb();if(!db)return null;
  const r=await db.rpc('gt_results_wall_v3',{p_event_id:eventId,p_division:division??null});
  if(r.error)throw new Error('โหลดวอลล์ลิสต์ไม่สำเร็จ กรุณาลองใหม่');
