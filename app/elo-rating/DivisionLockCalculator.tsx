@@ -15,18 +15,30 @@ export default function DivisionLockCalculator(){
  const [showResult,setShowResult]=useState(false);
  const dialog=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
+ const lastInput=useRef<HTMLElement|null>(null);
+ const changed=useRef(false);
  useEffect(()=>{
   const node=dialog.current;
   if(!node)return;
   if(showResult&&!node.open)node.showModal();
   if(!showResult&&node.open)node.close();
  },[showResult]);
- function closeResult(){setShowResult(false);trigger.current?.focus();}
+ function closeResult(){setShowResult(false);}
+ function changeDate(setter:(v:string)=>void,value:string,target:HTMLElement){changed.current=true;lastInput.current=target;setter(value);}
+
  const e=dateValue(event),a=dateValue(achieved),r=dateValue(reported);
  const lock=e===null?null:e-LOCK_DAYS*DAY;
  const remaining=e===null||a===null?null:(e-a)/DAY;
  const valid=e!==null&&a!==null&&r!==null&&r>=a&&a<e&&r<e;
  const late=valid&&lock!==null&&a!<lock&&r!>=lock;
+ useEffect(()=>{
+  if(!changed.current)return;
+  changed.current=false;
+  if(!valid)return;
+  // Let the native mobile date picker finish closing before opening the dialog.
+  const timer=window.setTimeout(()=>setShowResult(true),300);
+  return ()=>window.clearTimeout(timer);
+ },[event,achieved,reported,valid]);
  const status=!valid?"ตรวจสอบวันที่":late?"ให้ผู้จัดตรวจสอบการแจ้งล่าช้า":remaining!<=LOCK_DAYS?"แข่งขันรุ่นเดิมได้":"เปลี่ยนรุ่นหากมีที่ว่าง";
  return <section className="elo-panel" aria-labelledby="division-lock-title">
  <h2 id="division-lock-title">กติกาเปลี่ยนรุ่น · 10 วันก่อนแข่งขัน</h2>
@@ -37,12 +49,12 @@ export default function DivisionLockCalculator(){
  <p className="elo-note">ไม่แจ้งข้อมูลอาจถูก Challenge · รายการถัดไปสมัครตามระดับใหม่ · คะแนน ELO อย่างเดียวไม่บังคับเปลี่ยนรุ่น</p>
  <h2 style={{marginTop:18}}>ทดลองนับวันก่อนแข่งขัน</h2><p>ตัวอย่าง ZEER GO KYU WAR 2026 หรือเลือกวันของรายการอื่นได้</p>
  <div className="elo-inputs" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))"}}>
- <label style={{gridColumn:"auto"}}>วันแข่งขัน<input type="date" value={event} onChange={v=>setEvent(v.target.value)}/></label>
- <label>วันที่ได้รับรางวัล / ผ่านสอบ<input type="date" value={achieved} onChange={v=>setAchieved(v.target.value)}/></label>
- <label>วันที่แจ้งผู้จัด<input type="date" value={reported} onChange={v=>setReported(v.target.value)}/></label>
+ <label style={{gridColumn:"auto"}}>วันแข่งขัน<input type="date" value={event} onChange={v=>changeDate(setEvent,v.target.value,v.currentTarget)}/></label>
+ <label>วันที่ได้รับรางวัล / ผ่านสอบ<input type="date" value={achieved} onChange={v=>changeDate(setAchieved,v.target.value,v.currentTarget)}/></label>
+ <label>วันที่แจ้งผู้จัด<input type="date" value={reported} onChange={v=>changeDate(setReported,v.target.value,v.currentTarget)}/></label>
  </div>
- <button ref={trigger} type="button" onClick={()=>setShowResult(true)} style={{width:"100%",minHeight:46,marginBottom:12,background:"#12376b",color:"#fff",border:"1px solid #b99137",borderRadius:10,fontWeight:700,fontSize:16,cursor:"pointer"}}>ดูผลการคำนวณ</button>
- <dialog ref={dialog} aria-labelledby="elo-lock-result-title" onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}} className="elo-lock-dialog">
+ <button ref={trigger} type="button" onClick={()=>{lastInput.current=trigger.current;setShowResult(true);}} style={{width:"100%",minHeight:46,marginBottom:12,background:"#12376b",color:"#fff",border:"1px solid #b99137",borderRadius:10,fontWeight:700,fontSize:16,cursor:"pointer"}}>ดูผลการคำนวณ</button>
+ <dialog ref={dialog} aria-labelledby="elo-lock-result-title" onClose={()=>lastInput.current?.focus({preventScroll:true})} onCancel={e=>{e.preventDefault();closeResult();}} onClick={e=>{if(e.target===e.currentTarget)closeResult();}} className="elo-lock-dialog">
  <div className="elo-lock-popup">
  <button type="button" aria-label="ปิดผลการคำนวณ" onClick={closeResult} className="elo-lock-close">×</button>
  <div className="elo-lock-emblem" data-state={!valid||late?"review":remaining!<=LOCK_DAYS?"locked":"change"} aria-hidden="true">{!valid||late?"!":remaining!<=LOCK_DAYS?"✓":"↗"}</div>
@@ -57,12 +69,12 @@ export default function DivisionLockCalculator(){
  <style>{`
  .elo-lock-dialog{position:fixed;inset:0;margin:auto;padding:0;border:0;background:transparent;width:min(92vw,420px);max-height:85dvh;overflow:auto;border-radius:20px;color:#12376b;z-index:9999}
  .elo-lock-dialog::backdrop{background:rgba(7,26,55,.66);backdrop-filter:blur(3px)}
- .elo-lock-popup{position:relative;text-align:center;background:#fff;border:2px solid #caa34f;border-radius:20px;padding:24px 18px 18px;box-shadow:0 16px 48px rgba(8,30,66,.28);animation:eloLockPop .32s cubic-bezier(.2,.8,.3,1.15) both}
+ .elo-lock-popup{position:relative;text-align:center;background:#fff;border:2px solid #caa34f;border-radius:20px;padding:24px 18px 18px;box-shadow:0 16px 48px rgba(8,30,66,.28);animation:eloLockPop .42s cubic-bezier(.18,.8,.32,1.25) both}
  .elo-lock-close{position:absolute;top:7px;right:8px;background:#edf4ff;border-radius:50%;width:34px;height:34px;color:#12376b;font-size:24px;line-height:1;border:1px solid #b7cbe4;cursor:pointer}
- .elo-lock-emblem{display:grid;place-items:center;margin:0 auto 12px;width:68px;height:68px;border-radius:50%;background:#e4f6e9;color:#177445;border:2px solid #b5dfbf;font-size:38px;font-weight:700;animation:eloLockIcon .45s ease-out both}
+ .elo-lock-emblem{display:grid;place-items:center;margin:0 auto 12px;width:68px;height:68px;border-radius:50%;background:#e4f6e9;color:#177445;border:2px solid #b5dfbf;font-size:38px;font-weight:700;animation:eloLockIcon .55s .08s cubic-bezier(.18,.8,.32,1.25) both}
  .elo-lock-emblem[data-state=review]{background:#fff3dd;color:#995d16;border-color:#e2bb77}
  .elo-lock-emblem[data-state=change]{background:#eaf2ff;color:#12376b;border-color:#b7cbe4}
- @keyframes eloLockPop{from{opacity:0;transform:scale(.88) translateY(12px)}to{opacity:1;transform:scale(1) translateY(0)}}
+ @keyframes eloLockPop{0%{opacity:0;transform:scale(.72) translateY(28px)}70%{opacity:1;transform:scale(1.035) translateY(0)}100%{opacity:1;transform:scale(1) translateY(0)}}
  @keyframes eloLockIcon{from{transform:scale(.65);opacity:0}to{transform:scale(1);opacity:1}}
  @media(prefers-reduced-motion:reduce){.elo-lock-popup,.elo-lock-emblem{animation:none}}
  `}</style>
@@ -72,6 +84,6 @@ export default function DivisionLockCalculator(){
  <h3 style={{fontSize:20,fontWeight:700,margin:"8px 0"}}>{status}</h3>
  <p style={{fontSize:13}}>{!valid?"ระบุวันที่ให้ครบ โดยวันแจ้งต้องไม่ก่อนวันได้รับระดับใหม่ และทั้งสองวันต้องก่อนวันแข่งขัน":late?"การแจ้งในช่วงล็อกรุ่นไม่รับรองสิทธิ์ยกเว้นย้อนหลัง หากได้รับระดับใหม่ก่อนช่วงล็อก":remaining!<=LOCK_DAYS?"อยู่ในช่วงล็อกรุ่น ต้องแจ้งทันที และใช้ระดับใหม่ในรายการถัดไป":"หากรุ่นใหม่เต็ม ให้ผู้จัดพิจารณาตามกติกา"}</p></div>
  <p className="elo-note">นับตามวันปฏิทินไทย รวมวันที่เหลือพอดี 10 วัน · เครื่องคำนวณนี้เป็นตัวอย่าง ไม่เปลี่ยนทะเบียนสมัครและไม่ใช่การอนุมัติสิทธิ์</p>
- <button className="elo-reset" type="button" onClick={()=>{setEvent("2026-12-05");setAchieved("2026-11-25");setReported("2026-11-25")}}>เริ่มตัวอย่างใหม่</button>
+ <button className="elo-reset" type="button" onClick={()=>{changed.current=false;setShowResult(false);setEvent("2026-12-05");setAchieved("2026-11-25");setReported("2026-11-25")}}>เริ่มตัวอย่างใหม่</button>
  </section>;
 }
