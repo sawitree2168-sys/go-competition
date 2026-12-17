@@ -1,3 +1,4 @@
+import MenuIcon from "@/components/MenuIcon";
 import Link from 'next/link';
 import AthleteDirectorySection from '@/components/AthleteDirectorySection';
 import { PresentationBanner, Sponsors } from '@/components/Presentation';
@@ -48,11 +49,16 @@ export default async function DanPage({ searchParams }: {
           <SiteBar current="/dan" />
           <main className="dan-page-content">
             <PresentationBanner config={presentation.banner}/>
-            <h1 className="mt-5 text-2xl font-bold">ทำเนียบนักกีฬา</h1>
-            <nav aria-label="หมวดทำเนียบนักกีฬา" className="my-5 flex flex-wrap gap-2">
-              {([{ id: 'athletes', label: 'นักกีฬาทั้งหมด' }, { id: 'rank', label: 'อันดับคะแนน' }, { id: 'new', label: 'ประกาศดั้งใหม่' }] as const).map(item => (
-                <Link key={item.id} href={item.id === 'athletes' ? '/dan' : `/dan?tab=${item.id}`} aria-current={tab === item.id ? 'page' : undefined}
-                  className={`${tab === item.id ? 'gt-cta-btn' : 'gt-outline-btn'} inline-flex min-h-12 items-center justify-center px-4 text-sm font-semibold`}>{item.label}</Link>
+            <h1 className="sr-only">ทำเนียบนักกีฬา</h1>
+            <nav aria-label="หมวดทำเนียบนักกีฬา" className="directory-nav">
+              {([
+                ["athletes","นักกีฬาทั้งหมด","/dan","entrants"],
+                ["rank","อันดับคะแนน","/dan?tab=rank","trophy"],
+                ["new","ประกาศดั้งใหม่","/dan?tab=new","news"],
+                ["compare","สถิติการพบกัน","/head-to-head","stats"]
+              ] as const).map(([id,label,href,icon]) => (
+                <Link key={id} href={href} aria-current={tab === id ? "page" : undefined}
+                  className={tab === id ? "gt-cta-btn" : "gt-outline-btn"}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
               ))}
             </nav>
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
