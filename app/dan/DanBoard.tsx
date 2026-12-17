@@ -160,6 +160,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
   const [level, setLevel] = useState("all");
   const [page, setPage] = useState(1);
   const [view, setView] = useState<"cards" | "list">("list");
+  const [filters,setFilters]=useState(false);
   const [sort, setSort] = useState<"score" | "dan">("score");
   const [scope, setScope] = useState<"active" | "inactive" | "all">("active");
   const [per, setPer] = useState(30);
@@ -286,7 +287,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
   )) : levels.map((l) => <option key={l} value={l} className="text-black">{l} Dan</option>);
 
   return (
-    <div className="dan-board">
+    <div className={isRanking ? "dan-board compact-rank" : "dan-board"}>
 
       {isRanking && (
         <div className="dan-ranking-summary">
@@ -294,7 +295,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
             {([
               ["active", "Active"],
               ["inactive", "Inactive"],
-              ["all", "รวมทั้งหมด"],
+              ["all", "ทั้งหมด"],
             ] as const).map(([id, label]) => (
               <button key={id} type="button" aria-pressed={scope === id}
                 onClick={() => { setScope(id); setPage(1); }}>
@@ -303,16 +304,16 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
               </button>
             ))}
           </div>
-          <div className="dan-ranking-facts">
-            <p aria-live="polite"><PeopleIcon /><span>{scope === "active" ? "Active ที่มีคะแนน" : scope === "inactive" ? "Inactive ที่มีคะแนน" : "ผู้มีคะแนนทั้งหมด"} · ตามตัวกรอง <strong className="gt-num">{num(total)}</strong> คน</span></p>
-            {ranking?.as_of && (
-              <p><CalendarIcon /><span>คะแนนถึง {thaiDate(ranking.as_of)}</span></p>
-            )}
-          </div>
+
+
+
+
+
+
         </div>
       )}
 
-      {isRanking && <aside className="dan-help"><strong>จำนวนนี้นับเฉพาะผู้มีคะแนนที่ตรงกับตัวกรอง</strong><p>Active: มีผลแข่งขันใน {ranking?.inactive_months} เดือนล่าสุด หรือผู้ดูแลกำหนดสถานะ · Inactive: ไม่เข้าเงื่อนไขดังกล่าว ไม่ได้หมายถึงเลิกเล่น</p><p>ป้าย “อันดับคะแนน {num(activeCount)}” นับ Active ทุกระดับ ส่วน “ทำเนียบดั้งทั้งหมด” นับผู้ได้รับการรับรองในทะเบียน คนละกลุ่มกับรายชื่อนักกีฬาทั้งเว็บไซต์ · ถึงเกณฑ์เลื่อนดั้งไม่ได้หมายถึงเลื่อนดั้งแล้ว</p></aside>}
+
       {tab === "kyu" && <aside className="dan-help"><strong>ระดับคิวมาจากไหน</strong><p>สมาคมมีเพียงทำเนียบคิว จึงดูจาก<b>รุ่นคิวที่ลงแข่งล่าสุด</b>ด้วย โดยใช้ระดับที่เก่งที่สุดของรุ่น (ลงรุ่น 3-4 คิว = 3 คิว · เฟรนชิพ 9×9 = 15 คิว · 13×13 = 13 คิว) ถ้าทำเนียบคิวสมาคมสูงกว่า ใช้ตามทำเนียบ</p><p>ยังไม่ทราบระดับจะเว้นว่างไว้ · นักกีฬา/ผู้ปกครอง <Link href="/account/photo" className="font-semibold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบแล้วแก้ระดับคิวเองได้</Link> ถ้าลงแข่งรุ่นที่สูงกว่าหลังจากนั้น ระบบเลื่อนให้อัตโนมัติ</p></aside>}
       <div className="gt-directory-tools gt-dan-tools">
         <label className="gt-directory-search relative block">
@@ -321,6 +322,8 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
           <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder={tab === "kyu" ? "ค้นหาชื่อ หรือรหัส GO…" : "ค้นหาชื่อ หรือเลขดั้ง…"}
             className="block min-h-12 w-full rounded-full border border-[var(--gt-dash-panel-line)] bg-[var(--gt-dash-panel)] pl-12 pr-4 text-base outline-none focus:border-[var(--gt-cta)] focus:ring-2 focus:ring-[var(--gt-cta)]/25" />
         </label>
+        {isRanking && <button type="button" className="rank-filter" aria-expanded={filters} onClick={()=>setFilters(!filters)}>ตัวกรอง{level!=="all" || sort!=="score" ? " •":""}</button>}
+        {(!isRanking || filters) && <>
         {tab === "kyu" ? (
           <label className="gt-directory-year relative block">
             <span className="sr-only">ช่วงเวลาแข่งขัน</span>
@@ -365,10 +368,15 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
           <Chevron />
         </label>
         {tabButtons}
+        </>}
       </div>
 
-      <CompetitionPanel title={TABS.find(t => t.id === tab)?.label ?? "ทำเนียบนักกีฬา"} context={`GO TOURNAMENT · ทำเนียบนักกีฬาหมากล้อมไทย · ${tab === "kyu" ? kyuLabel : level === "all" ? "ทุกระดับ" : `${level} ดั้ง`} · หน้าที่ ${cur}`}><div id="dan-results" className="dan-results">
-        <div className="dan-display-tools" data-export-ignore="true"><div role="group" aria-label="มุมมอง"><button aria-pressed={view==="list"} onClick={()=>setView("list")}>☷ ตาราง</button><button aria-pressed={view==="cards"} onClick={()=>setView("cards")}>▦ การ์ด</button></div><label>แสดงต่อหน้า <select value={per} onChange={e=>{setPer(Number(e.target.value));setPage(1);}}>{[30,50,100].map(n=><option key={n} value={n}>{n} คน</option>)}</select></label><span aria-live="polite">{total ? num((cur-1)*per+1) : 0}–{num(Math.min(cur*per,total))} จาก {num(total)} รายการ</span></div>
+      <CompetitionPanel className={isRanking ? "rank-panel" : ""} title={TABS.find(t => t.id === tab)?.label ?? "ทำเนียบนักกีฬา"} context={`GO TOURNAMENT · ทำเนียบนักกีฬาหมากล้อมไทย · ${tab === "kyu" ? kyuLabel : level === "all" ? "ทุกระดับ" : `${level} ดั้ง`} · หน้าที่ ${cur}`}><div id="dan-results" className="dan-results">
+        {isRanking ? <div className="rank-strip" data-export-ignore="true">
+          <div><strong aria-live="polite">ผู้มีคะแนน {num(total)} คน</strong>
+          <div role="group" aria-label="มุมมอง"><button aria-pressed={view==="list"} onClick={()=>setView("list")}>☷ ลิสต์</button><button aria-pressed={view==="cards"} onClick={()=>setView("cards")}>▦ การ์ด</button></div></div>
+          <details><summary><span>{ranking?.as_of && <>คะแนนถึง {thaiDate(ranking.as_of)}</>}</span><span>ⓘ เกณฑ์</span></summary>      <aside className="dan-help"><strong>จำนวนนี้นับเฉพาะผู้มีคะแนนที่ตรงกับตัวกรอง</strong><p>Active: มีผลแข่งขันใน {ranking?.inactive_months} เดือนล่าสุด หรือผู้ดูแลกำหนดสถานะ · Inactive: ไม่เข้าเงื่อนไขดังกล่าว ไม่ได้หมายถึงเลิกเล่น</p><p>ป้าย “อันดับคะแนน {num(activeCount)}” นับ Active ทุกระดับ ส่วน “ทำเนียบดั้งทั้งหมด” นับผู้ได้รับการรับรองในทะเบียน คนละกลุ่มกับรายชื่อนักกีฬาทั้งเว็บไซต์ · ถึงเกณฑ์เลื่อนดั้งไม่ได้หมายถึงเลื่อนดั้งแล้ว</p></aside></details>
+        </div> : <div className="dan-display-tools" data-export-ignore="true"><div role="group" aria-label="มุมมอง"><button aria-pressed={view==="list"} onClick={()=>setView("list")}>☷ ตาราง</button><button aria-pressed={view==="cards"} onClick={()=>setView("cards")}>▦ การ์ด</button></div><label>แสดงต่อหน้า <select value={per} onChange={e=>{setPer(Number(e.target.value));setPage(1);}}>{[30,50,100].map(n=><option key={n} value={n}>{n} คน</option>)}</select></label><span aria-live="polite">{total ? num((cur-1)*per+1) : 0}–{num(Math.min(cur*per,total))} จาก {num(total)} รายการ</span></div>}
         {!isRanking && (
           <>
             <div className="gt-directory-results">
@@ -443,6 +451,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
         )}
         <div className={mobilePreview ? "dan-preview-pager" : undefined}>
           <Pager page={cur} pages={pages} go={go} />
+          {isRanking && <div className="rank-pages" data-export-ignore="true"><label>แสดงต่อหน้า <select value={per} onChange={e=>{setPer(Number(e.target.value));setPage(1);}}>{[30,50,100].map(n=><option key={n} value={n}>{n} คน</option>)}</select></label><span aria-live="polite">{total ? num((cur-1)*per+1) : 0}–{num(Math.min(cur*per,total))} จาก {num(total)} รายการ</span></div>}
         </div>
         {isRanking && ranking && (
           <details className="dan-ranking-source">

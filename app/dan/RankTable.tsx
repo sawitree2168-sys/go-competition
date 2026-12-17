@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import AthleteAvatar from "@/components/AthleteAvatar";
-import MenuIcon from "@/components/MenuIcon";
+import { useState } from "react";
 
 export type RankRow = {
   rank: number | null; dan: number; name: string; level: string | null; diamond: boolean; go_id: string | null; photo: string | null;
@@ -46,98 +46,40 @@ function Delta({ value }: { value: number | null }) {
   );
 }
 
-function RankingRow({ row, classRank }: { row: RankRow; classRank: Map<number, number> | null }) {
-  const position = classRank ? classRank.get(row.dan) ?? null : row.rank;
-  const podium = position !== null && position <= 3 ? position : undefined;
-  const nationalPosition = classRank ? row.rank : null;
 
-  return (
-    <li className="dan-rank-row" data-podium={podium} tabIndex={-1}>
-      <div className="dan-rank-position gt-num">
-        <span className="dan-rank-medal">
-          <span className="sr-only">{classRank ? "อันดับรุ่น " : "อันดับ "}</span>{position ?? "–"}
-        </span>
-        {nationalPosition !== null && <span className="dan-national-position">ประเทศ {nationalPosition}</span>}
-      </div>
-      <div className="dan-rank-athlete">
-        <div className="dan-rank-photo">
-          <AthleteAvatar src={row.photo} name={row.name} zoom className="dan-rank-avatar" />
-        </div>
-        <div className="dan-rank-identity">
-          <div className="dan-rank-name">
-            {row.profile_id ? <Link href={`/athletes/${row.profile_id}`} className="hover:underline">{row.name}</Link> : row.name}
-          </div>
-          <span className="dan-rank-id gt-num">เลขดั้ง {num(row.dan)}</span>
-          {row.last_played && <span className="dan-rank-date gt-num">แข่งล่าสุด {shortDate(row.last_played)}</span>}
-        </div>
-      </div>
-      <div className="dan-rank-level">
-        <span className="dan-rank-tag dan-rank-level-badge gt-num">{row.level ?? 1} Dan</span>
-      </div>
-      <div className="dan-rank-score gt-num">
-        <span className="sr-only">คะแนนปัจจุบัน </span>
-        <MenuIcon name="trophy" className="dan-rank-trophy" />
-        {row.score === null ? "–" : num(row.score)}
-      </div>
-      <div className="dan-rank-delta gt-num"><Delta value={row.delta} /></div>
-      <div className="dan-rank-threshold">
-        {row.next_level ? <NextLevelBadge level={row.level} /> : <span className="dan-rank-no-threshold" aria-hidden="true">–</span>}
-      </div>
-      <div className="dan-rank-status"><Status row={row} /></div>
-    </li>
-  );
+type Props = { rows: RankRow[]; classRank: Map<number,number> | null };
+export default function RankTable(props: Props & {mobilePreview:boolean}) {
+  return <RankingItems {...props} cards={false}/>;
 }
-
-export default function RankTable({ rows, classRank, mobilePreview }: {
-  rows: RankRow[];
-  classRank: Map<number, number> | null;
-  mobilePreview: boolean;
-}) {
-  return (
-    <div className="dan-rank-table" data-mobile-preview={mobilePreview}>
-      <div className="dan-rank-head" aria-hidden="true">
-        <span>{classRank ? "อันดับรุ่น" : "อันดับ"}</span>
-        <span>นักกีฬา</span>
-        <span>ระดับฝีมือ</span>
-        <span>คะแนนปัจจุบัน</span>
-        <span>เปลี่ยนแปลง</span>
-        <span>เกณฑ์เลื่อนดั้ง</span>
-        <span>สถานะ</span>
-      </div>
-      <ol id="dan-rank-list" className="dan-rank-list" role="list" aria-label="อันดับคะแนน">
-        {rows.map((row) => <RankingRow key={row.dan} row={row} classRank={classRank} />)}
-      </ol>
-    </div>
-  );
+export function RankCards(props: Props) {
+  return <RankingItems {...props} cards/>;
 }
-
-export function RankCards({ rows, classRank }: { rows: RankRow[]; classRank: Map<number, number> | null }) {
-  return (
-    <ul className="dan-directory-cards" aria-label="อันดับคะแนนแบบการ์ด">
-      {rows.map((row) => (
-        <li key={row.dan} className="gt-card dan-player-card">
-          <div className="dan-card-picture">
-            <AthleteAvatar src={row.photo} name={row.name} zoom variant="portrait" />
-          </div>
-          <div className="dan-card-body">
-            <span className="dan-card-position">
-              {classRank ? "รุ่น" : "ประเทศ"} {(classRank ? classRank.get(row.dan) : row.rank) ?? "–"}
-            </span>
-            <h2 className="dan-card-name font-bold">
-              {row.go_id ? <Link href={`/athletes/history/${row.go_id}`}>{row.name}</Link> : row.name}
-            </h2>
-            <p>{row.level} Dan · เลขดั้ง {row.dan}</p>
-            {classRank && <p>อันดับประเทศ {row.rank ?? "–"}</p>}
-            <div className="dan-card-score">
-              <strong>{row.score === null ? "–" : num(row.score)}</strong>
-              <Delta value={row.delta} />
-            </div>
-            <p className="mb-2 text-xs">คะแนนปัจจุบัน{row.last_played ? ` · แข่งล่าสุด ${shortDate(row.last_played)}` : ""}</p>
-            <Status row={row} />
-            {row.next_level && <div className="mt-2"><NextLevelBadge level={row.level} /></div>}
-          </div>
+function RankingItems({rows,classRank,cards}:Props & {cards:boolean}) {
+  const [open,setOpen]=useState<number|null>(null);
+  const current=rows.find(r=>r.dan===open);
+  return <>
+    <ol id="dan-rank-list" className={cards?"score-items tiles":"score-items"} aria-label={classRank?"อันดับรุ่น":"อันดับประเทศ"}>
+      {rows.map(row=>{
+        const pos=classRank?classRank.get(row.dan):row.rank;
+        return <li key={row.dan} data-place={pos}>
+          <div className="score-photo"><AthleteAvatar src={row.photo} name={row.name} zoom variant="portrait"/></div>
+          <button type="button" aria-expanded={open===row.dan} onClick={()=>setOpen(open===row.dan?null:row.dan)}>
+            <span className="position"><span className="sr-only">{classRank?"อันดับรุ่น":"อันดับประเทศ"}</span>{pos??"–"}</span>
+            <span className="identity"><b>{row.name}</b><small>{row.level??"–"} ดั้ง · {row.dan}</small></span>
+            <span className="points"><strong>{row.score===null?"–":num(row.score)}</strong><Delta value={row.delta}/></span>
+          </button>
         </li>
-      ))}
-    </ul>
-  );
+      })}
+    </ol>
+    {current && <dialog ref={el=>{if(el && !el.open)el.showModal()}} onCancel={()=>setOpen(null)} className="rank-info" aria-label={current.name}>
+      <button type="button" aria-label="ปิด" onClick={()=>setOpen(null)}>✕</button>
+      <h3>{current.name}</h3>
+      <p>{current.level} ดั้ง · เลขดั้ง {current.dan}</p>
+      <p>อันดับประเทศ {current.rank??"–"} · {num(current.score??0)} คะแนน</p>
+      {current.last_played && <p>แข่งล่าสุด {shortDate(current.last_played)}</p>}
+      <Status row={current}/> {current.next_level && <NextLevelBadge level={current.level}/>}
+      {current.profile_id && <Link href={`/athletes/${current.profile_id}`}>ดูโปรไฟล์ →</Link>}
+      {current.go_id && <Link href={`/athletes/history/${current.go_id}`}>ประวัติการแข่งขัน →</Link>}
+    </dialog>}
+  </>;
 }

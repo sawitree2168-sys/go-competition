@@ -791,3 +791,54 @@
  .directory-search-area .portrait-card-body{padding:4px 1px!important;text-align:left!important}
  .directory-search-area .portrait-name h3{font-size:clamp(11px,3.1vw,13px)!important;text-align:left;overflow-wrap:anywhere}
 }
+
+.compact-rank .dan-ranking-summary{display:block;padding:6px;border-radius:14px;margin-bottom:10px}
+.compact-rank .dan-scope{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.compact-rank .dan-scope button{min-height:42px;font-size:14px;padding:0 3px}
+.compact-rank .gt-dan-tools{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px;margin:10px 0}
+.compact-rank .gt-dan-tools>*{width:auto!important;min-width:0;grid-column:1/-1}
+.compact-rank .gt-dan-tools>.gt-directory-search{grid-column:1}
+.compact-rank .gt-dan-tools>.rank-filter{grid-column:2;border:1px solid var(--dan-line);border-radius:12px;padding:0 13px;font-weight:bold;font-size:14px}
+.compact-rank .rank-filter[aria-expanded=true]{background:#124a85;color:white}
+.compact-rank .rank-panel:not(.cd-expanded){display:flex;flex-direction:column}
+.rank-panel:not(.cd-expanded)>.cd-panel-controls{order:5}
+.rank-panel:not(.cd-expanded) .cd-panel-controls>span:first-child,.rank-panel:not(.cd-expanded) .cd-export-context{display:none}
+.rank-strip{background:linear-gradient(110deg,#164982,#071c45);color:white;padding:7px 12px;border-radius:12px;margin-bottom:8px}
+.rank-strip>div,.rank-strip summary,.rank-pages{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap}
+.rank-strip summary{cursor:pointer;font-size:13px;min-height:32px}
+.rank-strip strong{font-size:16px}
+.rank-strip button{min-height:40px;background:white;color:#102e54;padding:0 9px;font-size:14px;border-radius:9px}
+.rank-strip button[aria-pressed=true]{background:#0867ca;color:white;box-shadow:inset 0 0 0 1px #85caff}
+.rank-strip .dan-help{color:var(--dan-ink);background:var(--dan-row);font-size:14px}
+.rank-pages{padding:8px;font-size:13px}
+.rank-pages select{padding:9px;background:var(--dan-row);border:1px solid var(--dan-line);border-radius:9px}
+.score-items{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;color:var(--dan-ink);padding:0;margin:0;list-style:none}
+.score-items li{position:relative;background:var(--dan-row);border:1px solid var(--dan-line);border-radius:12px;min-width:0;overflow:hidden}
+.score-items li[data-place="1"]{background:var(--dan-gold-row)}
+.score-items li[data-place="2"]{background:var(--dan-silver-row)}
+.score-items li[data-place="3"]{background:var(--dan-bronze-row)}
+.score-items li>button{display:flex;align-items:center;width:100%;padding:8px 10px;min-height:76px;gap:8px;text-align:left}
+.score-items .position{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:bold 13px Arial;background:#103665;color:white;flex:none;margin-right:62px}
+.score-items [data-place="1"] .position{background:#ffd563;color:#593200}
+.score-items [data-place="2"] .position{background:#cedaea;color:#183150}
+.score-items [data-place="3"] .position{background:#ffc295;color:#602700}
+.score-photo{position:absolute;left:49px;top:50%;transform:translateY(-50%);width:54px;aspect-ratio:1;overflow:hidden;border-radius:8px}
+.score-photo :is(button,img,.gt-athlete-portrait-frame){width:100%!important;height:100%!important;object-fit:cover;object-position:center 25%}
+.score-items .identity{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.score-items small{display:block;font-size:13px}
+.score-items .points{display:grid;justify-items:end;margin-left:auto;font-size:19px}
+.score-items .dan-rank-change{font-size:12px;min-height:20px;padding:1px 5px}
+.score-items.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(4px,1vw,14px)}
+.tiles .score-photo{position:static;transform:none;width:calc(100% - 8px);margin:4px auto}
+.tiles li>button{display:grid;justify-items:center;text-align:center;gap:2px;padding:3px}
+.tiles .position{position:absolute;top:4px;left:4px;width:24px;height:24px;font-size:11px;pointer-events:none}
+.tiles .identity{font-size:clamp(12px,2vw,16px);width:100%}
+.tiles .identity b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;height:3em;line-height:1.5}
+.tiles small{font-size:clamp(11px,1.6vw,14px)}
+.tiles .points{margin:0;justify-items:center;font-size:clamp(16px,2vw,21px)}
+.rank-info{margin:auto;background:var(--dan-row);color:var(--dan-ink);width:min(90vw,380px);padding:22px;border-radius:18px;line-height:2}
+.rank-info::backdrop{background:#06193899}
+.rank-info button{float:right;width:40px;height:40px}
+.rank-info h3,.rank-info a{display:block;font-weight:bold}
+.rank-info a{margin-top:8px;text-decoration:underline}
+@media(min-width:800px){.compact-rank{max-width:1080px;margin:auto}.score-items:not(.tiles) li>button{padding-right:24px}.tiles .score-photo{max-width:200px}}
