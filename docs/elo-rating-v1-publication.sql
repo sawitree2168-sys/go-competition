@@ -40,7 +40,7 @@ begin
  select 1 from chain c left join gt_elo_internal.athlete_scores a on a.run_id=c.run_id and a.go_id=c.go_id
  where a.go_id is null or (c.prior_after is not null and c.prior_after<>c.before_q) or (c.prior_after is null and a.seed_q<>c.before_q) or (c.latest=1 and a.score_q<>c.after_q))
  then raise exception 'Broken score chain';end if;
- delete from public.gt_elo_published_profiles_v1;
+ delete from public.gt_elo_published_profiles_v1 where true;
  insert into public.gt_elo_published_profiles_v1(go_id,published_at,score_q,seed_q,events)
  select a.go_id,now(),a.score_q,a.seed_q,
  (select jsonb_agg(jsonb_build_object('event_id',s.event_id,'title',coalesce(e.title,s.event_id),'event_date',s.event_date,'before_q',s.before_q,'delta_q',s.delta_q,'floor_adjustment_q',s.floor_adjustment_q,'after_q',s.after_q,'wins',s.wins,'losses',s.losses) order by s.event_date desc,s.event_id desc) from gt_elo_internal.event_scores s left join public.gt_history_events e on e.id=s.event_id where s.run_id=a.run_id and s.go_id=a.go_id)
@@ -59,7 +59,7 @@ begin
  perform pg_advisory_xact_lock(723641,7);
  select id,run_id into previous_id,previous_run from gt_elo_internal.publication_history order by id desc limit 1;
  if previous_id is distinct from p_expected_publication then raise exception 'PUBLICATION_CHANGED';end if;
- delete from public.gt_elo_published_profiles_v1;
+ delete from public.gt_elo_published_profiles_v1 where true;
  get diagnostics n=row_count;
  insert into gt_elo_internal.publication_history(run_id,action,reason,actor_user,athlete_count) values(previous_run,'unpublish',left(trim(p_reason),500),auth.uid(),n);
  return jsonb_build_object('count',0);
