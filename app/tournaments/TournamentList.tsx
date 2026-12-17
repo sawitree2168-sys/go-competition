@@ -88,7 +88,7 @@ function newsItems(rows:Notice[],archive:ArchivePoster[],events:EventCard[]):Not
   const today = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const results:Notice[] = archive.filter(a=>a.event_date && a.games>0)
     .map(a=>({title:a.title,date:a.event_date!,href:a.href,label:"ผลแข่งขัน",image:image(a.title,a.poster,a.event_year+543)}));
-  return [...rows.map(n=>{
+  return [{title:"เปิดตัวระบบ ELO RATING นักกีฬาระดับคิว",date:"2026-12-17",href:"/elo-rating",label:"ประกาศ" as const,image:"/images/elo-rating-banner.png"},...rows.filter(n=>n.href!=="/elo-rating").map(n=>{
     if(n.image) return n;
     const e=events.find(e=>n.href==="/tournaments/"+e.id);
     return {...n,image:image(e?.title??n.title,e?.poster)};
