@@ -61,7 +61,7 @@ export default async function DanPage({ searchParams }: {
                   className={tab === id ? "gt-cta-btn" : "gt-outline-btn"}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
               ))}
             </nav>
-            <div className="my-3 flex justify-end"><Link href="/elo-rating" className="gt-outline-btn inline-flex min-h-11 items-center gap-2 px-4 py-2"><MenuIcon name="stats" className="size-5"/> คะแนน ELO Rating คืออะไร? ทดลองคำนวณ</Link></div>
+            <div className="my-3 flex flex-wrap justify-end gap-2"><Link href="/elo-rating/ranking" className="gt-outline-btn inline-flex min-h-11 items-center gap-2 px-4 py-2"><MenuIcon name="trophy" className="size-5"/> อันดับ ELO ระดับคิว</Link><Link href="/elo-rating" className="gt-outline-btn inline-flex min-h-11 items-center gap-2 px-4 py-2"><MenuIcon name="stats" className="size-5"/> คะแนน ELO Rating คืออะไร? ทดลองคำนวณ</Link></div>
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
               : board ? <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} hideTabs={tab === 'new'} />
               : <p role="alert" className="gt-card p-6">ยังโหลดข้อมูลสมาคมไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
