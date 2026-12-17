@@ -8,6 +8,7 @@ import { Shell } from "./[id]/_ui/chrome";
 import SiteBar from "./[id]/_ui/SiteBar";
 import { publicDb } from "./[id]/_ui/data";
 import EventBrowser, { type EventCard } from "./EventBrowser";
+import type { Board } from "../dan/DanBoard";
 import { loadResults, loadNews } from "@/lib/public-site";
 import { eventPoster } from "@/lib/event-organizers";
 import { divisionKey } from "@/lib/division-display";
@@ -65,12 +66,17 @@ async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
 async function homeNotices(): Promise<Notice[]> {
   const db = publicDb();
   if (!db) return [];
-  const [news] = await Promise.allSettled([loadNews(db,100,false)]);
+  const [news, dan] = await Promise.allSettled([loadNews(db,100,false), db.rpc("gt_dan_board_v1")]);
   const rows: Notice[] = [];
   if (news.status === "fulfilled") for (const n of news.value) {
     if (n.date) rows.push({title:n.title, date:n.date, href:n.href, label:n.kind==="registration"?"รับสมัคร":"ประกาศ"});
   }
-  // ประกาศดั้งใหม่ไม่แสดงในข่าวหน้าแรกแล้ว (ภาพเล็ก มองไม่เห็น) — ดูได้ที่ /dan?tab=new
+  const danEntries = dan.status==="fulfilled" ? (dan.value.data as Board | null)?.announcements : [];
+  for (const a of danEntries ?? []) {
+    if (!a.announced_on) continue;
+    rows.push({title:a.name+" · "+(a.level ? a.level+"\u00a0Dan" : "ดั้งใหม่"),date:a.announced_on,
+      href:"/dan?tab=new&q="+encodeURIComponent(String(a.dan??a.name)),image:a.photo||"/avatars/go-approved-square.svg",label:"ดั้งใหม่"});
+  }
   return rows;
 }
 
