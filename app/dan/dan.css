@@ -741,3 +741,53 @@
     width: auto;
   }
 }
+
+.dan-page-content .directory-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.dan-page-content .directory-nav a{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:5px;font-size:16px;font-weight:600}
+.directory-filters{position:relative;margin-top:10px}
+.directory-filters [aria-label="ระดับฝีมือนักกีฬา"]{padding-right:110px}
+.directory-filters details{color:var(--gt-muted);font-size:14px}
+.directory-filters summary{position:absolute;right:0;top:0;cursor:pointer;list-style:none;display:flex;align-items:center;min-height:42px;color:var(--gt-brand)}
+.directory-filters summary::-webkit-details-marker{display:none}
+.directory-filters details[open]{margin-top:8px;background:var(--gt-surface);border:1px solid var(--gt-line);padding:10px;border-radius:10px;line-height:1.7}
+.directory-summary{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:4px 0 8px;border-bottom:1px solid var(--gt-line)}
+.directory-summary h2{font-weight:700;font-size:21px}
+.directory-summary .portrait-view-switch{display:flex;gap:2px;width:auto;padding:3px;background:#e5edf9;border-radius:10px}
+.directory-summary .portrait-view-switch button{min-height:34px;padding:4px 12px;border-radius:8px;background:transparent;color:#183761;font-size:14px;font-weight:600}
+.directory-summary .portrait-view-switch button[aria-pressed=true]{background:#114588;color:white}
+.directory-search-area .portrait-directory:not(.cd-expanded){margin-top:12px!important;background:transparent;border:0;box-shadow:none;padding:0;border-radius:0}
+.directory-search-area .portrait-directory.cd-expanded .directory-summary{padding:8px 12px}
+.directory-search-area .portrait-directory .cd-panel-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;background:transparent;padding:8px 0;border:0}
+.directory-search-area .portrait-directory .cd-panel-buttons{display:flex;gap:6px;width:auto;flex:none}
+.directory-search-area .portrait-directory .cd-panel-buttons button{min-height:38px;font-size:14px;padding:4px 10px}
+.directory-search-area .athlete-page-size{margin:0}
+.directory-search-area .athlete-page-size p{display:none}
+.directory-search-area .athlete-page-size select{min-height:38px;padding:4px 7px}
+.directory-search-area .portrait-directory .cd-export-content:not(.cd-exporting) > .cd-export-context{display:none}
+.directory-search-area .portrait-directory:not(.cd-expanded) .cd-panel-reader,
+.directory-search-area .portrait-directory:not(.cd-expanded) .cd-export-content:not(.cd-exporting){padding:0!important;border:0;background:transparent}
+.directory-notice{color:var(--gt-muted);font-size:13px;margin:0 0 9px}
+@media(max-width:767px){
+ .dan-page-content .directory-nav{grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+ .dan-page-content .directory-nav a{font-size:clamp(13px,3.65vw,15px);min-height:42px;padding:4px!important;gap:5px}
+ .directory-search-area form label,.directory-search-area form button{min-height:42px!important;padding:4px 10px!important;font-size:14px}
+ .directory-search-area form input[type=search]{font-size:16px;width:100%}
+ .directory-search-area form input::placeholder{font-size:13px}
+ .directory-filters{margin-top:8px}
+ .directory-filters [role=group]{gap:5px}
+ .directory-filters [aria-label="ระดับฝีมือนักกีฬา"]{padding-right:87px}
+ .directory-filters [role=group] a{padding:3px clamp(9px,3vw,15px)!important;min-height:38px!important;font-size:13px}
+ .directory-filters summary{min-height:38px;font-size:13px}
+ .directory-search-area .directory-summary h2{font-size:clamp(15px,4.3vw,18px)}
+ .directory-search-area .directory-summary .portrait-view-switch button{font-size:12px;min-height:33px;padding:3px 8px;min-width:0}
+ .directory-search-area .portrait-directory .cd-panel-buttons button{font-size:12px;min-height:36px;padding:4px 8px;white-space:nowrap}
+ .directory-search-area .athlete-page-size label{font-size:0;gap:0}
+ .directory-search-area .athlete-page-size select{font-size:13px;min-height:36px;padding:3px 7px}
+ .directory-search-area .directory-notice{font-size:12px}
+ .directory-search-area .portrait-athlete-grid{gap:5px!important}
+ .directory-search-area .portrait-athlete-card{padding:3px!important;text-align:left}
+ .directory-search-area .portrait-card-image,.directory-search-area .portrait-card-image .gt-athlete-portrait-frame{width:100%;height:auto!important;aspect-ratio:1!important;overflow:hidden;border-radius:8px}
+ .directory-search-area .portrait-card-image :is(img,button){width:100%!important;height:100%!important;aspect-ratio:1!important;object-position:center 24%}
+ .directory-search-area .portrait-card-body{padding:4px 1px!important;text-align:left!important}
+ .directory-search-area .portrait-name h3{font-size:clamp(11px,3.1vw,13px)!important;text-align:left;overflow-wrap:anywhere}
+}
