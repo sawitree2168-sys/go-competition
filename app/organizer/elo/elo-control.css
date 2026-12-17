@@ -1,0 +1,127 @@
+/* ศูนย์ควบคุม ELO Rating — น้ำเงิน · ทอง · ขาว, Prompt, 390px → 1440px ไม่ต้องเลื่อนด้านข้าง */
+.elo-cc{--navy:#0b2a5c;--blue:#12376b;--blue2:#1550ad;--gold:#d4a634;--gold-soft:#fdf6e3;--line:#c5d5e8;--soft:#f0f6ff;--up:#17723a;--down:#b4233c;
+  font-family:"Prompt",system-ui,sans-serif;color:var(--navy);display:grid;gap:14px;max-width:1240px;margin:0 auto;min-width:0}
+.elo-cc *{box-sizing:border-box;min-width:0}
+.elo-cc h2{font-size:20px;font-weight:700;margin:0 0 10px}
+.elo-cc h3{font-size:16px;font-weight:700;margin:16px 0 8px}
+.elo-cc small{display:block;font-size:12px;color:#52677f;font-weight:400}
+.elo-cc-muted{color:#52677f;font-size:13px;line-height:1.6}
+.elo-cc-deny{margin:40px auto;max-width:440px;text-align:center;background:#fff;border:2px solid var(--gold);border-radius:16px;padding:22px;font-weight:600}
+
+.elo-cc-hero{background:linear-gradient(135deg,#0b2a5c,#1550ad);color:#fff;border:3px solid var(--gold);border-radius:20px;padding:18px;box-shadow:0 6px 18px #0b2a5c33}
+.elo-cc-hero-top{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between}
+.elo-cc-hero h1{font-size:clamp(22px,5vw,32px);font-weight:700;line-height:1.2;margin:2px 0 0}
+.elo-cc-eyebrow{color:#ffe29a;font-size:12px;letter-spacing:.06em;font-weight:600}
+.elo-cc-draft{background:#ffe29a;color:#6e4a0c;border:2px solid #fff3c4;border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;white-space:nowrap}
+.elo-cc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.elo-cc-kpis>div{background:#ffffff14;border:1.5px solid #ffffff40;border-radius:14px;padding:10px 6px;text-align:center}
+.elo-cc-kpis b{display:block;font-size:clamp(18px,4.6vw,28px);line-height:1.1}
+.elo-cc-kpis span{font-size:12px;opacity:.9}
+.elo-cc-kpis.small{margin:10px 0}
+.elo-cc-kpis.small>div{background:var(--soft);border:2px solid var(--line);border-bottom:3px solid var(--gold);color:var(--navy)}
+.elo-cc-kpis.small b{font-size:clamp(16px,4vw,22px)}
+.elo-cc-guard{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;list-style:none}
+.elo-cc-guard li{font-size:12px;background:#ffffff1f;border:1px solid #ffe29a80;border-radius:999px;padding:3px 10px}
+.elo-cc-guard li::before{content:"✓ ";color:#ffe29a;font-weight:700}
+
+.elo-cc-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.elo-cc-tabs button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:600;line-height:1.2;
+  background:#fff;color:var(--blue);border:2px solid var(--line);border-bottom:3px solid var(--gold);border-radius:14px;padding:6px 4px;cursor:pointer}
+.elo-cc-tabs button[aria-pressed=true]{background:linear-gradient(#0d57ae,#06296e);color:#fff;border-color:var(--gold)}
+.elo-cc-tabs span{font-size:18px}
+
+.elo-cc-panel{background:#fff;border:2px solid #8aaedb;border-bottom:4px solid var(--gold);border-radius:18px;padding:16px;box-shadow:0 3px 9px #0c30741b}
+.elo-cc-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.elo-cc-field{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--blue);flex:1 1 180px}
+.elo-cc-search{flex:2 1 260px}
+.elo-cc-field input,.elo-cc-field select,.elo-cc-field textarea{width:100%;min-height:44px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;font-weight:400;color:var(--navy);background:#fff}
+.elo-cc-field input:focus,.elo-cc-field select:focus,.elo-cc-field textarea:focus{outline:3px solid #f0bf5580;border-color:var(--blue2)}
+.elo-cc-switch{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.elo-cc-switch button{min-height:40px;padding:0 14px;background:#fff;color:var(--blue);font-weight:600;font-size:13px;border:0;cursor:pointer}
+.elo-cc-switch button[aria-pressed=true]{background:var(--blue);color:#fff}
+
+.elo-cc-cards{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.elo-cc-card{width:100%;display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid var(--line);border-bottom:3px solid var(--gold);border-radius:14px;padding:10px;cursor:pointer;color:var(--navy);font:inherit}
+.elo-cc-card:hover{border-color:var(--blue2)}
+.elo-cc-card-main b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.elo-cc-rank{font-weight:700;color:#8a6722;font-size:13px;min-width:30px}
+.elo-cc-score{text-align:right}
+.elo-cc-score b{display:block;font-size:20px;color:var(--blue)}
+.up{color:var(--up)!important}.down{color:var(--down)!important}
+
+.elo-cc-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;table-layout:auto}
+.elo-cc-table th{background:var(--blue);color:#fff;border-bottom:3px solid var(--gold);padding:9px 6px;font-weight:600;text-align:left}
+.elo-cc-table td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;overflow-wrap:anywhere}
+.elo-cc-table tr:nth-child(even) td{background:#f7faff}
+.elo-cc-link{background:none;border:0;padding:0;color:var(--blue2);font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.elo-cc-more{display:block;margin:12px auto 0;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--gold);background:var(--gold-soft);color:var(--navy);font-weight:700;cursor:pointer}
+
+.elo-cc-btn{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #c99c38;background:linear-gradient(#0d57ae,#06296e);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.elo-cc-btn.ghost{background:#fff;color:var(--blue);border-color:var(--line)}
+.elo-cc-btn.big{width:100%;min-height:52px;font-size:16px;margin-top:6px}
+.elo-cc-btn:disabled{opacity:.5;cursor:not-allowed}
+.elo-cc-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.elo-cc-note{background:var(--gold-soft);border:2px solid var(--gold);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:600}
+.elo-cc-ok{background:#e4f6e9;border:2px solid #b5dfbf;color:#17542f;border-radius:12px;padding:10px 12px;font-weight:600;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.elo-cc-error{background:#fde2e6;border:2px solid #f0a8b4;color:#8c1c30;border-radius:12px;padding:10px 12px;font-weight:600}
+.elo-cc-error button{margin-left:8px;text-decoration:underline;background:none;border:0;color:inherit;font:inherit;cursor:pointer}
+
+.elo-cc-events,.elo-cc-runs,.elo-cc-history{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.elo-cc-events li{display:grid;grid-template-columns:1fr repeat(3,auto);gap:4px 14px;align-items:center;border:2px solid var(--line);border-left:6px solid var(--gold);border-radius:12px;padding:10px 12px}
+.elo-cc-events li b{grid-column:1/-1;font-size:15px}
+.elo-cc-events li small{grid-column:1}
+.elo-cc-events li span{font-size:13px;white-space:nowrap}
+.elo-cc-events li i{font-style:normal;font-weight:700;font-size:16px;color:var(--blue)}
+.elo-cc-runs li{border:2px solid var(--line);border-radius:14px;padding:12px}
+.elo-cc-runs li.is-selected{border-color:var(--gold);background:var(--gold-soft)}
+.elo-cc-runs p{margin:4px 0;font-size:14px}
+.elo-cc-run-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.elo-cc-run-head b{font-size:18px}
+.elo-cc-pill{background:var(--blue);color:#fff;border:2px solid var(--gold);border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}
+.elo-cc-confirm{margin-top:10px;border-top:2px dashed var(--line);padding-top:10px}
+.elo-cc-history li{border-left:4px solid var(--blue2);padding:4px 0 4px 10px}
+.elo-cc-history p{margin:2px 0;font-size:14px}
+.elo-cc-checks{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:6px}
+.elo-cc-checks legend{font-weight:700;font-size:14px;padding:0 6px}
+.elo-cc-checks label{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;min-height:44px;font-size:14px;cursor:pointer}
+.elo-cc-checks input{width:22px;height:22px;accent-color:var(--blue2)}
+.elo-cc-checks small{grid-column:2}
+
+.elo-cc-overlay{position:fixed;inset:0;background:#071a37a8;z-index:60;display:grid;place-items:center;padding:12px}
+.elo-cc-dialog{position:relative;background:#fff;border:3px solid var(--gold);border-radius:20px;width:min(100%,760px);max-height:90dvh;overflow:auto;padding:18px 16px;color:var(--navy);font-family:"Prompt",system-ui,sans-serif}
+.elo-cc-dialog h2{padding-right:40px;font-size:20px;margin:0}
+.elo-cc-close{position:absolute;top:8px;right:10px;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--soft);color:var(--blue);font-size:24px;line-height:1;cursor:pointer}
+.elo-cc-timeline{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.elo-cc-timeline>li{border:2px solid var(--line);border-left:6px solid var(--blue2);border-radius:12px;padding:10px}
+.elo-cc-ev-head b{font-size:15px}
+.elo-cc-flow{display:block;margin-top:4px;font-size:15px}
+.elo-cc-flow i{font-style:normal;font-weight:700;margin:0 4px}
+.elo-cc-flow i.floor{color:#8a6722;font-size:12px}
+.elo-cc-games{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px}
+.elo-cc-games li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;font-size:13px;border-radius:8px;padding:6px 8px}
+.elo-cc-games li.won{background:#dcf5e3}.elo-cc-games li.lost{background:#fde2e6}
+.elo-cc-games .r{grid-column:1;color:#52677f;font-size:12px}
+.elo-cc-games .o{grid-column:1;overflow-wrap:anywhere}
+.elo-cc-games .o small{display:inline}
+.elo-cc-games .p{grid-column:2;grid-row:1/3;align-self:center;font-weight:700;font-size:15px}
+.elo-cc-versions{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.elo-cc-versions li{border:2px solid var(--line);border-radius:10px;padding:4px 10px;display:flex;gap:8px}
+.elo-cc-foot{text-align:center;font-size:13px}
+.elo-cc-foot a{color:var(--blue2);text-decoration:underline}
+
+@media (max-width:640px){
+  .elo-cc-hero{padding:14px}
+  .elo-cc-kpis{gap:6px}
+  .elo-cc-kpis span{font-size:11px}
+  .elo-cc-tabs{grid-template-columns:repeat(3,1fr)}
+  .elo-cc-panel{padding:12px}
+  .elo-cc-table{font-size:13px}
+  .elo-cc-table .hide-sm{display:none}
+  .elo-cc-card{gap:8px;padding:8px}
+  .elo-cc-rank{min-width:26px}
+  .elo-cc-events li{grid-template-columns:repeat(3,auto);justify-content:start}
+  .elo-cc-events li small{grid-column:1/-1}
+  .elo-cc-switch{flex:1 1 100%}
+  .elo-cc-switch button{flex:1}
+}
+@media (prefers-reduced-motion:reduce){.elo-cc *{transition:none!important}}
