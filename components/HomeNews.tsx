@@ -1,0 +1,86 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+import Link from "next/link";
+import {useEffect,useState} from "react";
+
+const colors = {"ทั้งหมด":"#132f67","ดั้งใหม่":"#ffb900","ผลแข่งขัน":"#1263eb","รับสมัคร":"#039455","ประกาศ":"#7936cd"};
+type Category = keyof typeof colors;
+export type Notice = {title:string; date:string; href:string; label:Exclude<Category,"ทั้งหมด">; image?:string|null};
+const months="มกราคม กุมภาพันธ์ มีนาคม เมษายน พฤษภาคม มิถุนายน กรกฎาคม สิงหาคม กันยายน ตุลาคม พฤศจิกายน ธันวาคม".split(" ");
+const fmt=new Intl.DateTimeFormat("th-TH",{day:"numeric",month:"short",year:"2-digit",timeZone:"Asia/Bangkok"});
+const key="gt.home.news.view";
+export default function HomeNews({items}:{items:Notice[]}) {
+ const [list,setList]=useState(false);
+ const [category,setCategory]=useState<Category>("ทั้งหมด");
+ const [year,setYear]=useState("");
+ const [month,setMonth]=useState("");
+ const [expanded,expand]=useState(false);
+ useEffect(()=>{try{if(localStorage.getItem(key)==="list")setList(true)}catch{}},[]);
+ const years=Array.from(new Set(items.map(n=>n.date.slice(0,4))));
+ const rows=items.filter(n=>(category==="ทั้งหมด"||category===n.label)&&(!month||month===n.date.slice(5,7))&&n.date.startsWith(year));
+ function choose(value:boolean){
+   setList(value);
+   try{localStorage.setItem(key,value?"list":"cards")}catch{}
+ }
+ return <section aria-labelledby="home-news" className="gt-bulletin my-5 overflow-hidden rounded-xl border border-blue-200 bg-white text-blue-950 shadow-sm">
+ <style>{`
+ .gt-bulletin .controls,.gt-bulletin .grouping{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .gt-bulletin .controls{padding:12px;gap:10px}
+ .gt-bulletin button,.gt-bulletin select{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;cursor:pointer;border:1px solid #c3d4ed;border-radius:9px;padding:4px 10px;color:#163664;background:white;font-size:14px;font-weight:600}
+ .gt-bulletin button:hover,.gt-bulletin select:hover{border-color:#2164be}
+ .gt-bulletin button[aria-pressed=true]{background:#113671;color:#fff;border-color:#113671}
+ .gt-bulletin .tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:0 12px 12px}
+ .gt-bulletin .tiles a{border:1px solid #cbdcf1;padding:7px;border-radius:13px;box-shadow:0 2px 5px #1237640e;display:flex;flex-direction:column;min-width:0}
+ .gt-bulletin .thumb{display:block;position:relative;overflow:hidden;border-radius:9px;background:#edf4fe;aspect-ratio:4/5;width:100%}
+ .gt-bulletin .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+ .gt-bulletin .thumb img.face{object-fit:cover;object-position:center 24%}
+ .gt-bulletin .signal{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;background:currentColor;border:2px solid white;box-shadow:0 0 4px #142b54}
+ @media(prefers-reduced-motion:no-preference){.gt-bulletin .signal:after{content:"";position:absolute;inset:-2px;border-radius:50%;background:currentColor;animation:gtNewsPulse 2s infinite ease-out}}
+ @keyframes gtNewsPulse{from{transform:scale(1);opacity:.5}to{transform:scale(2.2);opacity:0}}
+ .gt-bulletin .headline{font-weight:600;line-height:1.4;overflow-wrap:anywhere;color:#102c5d;font-size:16px}
+ .gt-bulletin .tiles .headline{margin:7px 0 3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .gt-bulletin time{color:#536580;font-size:13px;white-space:nowrap}
+ .gt-bulletin .tiles time{margin-top:auto}
+ .gt-bulletin .lines a{display:grid;align-items:center;grid-template-columns:86px 1fr auto 16px;gap:14px;padding:9px 16px;border-top:1px solid #d9e6f6}
+ .gt-bulletin .lines .thumb{aspect-ratio:5/4}
+ .gt-bulletin .lines a:hover,.gt-bulletin .tiles a:hover{background:#edf6ff;border-color:#79ace8}
+ @media(max-width:760px){
+ .gt-bulletin .tiles{grid-template-columns:repeat(4,minmax(0,1fr));padding:0 5px 7px;gap:5px}
+ .gt-bulletin .tiles a{padding:3px;border-radius:8px}
+ .gt-bulletin .thumb{border-radius:6px}
+ .gt-bulletin .signal{top:5px;left:5px;width:9px;height:9px;border-width:1px}
+ .gt-bulletin .tiles .headline{font-size:12px;margin:4px 0 2px}
+ .gt-bulletin .tiles time{font-size:clamp(9px,2.7vw,12px)}
+ .gt-bulletin .controls{padding:8px 5px;gap:6px}
+ .gt-bulletin .grouping{gap:3px}
+ .gt-bulletin .types{width:100%}
+ .gt-bulletin .types button{flex:auto}
+ .gt-bulletin button,.gt-bulletin select{font-size:clamp(11px,3vw,14px);padding:3px;gap:2px;min-height:35px}
+ .gt-bulletin .views button{width:36px}
+ .gt-bulletin .views span{display:none}
+ .gt-bulletin .lines a{grid-template-columns:64px 1fr 12px;gap:2px 9px;padding:8px}
+ .gt-bulletin .lines .thumb{grid-row:1/3;aspect-ratio:1}
+ .gt-bulletin .lines .headline{font-size:14px;align-self:end}
+ .gt-bulletin .lines time{grid-column:2;align-self:start;font-size:12px}
+ .gt-bulletin .lines b{grid-column:3;grid-row:1/3}
+ }
+ @media(min-width:761px){.gt-bulletin .tiles a:nth-child(5):last-child{display:flex}}
+ @media(max-width:760px){.gt-bulletin .collapsed.tiles a:nth-child(5){display:none}}
+ `}</style>
+ <div className="flex items-center justify-between gap-2 border-b-2 border-amber-400 bg-gradient-to-r from-blue-800 to-blue-950 px-4 py-2.5">
+ <h2 id="home-news" className="flex items-center gap-2 text-lg font-bold !text-white"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffdb78" strokeWidth="1.8"><path d="M3 9h5l12-5v16L8 15H3zM8 9v6M5 15l2 6h3l-2-6"/></svg>ประกาศข่าว</h2>
+ <Link href="/news" className="text-sm !text-white">ดูข่าวทั้งหมด →</Link></div>
+ <div className="controls">
+ <div className="grouping types" role="group" aria-label="ประเภทข่าว">{(Object.keys(colors) as Category[]).map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);expand(false)}}>{c!=="ทั้งหมด"&&<i className="size-2 rounded-full" style={{background:colors[c]}}/>}{c}</button>)}</div>
+ <div className="grouping">
+ <select aria-label="เดือนข่าว" value={month} onChange={e=>{setMonth(e.target.value);expand(false)}}><option value="">ทุกเดือน</option>{months.map((m,i)=><option key={m} value={String(i+1).padStart(2,"0")}>{m}</option>)}</select>
+ <select aria-label="ปีข่าว" value={year} onChange={e=>{setYear(e.target.value);expand(false)}}><option value="">ทุกปี</option>{years.map(y=><option value={y} key={y}>ปี {Number(y)+543}</option>)}</select></div>
+ <div className="grouping views ml-auto" role="group" aria-label="มุมมองข่าว">{["การ์ด","ลิสต์"].map((v,i)=><button key={v} aria-label={v} title={v} aria-pressed={list===Boolean(i)} onClick={()=>choose(Boolean(i))}><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={i?"M2 3h3v3H2zM7 3h11v3H7zM2 9h3v3H2zM7 9h11v3H7zM2 15h3v3H2zM7 15h11v3H7z":"M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"}/></svg><span>{v}</span></button>)}</div></div>
+ <div className={(list?"lines":"tiles")+(expanded?"":" collapsed")}>
+ {(expanded?rows:rows.slice(0,5)).map((n,i)=><Link prefetch={false} key={n.href+n.date+i} href={n.href} title={n.title}>
+ <span className="thumb"><img src={n.image||"/event-hero-wide.webp"} alt="" loading="lazy" className={n.label==="ดั้งใหม่"?"face":""} onError={e=>{if(!e.currentTarget.src.endsWith("/event-hero-wide.webp"))e.currentTarget.src="/event-hero-wide.webp"}}/><i className="signal" style={{color:colors[n.label]}}/><span className="sr-only">{n.label}</span></span>
+ <span className="headline">{n.title}</span><time dateTime={n.date}>{fmt.format(new Date(n.date))}</time>{list&&<b aria-hidden="true">›</b>}</Link>)}</div>
+ {!rows.length&&<p role="status" className="p-4 text-center">ไม่พบข่าวตามตัวกรองที่เลือก</p>}
+ {rows.length>4&&<div className={rows.length===5?(list?"hidden":"min-[761px]:hidden text-center pb-3"):"text-center pb-3"}><button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?"แสดงน้อยลง ↑":"ดูข่าวเพิ่มเติม ↓"}</button></div>}
+ </section>
+}
