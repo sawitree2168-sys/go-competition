@@ -147,7 +147,7 @@ export default function EventBrowser({ events, serverToday }: { events: EventCar
             const mobileLabel = e.status === "open" ? "ดูรายละเอียดและสมัคร" : a.label;
             return (
               <li key={e.id} className="gt-event-card">
-                <Link href={e.href ?? `/tournaments/${e.id}`} aria-label={e.title} className="gt-event-poster-link"><TournamentPoster choice={e.poster} title={e.title} year={thaiYear(e.event_date)} /></Link>
+                <Link href={e.href ?? `/tournaments/${e.id}`} aria-label={e.title} className="gt-event-poster-link"><TournamentPoster choice={e.poster} title={e.title} year={thaiYear(e.event_date)} landscape /></Link>
                 <div className="gt-event-info">
                   <span className={`self-start rounded-md px-2.5 py-0.5 text-xs font-bold ${CHIP[e.status]}`}>{STATUS_LABEL[e.status]}</span>
                   <h2 className="gt-event-title">{e.title}</h2>
