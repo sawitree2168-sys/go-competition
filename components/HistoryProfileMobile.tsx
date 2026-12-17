@@ -138,7 +138,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
       <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
     </section>
 
-    <EloProfileCard key={all.go_id} goId={all.go_id||null} officialLevel={lv?.current?.label} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>
+    <EloProfileCard key={all.go_id} goId={all.go_id||null} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>
 
     <div className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
       <nav className="grid grid-cols-4 gap-1 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-1" aria-label="ข้อมูลนักกีฬา">
