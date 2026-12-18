@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- admin-managed news images (storage / Drive / site paths) */
 import Link from 'next/link';
 import {thaiDate} from '@/lib/division-display';
+import NewsShare from './NewsShare';
 import {CATEGORY_LABEL, DEFAULT_COVER, type NewsPost} from '@/lib/site-news-posts';
 
 type ArticlePost = Pick<NewsPost, 'title' | 'summary' | 'body' | 'sections' | 'category' | 'news_date' | 'link_url' | 'link_label' | 'cover_url' | 'cover_alt'>;
@@ -46,6 +47,7 @@ export default function NewsArticle({post, preview = false}: {post: ArticlePost;
         </section>;
       })}
       {more && <div>{more}</div>}
+      {!preview && <NewsShare title={post.title}/>}
     </div>
   </article>;
 }

@@ -12,6 +12,7 @@ import {loadNewsWall} from '@/lib/news-wall';
 import {thaiDate} from '@/lib/division-display';
 import {organizerHistoryWallHref} from '@/lib/history-wall-href';
 import NewsArticle from '@/components/NewsArticle';
+import NewsShare from '@/components/NewsShare';
 import {loadNewsPosts} from '@/lib/site-news-load';
 import {CATEGORY_LABEL} from '@/lib/site-news-posts';
 import type {Metadata} from 'next';
@@ -61,6 +62,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
      <NewsDivisionPicker divisions={divisions} games={wall.games} unavailable={wall.unavailable}/>
      <p className="text-sm text-slate-600">แหล่งข้อมูล: ผลการแข่งขันที่บันทึกและตรวจสอบแล้ว • ข่าวปรับตามข้อมูลล่าสุด • ระดับคิวและดั้งไม่เปลี่ยนอัตโนมัติ</p>
      <Link href={`/results?event=${encodeURIComponent(s.event)}`} className="gt-cta-btn inline-flex min-h-12 items-center px-5">ดูผลการแข่งขันทั้งหมด</Link>
+     <NewsShare title={`${s.title} · ${s.event}`}/>
     </div>
    </article>
   {albums.length>0&&<section className="mt-6 space-y-3"><h2 className="site-section-title">📸 อัลบั้มภาพงานนี้</h2><AlbumGrid albums={albums}/></section>}
