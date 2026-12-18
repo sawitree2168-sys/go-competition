@@ -139,3 +139,14 @@ Reviewer verdict: passed within the tested Chrome browser scope, with physical S
 | Data integrity | Presentation-only changes; no athlete/result/database writes; existing calculations and polling retained |
 
 Export byte/appearance evidence is documented above. These final presentation changes preserve the export route and screen-only layout guards. No main merge or Production deployment was performed. The assistant completed browser QA; the owner's remaining decision is visual/release approval, not a request to repeat the QA work.
+
+
+## Owner-authorized Production release — 18 December 2026
+
+The owner explicitly authorized immediate website publication after the assistant's QA verdict. This supersedes the earlier Production prohibition for this reviewed UI release. No main merge is required or performed.
+
+- Reviewed UI source: `c50d0c2caf32800a60f641ba85a92d66ef4c1316`.
+- Production build: `dpl_8yGuYEGQJz1XiQZ1BtyPQbxB5MNv`, created from reviewed Preview `dpl_4Rke495gEERsvYE7Rdem9WHqyvEC` with target production. Vercel requires rebuilding the Preview with production environment settings before it can be promoted.
+- Previous Production deployment retained for rollback: `dpl_BJWjBbHyad3NYLDzzE43jMs2f5a3`.
+- Build READY; `go-competition.vercel.app` alias verified to resolve to `dpl_8yGuYEGQJz1XiQZ1BtyPQbxB5MNv`.
+- Live Production browser check: new compact layout and summary present; Wallist active by default with 23 athlete rows; cards secondary; pairings separate with 11 boards and round-document controls; no document horizontal overflow at desktop viewport. Previous five-width Preview QA remains documented above.
