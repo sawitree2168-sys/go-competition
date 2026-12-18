@@ -183,3 +183,8 @@ The owner explicitly authorized Vercel browser sign-in, then completed email and
 - Prior seven published files were verified by Git blob SHA. Final stylesheet blob matches local bytes: `69f355c5e79fb7502a1e4cbec393e4e4e30acbeb`.
 - Physical phone Safari/LINE remains untested; these are Chrome iframe checks.
 - Production build requested from final reviewed Preview under the owner's existing publish-after-QA authorization: `dpl_Fvix51PTLLroUBZvuev8uU58WV9e`. Previous production `dpl_8yGuYEGQJz1XiQZ1BtyPQbxB5MNv` remains rollback candidate. Production alias and live post-release checks are pending.
+
+### Homepage proportions Production release verified
+- Production `dpl_Fvix51PTLLroUBZvuev8uU58WV9e` READY; Vercel confirms alias `go-competition.vercel.app` assigned, no alias error.
+- Browser opened https://go-competition.vercel.app/preview/responsive-ui-v2 and selected the actual homepage at 390px. Live measurements: document client/scroll 373/373px, search height 44px, nav height 64px, event border 1px; news and archive each three columns. Screenshot visually confirms compact cards and square new-dan photographs.
+- No changes to main branch, database, scores or athlete records. All application changes remain on the existing responsive UI branch, published through the reviewed Vercel deployment.
