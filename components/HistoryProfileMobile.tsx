@@ -21,6 +21,9 @@ const played=(g:Game)=>g.kind==='played';
 
 type Event={id:string;title:string;date:string|null;year:number;division:string;games:Game[];placing?:Placing;wins:number;losses:number;rate:number|null;delta:number|null};
 
+/** Level as a number, stronger = higher: 2 ดั้ง = 2, 1 คิว = -1, 11 คิว = -11. */
+const strength=(l:string)=>{const n=Number(/\d+/.exec(l)?.[0]??0);return /คิว/.test(l)?-n:n;};
+
 /** Bold frame used by every block on the page. */
 const frame='rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white shadow-[0_3px_0_#c7d9f2]';
 
@@ -137,7 +140,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
           <div className="flex flex-1 flex-wrap justify-evenly gap-x-3 gap-y-1 text-[13px] font-semibold"><span>รายการแรก {first!.rate}%</span><span>รายการล่าสุด {last!.rate}%</span></div>
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#1b7f47] text-white':growth<0?'bg-[#c23650] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
-      {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
+      {growth!=null&&path.length>1&&strength(path.at(-1)!)>strength(path[0])&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
       <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
     </section>
 
