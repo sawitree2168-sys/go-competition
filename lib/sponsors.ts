@@ -15,6 +15,8 @@ export type Sponsor = {
   driveFileId?: string;
   fallback?: string;
   website: string;
+  facebook?: string;
+  line?: string;
   description: string;
   products: string;
   services: string;
@@ -55,7 +57,7 @@ export function normalizeSponsor(x: Partial<Sponsor> & Record<string, unknown>):
     id: text(x.id, 80), name, logo: logo.slice(0, 2000),
     driveFileId: x.driveFileId && DRIVE_ID.test(String(x.driveFileId)) ? String(x.driveFileId) : undefined,
     fallback: /^\/sponsors\/[\w.-]+$/.test(String(x.fallback ?? '')) ? String(x.fallback) : undefined,
-    website: safeHttps(x.website), description: text(x.description, 3000), products: text(x.products, 2000),
+    website: safeHttps(x.website), facebook: safeHttps(x.facebook) || undefined, line: safeHttps(x.line) || undefined, description: text(x.description, 3000), products: text(x.products, 2000),
     services: text(x.services, 2000), video: safeHttps(x.video), enabled: x.enabled !== false,
     startsAt: isoOrNull(x.startsAt), endsAt: isoOrNull(x.endsAt), sample: x.sample === true, source: x.source ? text(x.source, 200) : undefined,
   };

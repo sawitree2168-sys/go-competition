@@ -39,9 +39,12 @@ export function SponsorModal({ sponsor, onClose, preview = false }: { sponsor: S
           </section>}
         </div>
         <div className="sp-modal-foot">
-          {sponsor.website
-            ? <a className="sp-btn-gold" href={sponsor.website} target="_blank" rel="noopener noreferrer" onClick={() => { if (!preview) trackSponsor([sponsor.id], 'website'); }}>เว็บไซต์ Official ↗</a>
-            : <span className="sp-muted">ยังไม่มีลิงก์เว็บไซต์</span>}
+          {(() => {
+            const links = ([['เว็บไซต์ Official', sponsor.website, 'sp-btn-gold'], ['เพจ Facebook', sponsor.facebook, 'sp-btn-outline'], ['ติดต่อแอดมิน (LINE)', sponsor.line, 'sp-btn-outline']] as const).filter(([, url]) => url);
+            if (!links.length) return <span className="sp-muted">ยังไม่มีลิงก์เว็บไซต์</span>;
+            return <div className="sp-links">{links.map(([label, url, cls]) =>
+              <a key={label} className={cls} href={url} target="_blank" rel="noopener noreferrer" onClick={() => { if (!preview) trackSponsor([sponsor.id], 'website'); }}>{label} ↗</a>)}</div>;
+          })()}
           <button type="button" className="sp-btn-outline" onClick={onClose}>ปิด</button>
         </div>
       </div>}

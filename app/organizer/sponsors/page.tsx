@@ -213,6 +213,8 @@ function SponsorEditor({ s, index, total, open, onToggle, onPatch, onMove, onRem
           {logoNote && <span className="sp-note-bad">{logoNote}</span>}
         </div>
         <label>เว็บไซต์ Official<input className={input} value={s.website} onChange={e => onPatch({ website: e.target.value })} onBlur={e => onPatch({ website: safeHttps(e.target.value) })} placeholder="https://" /></label>
+        <label>เพจ Facebook<input className={input} value={s.facebook ?? ""} onChange={e => onPatch({ facebook: e.target.value })} onBlur={e => onPatch({ facebook: safeHttps(e.target.value) || undefined })} placeholder="https://www.facebook.com/…" /></label>
+        <label>ติดต่อแอดมิน (LINE)<input className={input} value={s.line ?? ""} onChange={e => onPatch({ line: e.target.value })} onBlur={e => onPatch({ line: safeHttps(e.target.value) || undefined })} placeholder="https://lin.ee/…" /></label>
         <label>วิดีโอ (YouTube / Facebook / Vimeo)<input className={input} value={s.video} onChange={e => onPatch({ video: e.target.value })} onBlur={e => onPatch({ video: safeHttps(e.target.value) })} placeholder="https://www.youtube.com/watch?v=…" /></label>
         <label className="sm:col-span-2">เกี่ยวกับบริษัท<textarea className={area} maxLength={3000} value={s.description} onChange={e => onPatch({ description: e.target.value })} /></label>
         <label>สินค้า<textarea className={area} maxLength={2000} value={s.products} onChange={e => onPatch({ products: e.target.value })} /></label>
@@ -252,15 +254,15 @@ function Stats({ sponsors, disabled }: { sponsors: Sponsor[]; disabled: boolean 
       <div className="flex flex-wrap items-center gap-2">
         {[7, 30, 90, 365].map(d => <button key={d} type="button" aria-pressed={days === d} className={days === d ? "sp-btn-gold" : "sp-btn-outline"} onClick={() => setDays(d)}>{d === 365 ? "1 ปี" : `${d} วัน`}</button>)}
       </div>
-      <p className="sp-muted text-sm">นับต่อครั้ง (คนเดิมดูซ้ำนับเพิ่ม) · การแสดงโลโก้ = จำนวนครั้งที่หน้าเว็บแสดงแถบ/หน้ารวมผู้สนับสนุน · เว็บไซต์ = กดปุ่มเว็บไซต์ Official · วิดีโอ = กดเล่นวิดีโอ{data ? ` · ตั้งแต่ ${new Date(data.from).toLocaleDateString("th-TH", { dateStyle: "medium" })}` : ""}</p>
+      <p className="sp-muted text-sm">นับต่อครั้ง (คนเดิมดูซ้ำนับเพิ่ม) · การแสดงโลโก้ = จำนวนครั้งที่หน้าเว็บแสดงแถบ/หน้ารวมผู้สนับสนุน · กดลิงก์ = กดปุ่มเว็บไซต์ เพจ Facebook หรือ LINE · วิดีโอ = กดเล่นวิดีโอ{data ? ` · ตั้งแต่ ${new Date(data.from).toLocaleDateString("th-TH", { dateStyle: "medium" })}` : ""}</p>
       {disabled && <p className="sp-note-bad">สถิติจะเริ่มนับเมื่อสร้างตารางในฐานข้อมูลเสร็จ</p>}
       {error && <p className="sp-note-bad">{error}</p>}
       <div className="sp-stat-cards">
-        {([["impression", "การแสดงโลโก้"], ["detail", "กดดูรายละเอียด"], ["website", "เข้าเว็บไซต์"], ["video", "ดูวิดีโอ"]] as const).map(([k, l]) =>
+        {([["impression", "การแสดงโลโก้"], ["detail", "กดดูรายละเอียด"], ["website", "กดลิงก์เว็บ/เพจ/LINE"], ["video", "ดูวิดีโอ"]] as const).map(([k, l]) =>
           <div key={k} className="sp-stat"><span>{l}</span><b>{total(k).toLocaleString("th-TH")}</b></div>)}
       </div>
       <div className="overflow-x-auto"><table className="sp-table">
-        <thead><tr><th>ผู้สนับสนุน</th><th>แสดงโลโก้</th><th>ดูรายละเอียด</th><th>เข้าเว็บไซต์</th><th>ดูวิดีโอ</th></tr></thead>
+        <thead><tr><th>ผู้สนับสนุน</th><th>แสดงโลโก้</th><th>ดูรายละเอียด</th><th>กดลิงก์</th><th>ดูวิดีโอ</th></tr></thead>
         <tbody>{ids.map(id => { const m = byId.get(id); return <tr key={id}><td>{names.get(id) ?? id}</td><td>{(m?.impression ?? 0).toLocaleString("th-TH")}</td><td>{(m?.detail ?? 0).toLocaleString("th-TH")}</td><td>{(m?.website ?? 0).toLocaleString("th-TH")}</td><td>{(m?.video ?? 0).toLocaleString("th-TH")}</td></tr>; })}</tbody>
       </table></div>
     </section>
