@@ -129,3 +129,12 @@
 .cr-report:not(.cd-exporting .cr-report) .cr-identity-copy>small,.cr-report:not(.cd-exporting .cr-report) .cr-score{font-size:10px}
 .cr-report:not(.cd-exporting .cr-report) .cr-score{padding:2px 4px}
 }
+
+/* Final screen rhythm after inspecting real long Thai / English athlete names. */
+.cr-report:not(.cd-exporting .cr-report) .cr-versus{align-items:start}
+.cr-report:not(.cd-exporting .cr-report) .cr-colour{width:max-content;max-width:100%}
+.cd-dashboard .cr-report-panel .cd-panel-heading{padding:9px 12px}
+.cd-dashboard .cr-report-panel .cd-panel-heading h2{font-size:18px;line-height:1.5}
+.cd-dashboard .cr-report-panel .cd-view-switch{justify-content:flex-start;padding:6px 10px;gap:6px}
+.cd-dashboard .cr-report-panel .cd-view-switch button{min-height:44px;font-size:13px;padding:6px 12px}
+@media(max-width:640px){.cd-dashboard .cr-report-panel .cd-panel-heading h2{font-size:16px}}

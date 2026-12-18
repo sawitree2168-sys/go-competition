@@ -33,8 +33,9 @@ Spacing reference: https://thailandgo-superseries.ai.studio/ — inspected live.
 - ESLint on changed TypeScript component: passed.
 - `npx tsc --noEmit`: passed.
 - Existing competition-day, competition-dashboard and competition-report tests: 23 passed.
-- Production build: in progress at this checkpoint.
-- Preview visual QA: pending deployment; do not call the work accepted until real rendered screens and interactions have been checked.
+- Local production build: passed (Next.js compile, TypeScript and all 69 static pages).
+- Preview `c41008611894b83915871e683591fef7988809f3`: READY. Browser inspected the actual ZEER event in 390 / 820 / 1440px iframes. No document horizontal overflow; match grids are 1 / 2 / 3 columns. Real Thai / English long names exposed uneven vertical player alignment and a 24px heading override; follow-up screen CSS aligns both seats at the top and sets report headings to 18px (16px on phones).
+- Wallist interactions, photo dialog, exports and cross-source checks: ongoing; record below before declaring acceptance.
 - No database mutations, migrations, score edits or Production actions.
 
 ## Continue from here
@@ -44,3 +45,10 @@ Spacing reference: https://thailandgo-superseries.ai.studio/ — inspected live.
 3. Inspect Preview at all three review sizes, also 360px and tablet portrait/landscape.
 4. Verify Wallist default, second card view, search and round/pool filters, photo zoom/hide, full-screen close, zoom reset, PNG/PDF and real ZEER / Buddy / archive results.
 5. Record actual checks and limitations below. Fix issues on this branch, update Preview, then send the owner the Preview URL for review.
+
+## Deployment notes
+
+- The first Preview failed because the tool transport truncated a long stylesheet; corrected in `c410086`. All seven published files were checked by Git blob SHA against the locally tested bytes.
+- Preview target uses Vercel API default (omit `target`); never set `target: production`. API literal `preview` is rejected.
+- Branch alias: `go-competition-git-feat-tournament-resp-4887f8-sawitree2168-sys.vercel.app`.
+- The preview is protected by Vercel Authentication. Use the connected account or a short-lived share link; do not disable protection. No access secrets are stored in source.
