@@ -319,7 +319,7 @@
 .gt-directory .gt-schedule-block .gt-directory-view-toggle button {min-height:44px;padding:4px 10px;background:#fff;color:#143d78;border-radius:8px;box-shadow:none}
 .gt-directory .gt-schedule-block .gt-directory-view-toggle .is-active {background:#0b62cd;color:#fff!important;outline:1px solid #7fc1ff}
 .gt-directory .gt-schedule-block .gt-directory-tools {margin:0 0 12px;gap:8px;grid-template-columns:minmax(0,1fr) 120px}
-.gt-directory .gt-schedule-block .gt-directory-tools :is(input,select) {min-height:44px;height:44px;font-size:16px;border-radius:10px}
+.gt-directory .gt-schedule-block .gt-directory-tools :is(input,select) {min-height:44px!important;height:44px;font-size:16px;border-radius:10px!important}
 .gt-directory .gt-schedule-block .gt-directory-filters {flex-wrap:wrap;overflow:visible;padding:0;gap:6px}
 .gt-directory .gt-schedule-block .gt-directory-filters button {min-height:44px;font-size:13px;padding:4px 12px}
 .gt-directory .gt-schedule-block .gt-event-grid {padding:0!important;border:0;background:transparent;gap:12px;box-shadow:none}
