@@ -69,7 +69,7 @@ function Table({head,children,cols,compact=false}:{head:React.ReactNode[];childr
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
-export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData}){
+export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData;kyuLevel?:string|null}){
   const [currentPhoto,setCurrentPhoto]=useState<{goId:string;url:string|null}|null>(null);
   useEffect(()=>{
     let active=true;
@@ -88,6 +88,8 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
   const filteredGames=all.games.filter(g=>year==='all'||String(g.event_year)===year);
   const p=year==='all'?all:{...all,games:filteredGames,placings:all.placings?.filter(p=>selectedIds.has(p.event_id)),opponents:resultOpponents(filteredGames),level_history:all.level_history?{...all.level_history,items:all.level_history.items.filter(i=>String(i.event_year)===year)}:undefined};
   const [tab,setTab]=useState<Tab>('events');
+  // Links from /account open the matching tab (…#rounds); the hash is only known in the browser.
+  useEffect(()=>{const open=()=>{const t=window.location.hash.slice(1);if(t==='events'||t==='rounds'||t==='level'||t==='rivals')setTab(t);};queueMicrotask(open);window.addEventListener('hashchange',open);return()=>window.removeEventListener('hashchange',open);},[]);
   const [mode,setModeState]=useState<DisplayMode>(()=>{try{return typeof window!=='undefined'&&window.localStorage.getItem('gt-profile-view')==='cards'?'cards':'table';}catch{return 'cards';}});
   const setMode=(v:DisplayMode)=>{setModeState(v);try{window.localStorage.setItem('gt-profile-view',v);}catch{}};
   const events=useMemo<Event[]>(()=>{
@@ -123,16 +125,17 @@ export default function HistoryProfileMobile({profile:all,kyu=null}:{profile:Ath
           <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
           {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
           {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</span>}
+          {!lv?.current?.label&&kyuLevel&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{kyuLevel}</span>}
         </div>
       </div>
       <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
         {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัล',awards+estimatedAwards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.3rem,6vw,1.65rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[13px] font-bold leading-tight text-[#41556f] [overflow-wrap:anywhere] lg:text-sm">{t}</span></div>)}
       </div>
       <div className="mt-2 flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2 text-[14px] lg:col-span-2 lg:mt-0 lg:px-4 lg:text-base">
-        {growth==null&&<span className="font-semibold">พัฒนาการ</span>}
+        <span className="font-semibold">{growth==null?'พัฒนาการ':'อัตราชนะ'}</span>
         {growth==null?<span className="ml-auto text-[13px] opacity-90">ต้องมีอย่างน้อย 2 รายการ</span>:<>
           <div className="flex flex-1 flex-wrap justify-evenly gap-x-3 gap-y-1 text-[13px] font-semibold"><span>รายการแรก {first!.rate}%</span><span>รายการล่าสุด {last!.rate}%</span></div>
-          <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#2fb36a] text-white':growth<0?'bg-[#e0566e] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
+          <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#1b7f47] text-white':growth<0?'bg-[#c23650] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
       {growth!=null&&path.length>1&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
       <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>

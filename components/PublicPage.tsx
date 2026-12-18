@@ -5,13 +5,13 @@ import { PageHero, SiteFooter } from "./SiteDesign";
 import MenuIcon, { type MenuIconName } from "./MenuIcon";
 
 /** Frame of the simple public pages (athletes, results, stats, news, FAQ…): site bar, title, content. */
-export default function PublicPage({ icon, title, sub, children, current, hero, fullWidth }: { icon: MenuIconName; title: string; sub?: string; children: React.ReactNode; current?: string; hero?: React.ReactNode; fullWidth?: boolean }) {
+export default function PublicPage({ icon, title, sub, children, current, hero, fullWidth, lightContent }: { icon: MenuIconName; title: string; sub?: string; children: React.ReactNode; current?: string; hero?: React.ReactNode; fullWidth?: boolean; lightContent?: boolean }) {
   return (
     <Shell wide fullWidth={fullWidth}>
       <div className={fullWidth ? "site-public w-full" : "site-public relative left-1/2 w-screen -translate-x-1/2"}>
         <SiteBar current={current} />
         {hero ?? <PageHero title={title} sub={sub}/>}
-        <main className="site-public-content">{children}</main>
+        <main className={`site-public-content${lightContent ? " gt-light-zone" : ""}`}>{children}</main>
         <SiteFooter/>
       </div>
     </Shell>

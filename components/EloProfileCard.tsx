@@ -11,11 +11,14 @@ type Snapshot={go_id:string;published_at:string;score_q:number;seed_q:number;eve
 const points=(q:number)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(q/4);
 const signed=(q:number)=>q>0?"+"+points(q):q<0?"−"+points(-q):"0";
 const date=(s:string)=>{const d=new Date(s.length===10?s+"T00:00:00+07:00":s);return Number.isNaN(d.getTime())?"—":d.toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"});};
+/** An event can hold two divisions (9×9 and 13×13): name them all, in the order played. */
+const divisionsOf=(games?:Game[])=>[...new Set((games??[]).map(g=>g.division))];
 const integer=(x:unknown)=>typeof x==="number"&&Number.isSafeInteger(x);
 function valid(x:Snapshot|null):x is Snapshot{return !!x&&integer(x.score_q)&&x.score_q>=0&&integer(x.seed_q)&&x.seed_q>=0&&Array.isArray(x.events)&&x.events.every(e=>typeof e.event_id==="string"&&typeof e.title==="string"&&typeof e.event_date==="string"&&[e.before_q,e.delta_q,e.floor_adjustment_q,e.after_q,e.wins,e.losses].every(integer)&&e.before_q+e.delta_q+e.floor_adjustment_q===e.after_q);}
 export default function EloProfileCard({goId,isDan=false}:{goId:string|null;isDan?:boolean}){
  const [loaded,setLoaded]=useState<{id:string;data:Snapshot|null;level:Level|null;games:Record<string,Game[]>}|null>(null);
  const [expanded,setExpanded]=useState(false);
+ const [open,setOpen]=useState(false);
  useEffect(()=>{
   if(!goId||isDan)return;
   let alive=true;
@@ -52,13 +55,16 @@ export default function EloProfileCard({goId,isDan=false}:{goId:string|null;isDa
  </div>
  <div className="space-y-3 p-3 sm:p-5">
  <div className="grid grid-cols-3 gap-2 text-center">{([["รายการ",events.length,"border-[#c9daee] bg-[#f0f6ff] text-[#12376b]"],["ชนะ",total.wins,"border-[#9fd8b0] bg-[#dcf5e3] text-[#17723a]"],["แพ้",total.losses,"border-[#f3b3c0] bg-[#fde2e6] text-[#b4233c]"]] as const).map(([label,n,tone])=><div key={label} className={"rounded-lg border-2 p-2 "+tone}><b className="block text-xl tabular-nums">{n}</b><span className="text-xs font-semibold">{label}</span></div>)}</div>
+ <button type="button" aria-expanded={open} onClick={()=>setOpen(v=>!v)} className="min-h-11 w-full rounded-lg border-2 border-[#1550ad] px-3 font-bold text-[#1550ad]">{open?"ย่อกราฟและประวัติคะแนน ▴":"ดูกราฟและประวัติคะแนน ELO ▾"}</button>
+ {open&&<>
  <EloProgressChart events={events} seed={data.seed_q}/>
  <div className="flex flex-wrap justify-between gap-2"><h3 className="font-bold">ประวัติคะแนน ELO</h3><p className="text-xs text-[#52677f]">อัปเดต {date(data.published_at)}</p></div>
- {(expanded?events:events.slice(0,3)).map(e=><article key={e.event_id} className="rounded-xl border border-[#c9daee] p-3"><h4 className="break-words font-semibold">{e.title}</h4><p className="text-xs text-[#52677f]">{date(e.event_date)}{gamesBy[e.event_id]?.[0]?" · รุ่น "+gamesBy[e.event_id][0].division:""} · แข่ง {e.wins+e.losses} กระดาน</p>
- {(gamesBy[e.event_id]?.length??0)>0&&<ol className="mt-2 space-y-1" aria-label={"คะแนนรายรอบ "+e.title}>{gamesBy[e.event_id].map((g,i)=><li key={i} className={"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border px-2 py-1.5 text-sm "+(g.won?"border-[#9fd8b0] bg-[#dcf5e3] text-[#17723a]":"border-[#f3b3c0] bg-[#fde2e6] text-[#b4233c]")}><span className="whitespace-nowrap text-xs font-bold">รอบ {g.round}</span><span className="min-w-0 break-words text-[#12376b]">พบ {g.opponent} <span className="text-xs text-[#52677f]">({points(g.opponent_before_q)})</span> · <b className={g.won?"text-[#17723a]":"text-[#b4233c]"}>{g.won?"ชนะ":"แพ้"}</b></span><b className="tabular-nums">{signed(g.points_q)}</b></li>)}</ol>}
+ {(expanded?events:events.slice(0,3)).map(e=><article key={e.event_id} className="rounded-xl border border-[#c9daee] p-3"><h4 className="break-words font-semibold">{e.title}</h4><p className="text-xs text-[#52677f]">{date(e.event_date)}{divisionsOf(gamesBy[e.event_id]).length?" · รุ่น "+divisionsOf(gamesBy[e.event_id]).join(" และ "):""} · แข่ง {e.wins+e.losses} กระดาน</p>
+ {(gamesBy[e.event_id]?.length??0)>0&&<ol className="mt-2 space-y-1" aria-label={"คะแนนรายรอบ "+e.title}>{gamesBy[e.event_id].map((g,i)=><li key={i} className={"grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-lg border px-2 py-1.5 text-sm "+(g.won?"border-[#9fd8b0] bg-[#dcf5e3] text-[#17723a]":"border-[#f3b3c0] bg-[#fde2e6] text-[#b4233c]")}><span className="whitespace-nowrap text-xs font-bold">รอบ {g.round}</span><span className="min-w-0 break-words text-[#12376b]">{divisionsOf(gamesBy[e.event_id]).length>1&&<span className="block text-xs text-[#52677f]">{g.division}</span>}พบ {g.opponent} <span className="text-xs text-[#52677f]">({points(g.opponent_before_q)})</span> · <b className={g.won?"text-[#17723a]":"text-[#b4233c]"}>{g.won?"ชนะ":"แพ้"}</b></span><b className="tabular-nums">{signed(g.points_q)}</b></li>)}</ol>}
  <div className="mt-2 rounded-lg bg-[#eef5ff] p-2"><p className="text-sm font-bold">สรุปรายการนี้: ชนะ {e.wins} แพ้ {e.losses} · <span className={e.after_q>=e.before_q?"text-[#17643a]":"text-[#a2283f]"}>{signed(e.after_q-e.before_q)} คะแนน</span></p><div className="mt-1 grid grid-cols-3 gap-1 text-center tabular-nums"><div><p className="text-xs">ก่อนแข่ง</p><b>{points(e.before_q)}</b></div><div><p className="text-xs">เพิ่ม/ลดสุทธิ</p><b className={e.after_q>=e.before_q?"text-[#17643a]":"text-[#a2283f]"}>{signed(e.after_q-e.before_q)}</b></div><div><p className="text-xs">หลังแข่ง</p><b>{points(e.after_q)}</b></div></div></div>{e.floor_adjustment_q>0&&<p className="mt-1 text-xs text-[#765600]">รวมรอบได้ {signed(e.delta_q)} · ปรับฐานขั้นต่ำ +{points(e.floor_adjustment_q)} คะแนน (ไม่ต่ำกว่า 10)</p>}</article>)}
  {events.length>3&&<button type="button" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className="min-h-11 w-full rounded-lg border border-[#b7cbe4] font-semibold">{expanded?"แสดงน้อยลง":"ดูประวัติทั้งหมด ("+events.length+" รายการ)"}</button>}
- <p className="text-xs leading-relaxed text-[#52677f]">คะแนนในวงเล็บ = คะแนนคู่แข่งก่อนรายการ · กระดานบายไม่คิดคะแนน · คะแนนยังไม่ครบทุกรายการ ใช้ดูพัฒนาการ ไม่ใช้กำหนดรุ่น · ขึ้นระดับเมื่อได้ที่ 1–3 หรือสอบวัดระดับฝีมือผ่าน เท่านั้น</p>
+ </>}
+ <p className="text-xs leading-relaxed text-[#52677f]">{open&&"คะแนนในวงเล็บ = คะแนนคู่แข่งก่อนรายการ · กระดานบายไม่คิดคะแนน · "}คะแนนยังไม่ครบทุกรายการ ใช้ดูพัฒนาการ ไม่ใช้กำหนดรุ่น · ขึ้นระดับเมื่อได้ที่ 1–3 หรือสอบวัดระดับฝีมือผ่าน เท่านั้น</p>
  </div></section>;
 }
 

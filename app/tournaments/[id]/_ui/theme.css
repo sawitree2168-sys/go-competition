@@ -185,3 +185,13 @@
   .gt-sitebar-actions > a, .gt-sitebar-actions button { width: 44px; height: 44px; min-width: 44px; }
   .gt-sitebar-actions > a:first-child { border-color: transparent; padding-inline: 0; }
 }
+
+/* Athlete profile content is designed on white cards: keep its light colours when the site is in dark mode. */
+.gt .gt-light-zone {
+  --gt-bg: #f3f9ff; --gt-surface: #fff; --gt-surface-2: #edf5ff; --gt-ink: #092456; --gt-muted: #506987; --gt-line: #a9c8ed;
+  --gt-brand: #064ab2; --gt-gold: #f0bf55; --gt-gold-2: #ffe29a; --gt-gold-ink: #6e4a0c; --gt-gold-soft: #fff4d6;
+  --gt-ok: #1f9a4b; --gt-warn: #b86a00; --gt-warn-soft: #fff1dc; --gt-bad: #c0392b;
+  --gt-win-bg: #dcf5e3; --gt-win-ink: #17723a; --gt-loss-bg: #fde2e6; --gt-loss-ink: #b4233c;
+  --gt-avatar-top: #cfe0fb; --gt-cta: #1565d8; --gt-cta-2: #0d4fb3; --gt-cta-soft: #e5effd;
+  color-scheme: light; background-color: var(--gt-bg); color: var(--gt-ink);
+}

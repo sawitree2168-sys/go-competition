@@ -5,8 +5,8 @@ export function PageHero({ title, sub }: { title: string; sub?: string }) {
   return <section className="site-hero"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div></section>;
 }
 /** Reuse the existing homepage artwork, without cropping or stretching. */
-export function AthleteHomeBanner() {
-  return <section aria-label="GO TOURNAMENT" className="w-full overflow-hidden bg-[#eaf2fc]"><picture><img src="/banners/go-tournament-home.png" alt="GO TOURNAMENT" width={2048} height={684} className="block h-auto w-full" fetchPriority="high" /></picture></section>;
+export function AthleteHomeBanner({ compact = false }: { compact?: boolean }) {
+  return <section aria-label="GO TOURNAMENT" className="w-full overflow-hidden bg-[#eaf2fc]"><picture><img src="/banners/go-tournament-home.png" alt="GO TOURNAMENT" width={2048} height={684} className={compact ? "block h-auto w-full object-cover object-[50%_38%] lg:h-60" : "block h-auto w-full"} fetchPriority="high" /></picture></section>;
 }
 const footerLinks = [
   ["/tournaments", "รายการแข่งขัน", "trophy"],

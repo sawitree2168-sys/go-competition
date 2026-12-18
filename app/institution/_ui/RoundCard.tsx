@@ -21,7 +21,7 @@ export function RoundCell({round,cell,now=false,size="card",resultLabel}:{round:
 }
 
 /** Name split by word so a line never breaks inside a first name or surname. */
-export function Words({text}:{text:string}){return <>{text.split(/\s+/).filter(Boolean).map((w,i)=><span key={i} className="mr-1 inline-block max-w-full [overflow-wrap:anywhere]">{w}</span>)}</>;}
+export function Words({text}:{text:string}){return <>{text.split(/\s+/).filter(Boolean).map((w,i)=><span key={i} className="mr-[0.28em] inline-block max-w-full [overflow-wrap:anywhere]">{w}</span>)}</>;}
 
 export default function RoundCard({s,institution,onSelect,onUnfollow}:{s:TrackedStudent;institution?:string;onSelect?:()=>void;onUnfollow?:()=>void}){
   const [open,setOpen]=useState(false);

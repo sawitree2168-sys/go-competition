@@ -188,3 +188,15 @@ The owner explicitly authorized Vercel browser sign-in, then completed email and
 - Production `dpl_Fvix51PTLLroUBZvuev8uU58WV9e` READY; Vercel confirms alias `go-competition.vercel.app` assigned, no alias error.
 - Browser opened https://go-competition.vercel.app/preview/responsive-ui-v2 and selected the actual homepage at 390px. Live measurements: document client/scroll 373/373px, search height 44px, nav height 64px, event border 1px; news and archive each three columns. Screenshot visually confirms compact cards and square new-dan photographs.
 - No changes to main branch, database, scores or athlete records. All application changes remain on the existing responsive UI branch, published through the reviewed Vercel deployment.
+
+## Athlete profile fixes by Claude — 19 December 2026
+
+Branch `fix/athlete-profile-v2`, on top of `d97a0b2`. Presentation only; no database writes.
+
+- `.gt-light-zone` (theme.css): profile content and `/account` keep light colours when the site is in dark mode. The profile is designed on white cards; text inherited the dark-mode ink and vanished. Use it for any page built the same way.
+- ELO card: chart and score history are collapsed behind one button, so the results tabs move up about 1,400px on phones. Divisions of one event are all named.
+- Results table: round results open as a full-width row (was inside a 23% column). No table when there are no results. Award and division words do not break mid-word.
+- Kyu level pill in the profile header: `lib/profile-level.ts` (ELO card level first, else the latest kyu division).
+- Profile banner is 240px high on wide screens (`AthleteHomeBanner compact`); other pages unchanged.
+- `/account`: statistics say "ทุกปี"; history opens the rounds tab (`#rounds`); Portfolio is shown as "เร็ว ๆ นี้" until its page exists.
+- Checked in Chrome at 320 / 360 / 390 / 820 / 1440px, light and dark, with a snapshot of real data. Safari and LINE on real phones not checked.
