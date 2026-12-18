@@ -1,0 +1,9 @@
+.review{padding:20px 16px 110px;background:#f4f8ff;color:#173f73;min-height:100vh}
+.review header,.review nav,.review>p{max-width:1440px;margin:0 auto 12px}
+.review h1{font-size:22px;font-weight:700;line-height:1.5}
+.review p{font-size:13px;line-height:1.6}
+.review nav{display:flex;flex-wrap:wrap;gap:8px}
+.review button,.review a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid #9bb9dc;border-radius:8px;background:#fff;font-size:13px;font-weight:600}
+.review button[aria-pressed=true]{background:#164b90;color:white;border-color:#164b90}
+.stage{overflow:auto;max-width:100%;padding:12px;background:#e5edf7;border:1px solid #c3d5eb;border-radius:12px}
+.stage iframe{display:block;max-width:none;height:1100px;border:1px solid #9bb9dc;border-radius:10px;background:white;margin:auto}

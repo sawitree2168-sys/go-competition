@@ -8,3 +8,28 @@
 @media(max-width:640px){.cr-report-panel .cd-download-actions{padding:10px;gap:8px}.cd-download-panel .cd-download-actions .cd-file-button{min-width:96px;padding:9px 13px;font-size:15px}}
 
 .cd-file-share{background:#1877f2!important;color:#fff!important;border-color:#1877f2!important}
+
+/* The same report toolbar at each breakpoint; export content keeps its own layout. */
+.cr-report-panel{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.cr-report-panel>.cd-panel-controls{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:flex-end;padding:8px;background:#f6faff;color:#173f73;border-bottom:1px solid #dce7f4;gap:0}
+.cr-report-panel>.cd-panel-controls>span:first-child:not(.cd-panel-buttons){display:none}
+.cr-report-panel>.cd-panel-controls button{min-height:44px;padding:6px 10px;font-size:12px;border:1px solid #abc5e5;border-radius:8px;background:white;color:#173f73}
+.cr-report-panel>.cd-download-actions{grid-column:1;grid-row:1;padding:8px;gap:6px;background:#f6faff}
+.cr-report-panel>.cd-download-actions .cd-export-photo-option{flex:1 1 auto;width:auto;margin:0;max-width:100%;font-size:12px;line-height:1.4}
+.cr-report-panel>.cd-download-actions .cd-file-button{min-width:64px;min-height:44px;padding:6px 9px;font-size:13px;gap:5px;border-radius:8px}
+.cr-report-panel .cd-file-button svg{width:18px;height:18px}
+.cr-report-panel>.cd-panel-reader{grid-column:1/-1;min-width:0}
+.cr-report-panel .cd-export-content:not(.cd-exporting)>.cd-export-context{display:none}
+.cr-report-panel .cd-panel-heading{padding:10px 14px}
+.cr-report-panel .cd-panel-heading h2{font-size:18px;line-height:1.5}
+.cr-report-panel .cd-view-switch{padding:6px 10px;gap:6px}
+.cr-report-panel .cd-view-switch button{min-height:44px;padding:6px 12px;font-size:13px;border-radius:8px}
+.cr-report-panel .cd-download-actions>p[role=alert]{flex-basis:100%;font-size:12px}
+@media(max-width:480px){
+ .cr-report-panel>.cd-panel-controls{padding:6px 6px 6px 0}
+ .cr-report-panel>.cd-panel-controls button{font-size:11px;padding:6px}
+ .cr-report-panel>.cd-download-actions{padding:6px;gap:4px}
+ .cr-report-panel>.cd-download-actions .cd-export-photo-option{flex-basis:100%;font-size:11px}
+ .cr-report-panel>.cd-download-actions .cd-file-button{min-width:62px}
+ .cr-report-panel .cd-panel-heading h2{font-size:16px}
+}
