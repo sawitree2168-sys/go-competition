@@ -286,15 +286,6 @@
  .gt-dash.gt-directory-home nav.site-shortcuts a{height:68px !important;min-height:68px !important;padding:10px 16px !important}
  .gt-dash.gt-directory-home nav.site-shortcuts strong{font-size:17px !important}
  .gt-dash.gt-directory-home nav.site-shortcuts svg{width:23px;height:23px}
- .gt-dash.gt-directory-home .gt-bulletin{margin:24px 0 30px !important}
- .gt-dash.gt-directory-home .gt-bulletin > div:first-of-type{height:46px;padding:0 18px !important;background:#143d78}
- .gt-dash.gt-directory-home #home-news{font-size:18px !important}
- .gt-dash.gt-directory-home .gt-bulletin .controls{padding:14px 16px}
- .gt-dash.gt-directory-home .gt-bulletin .tiles{padding:0 16px 16px;gap:18px}
- .gt-dash.gt-directory-home .gt-bulletin .tiles a{padding:9px;box-shadow:0 2px 6px #153b6710}
- .gt-dash.gt-directory-home .gt-bulletin .tiles .thumb{aspect-ratio: 10/11}
- .gt-dash.gt-directory-home .gt-bulletin .tiles .headline{font-size:15px;line-height:1.4;min-height:2.8em;margin:9px 0 4px}
- .gt-dash.gt-directory-home .gt-bulletin time{font-size:13px}
  .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] {
    padding:12px 20px !important;margin:30px 0 !important;gap:18px;
    background:#edf5ff !important;color:#173862 !important;border:1px solid #b8d2ed !important;box-shadow:none;
@@ -304,4 +295,51 @@
  .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] span span{font-size:15px !important}
  .gt-dash.gt-directory-home .gt-directory-content > a[href="/results/submit"] span span:last-child{min-height:36px;background:#144e99;color:white}
  .gt-dash.gt-directory-home #albums-h.site-section-title{background:transparent !important;color:var(--gt-brand) !important;border-left:4px solid #e9b845;padding:4px 12px;font-size:19px}
+}
+
+/* Directory proportions: one frame per event, shared section controls. */
+.gt-directory .gt-schedule-block #event-results,
+.gt-directory #poster-archive > header {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:8px;margin:0 0 12px;padding:6px 12px;min-height:52px;
+  background:#143d78;color:#fff;border-radius:12px 12px 0 0;border-bottom:2px solid #e9b845;
+}
+.gt-directory #poster-archive > header h2,
+.gt-directory .gt-schedule-block #event-results h2 {
+  font-size:18px!important;background:none!important;color:#fff!important;
+  margin:0!important;padding:0!important;box-shadow:none;border:0;line-height:1.4;
+}
+.gt-directory #poster-archive > header a {
+  display:inline-flex;align-items:center;background:#fff!important;color:#143d78!important;
+  min-height:44px!important;font-size:13px!important;padding:4px 8px!important;box-shadow:none;
+}
+.gt-directory .gt-schedule-block .gt-directory-results-heading {min-width:0;flex-wrap:wrap;gap:3px 8px}
+.gt-directory .gt-schedule-block .gt-directory-results-heading p {font-size:12px}
+.gt-directory .gt-schedule-block .gt-directory-view-toggle {padding:0;border:0;background:transparent!important;gap:4px}
+.gt-directory .gt-schedule-block .gt-directory-view-toggle button {min-height:44px;padding:4px 10px;background:#fff;color:#143d78;border-radius:8px;box-shadow:none}
+.gt-directory .gt-schedule-block .gt-directory-view-toggle .is-active {background:#0b62cd;color:#fff!important;outline:1px solid #7fc1ff}
+.gt-directory .gt-schedule-block .gt-directory-tools {margin:0 0 12px;gap:8px;grid-template-columns:minmax(0,1fr) 120px}
+.gt-directory .gt-schedule-block .gt-directory-tools :is(input,select) {min-height:44px;height:44px;font-size:16px;border-radius:10px}
+.gt-directory .gt-schedule-block .gt-directory-filters {flex-wrap:wrap;overflow:visible;padding:0;gap:6px}
+.gt-directory .gt-schedule-block .gt-directory-filters button {min-height:44px;font-size:13px;padding:4px 12px}
+.gt-directory .gt-schedule-block .gt-event-grid {padding:0!important;border:0;background:transparent;gap:12px;box-shadow:none}
+.gt-directory .gt-schedule-block .gt-event-card {padding:12px;gap:10px;border:1px solid var(--gt-line)!important;border-radius:12px!important;box-shadow:none!important;max-width:none}
+.gt-directory .gt-schedule-block .gt-event-title {font-size:20px!important;text-align:left;line-height:1.4;margin:8px 0 4px}
+.gt-directory .gt-schedule-block .gt-event-action {min-height:44px;font-size:14px;box-shadow:none}
+@media(min-width:768px){
+  .gt-directory .gt-schedule-block .gt-event-card:only-child {grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,30%) minmax(0,1fr);gap:16px;align-items:center}
+  .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-action {max-width:270px}
+}
+@media(max-width:767px){
+  .gt-directory-home .gt-directory-content {padding-inline:12px}
+  .gt-directory .gt-schedule-block #event-results,.gt-directory #poster-archive > header {padding:6px 8px;gap:6px}
+  .gt-directory #poster-archive > header h2,.gt-directory .gt-schedule-block #event-results h2 {font-size:16px!important}
+  .gt-directory #poster-archive > header h2 {flex:1 1 150px}
+  .gt-directory #poster-archive > header a {font-size:12px!important;flex:none}
+  .gt-directory .gt-schedule-block .gt-directory-results-heading {flex:1 1 120px}
+  .gt-directory .gt-schedule-block .gt-directory-view-toggle button {padding-inline:8px;font-size:12px}
+  .gt-directory .gt-schedule-block .gt-directory-tools {grid-template-columns:minmax(0,1fr) 96px}
+  .gt-directory .gt-schedule-block .gt-directory-filters {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  .gt-directory .gt-schedule-block .gt-directory-filters button {min-width:0;white-space:normal;font-size:11px;padding:4px 2px;line-height:1.4}
+  .gt-directory .gt-schedule-block .gt-event-title {font-size:18px!important}
 }

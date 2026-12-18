@@ -11,3 +11,20 @@
   box-shadow: inset 0 0 0 3px #e8ae2e;
   background-color: #ffda591c;
 }
+
+/* One outer card includes both result and album links (never nested links). */
+.item {
+  overflow:hidden;
+  border:1px solid var(--gt-line,#a9c8ed);
+  border-radius:10px;
+  background:var(--gt-surface,#fff);
+}
+.item:hover {border-color:#c28c2c}
+.card {border:0;border-radius:0;min-width:0}
+.album {
+  display:flex;align-items:center;justify-content:center;min-height:44px;
+  margin:0 6px 6px;padding:4px;border:1px solid #e3b23c;border-radius:8px;
+  background:#ffdc62;color:#0b3a8c;font-size:12px;font-weight:600;text-align:center;
+}
+.album:focus-visible {outline:2px solid #0b3a8c;outline-offset:-3px}
+@media(max-width:767px){.album{font-size:11px;margin:0 4px 4px}}

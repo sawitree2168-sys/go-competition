@@ -94,9 +94,9 @@ export default function PosterArchive({
           {visible.map(event => {
             const fallbackDate = `ปี ${event.event_year + 543}`;
             return (
-              <li key={event.id} className="min-w-0 flex flex-col">
-                <Link href={event.href} prefetch={false}
-                  className={`${styles.card} gt-card relative flex-1 overflow-hidden rounded-2xl border-2 transition-colors hover:border-[#c28c2c] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${list ? "grid min-h-20 grid-cols-[100px_minmax(0,1fr)] items-center sm:grid-cols-[144px_minmax(0,1fr)]" : "flex flex-col"}`}>
+              <li key={event.id} className={`${styles.item} min-w-0 flex flex-col`}>
+                <Link href={event.href} title={event.title} prefetch={false}
+                  className={`${styles.card} relative flex-1 overflow-hidden transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 ${list ? "grid min-h-20 grid-cols-[100px_minmax(0,1fr)] items-center sm:grid-cols-[144px_minmax(0,1fr)]" : "flex flex-col"}`}>
                   {list ? (
                     <div className="aspect-video overflow-hidden rounded-md ml-2 sm:ml-3">
                       <TournamentPoster choice={event.poster} title={event.title} thumbnail landscape />
@@ -105,17 +105,17 @@ export default function PosterArchive({
                     <TournamentPoster choice={event.poster} title={event.title} year={event.event_year + 543} landscape={compactOnMobile} />
                   )}
                   <div className={`flex flex-1 min-w-0 flex-col gap-1 p-3 sm:p-4 ${compactCards ? "max-md:gap-0.5 max-md:p-[clamp(0.3125rem,1.5vw,0.625rem)]" : ""}`}>
-                    <h3 className={`break-words text-base font-bold leading-snug ${compactCards ? "max-md:text-[clamp(0.46rem,2.2vw,0.9rem)] [overflow-wrap:anywhere]" : ""}`}>{event.title}</h3>
-                    <p className={`text-sm text-[var(--gt-muted)] ${compactCards ? "max-md:text-[clamp(0.42rem,1.95vw,0.8rem)] max-md:leading-snug" : ""}`}>
+                    <h3 className={`break-words text-base font-bold leading-snug ${compactCards ? "max-md:text-[clamp(11px,2.8vw,13px)] [overflow-wrap:anywhere]" : ""}`}>{event.title}</h3>
+                    <p className={`text-sm text-[var(--gt-muted)] ${compactCards ? "max-md:text-[10px] max-md:leading-snug" : ""}`}>
                       {compactCards && <span className="md:hidden">{thaiDate(event.event_date, "short") ?? fallbackDate}</span>}
                       <span className={compactCards ? "hidden md:inline" : undefined}>{thaiDate(event.event_date) ?? fallbackDate}</span>
                       <span> · {event.id === "association:241169" ? `${event.games} คู่` : `${event.divisions} รุ่น`}</span>
                     </p>
-                    <PosterArchiveLinkLabel label={event.id === "association:241169" ? "ดูผลการแข่งขัน" : undefined} className={`mt-auto pt-2 text-sm font-semibold text-[var(--gt-brand)] ${compactCards ? "max-md:pt-1 max-md:text-[clamp(0.42rem,1.95vw,0.8rem)]" : ""}`} />
+                    <PosterArchiveLinkLabel label={event.id === "association:241169" ? "ดูผลการแข่งขัน" : undefined} className={`mt-auto pt-2 text-sm font-semibold text-[var(--gt-brand)] ${compactCards ? "max-md:pt-1 max-md:text-[10px]" : ""}`} />
                   </div>
                 </Link>
                 {event.album_url && <a href={event.album_url} target="_blank" rel="noopener noreferrer"
-                  className={`mt-1.5 flex min-h-10 items-center justify-center rounded-xl border-2 border-[#e3b23c] bg-[linear-gradient(#ffe27a,#ffcf32)] px-2 text-center text-sm font-bold text-[#0b3a8c] ${compactCards ? "max-md:min-h-8 max-md:text-[clamp(0.5rem,2.3vw,0.85rem)]" : ""}`}>📸 รูปภาพ ↗</a>}
+                  className={styles.album}>📸 รูปภาพ ↗</a>}
               </li>
             );
           })}
