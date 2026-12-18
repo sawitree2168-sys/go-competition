@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Header, Icon, Shell } from "../../_ui/chrome";
 import SiteBar from "../../_ui/SiteBar";
 import { byeRule, roundsOf } from "@/lib/competition-day.mjs";
-import { loadDivisionPage, publicDb, type Match } from "../../_ui/data";
+import { loadDivisionPage, loadLiveStatus, publicDb, type Match } from "../../_ui/data";
 import DivisionTabs from "../../_ui/DivisionTabs";
 import AthleteGrid, { type AthleteCard } from "../../_ui/AthleteGrid";
 import { boardSize, divisionKey, divisionLabel, thaiDate } from "@/lib/division-display";
@@ -17,6 +17,7 @@ import CompetitionPanel from "@/components/CompetitionPanel";
 import RegisterPanel from "../../_ui/RegisterPanel";
 import NewsPanel, { type RoundItem } from "../../_ui/NewsPanel";
 import { roundNews } from "@/lib/round-news.mjs";
+import LiveMatchStatus from "@/components/LiveMatchStatus";
 import LiveRefresh from "../../_ui/LiveRefresh";
 import { loadResults } from "@/lib/public-site";
 
@@ -43,10 +44,11 @@ function Notice({ title, body, icon = "clock" }: { title: string; body: string; 
 export default async function DivisionPage({ params }: { params: Promise<{ id: string; divisionId: string }> }) {
   const { id, divisionId } = await params;
   const db = publicDb();
-  const [{ event, divisions, entrants, matches, byes, standings, people, announcements }, live, historicalResults] = await Promise.all([
+  const [{ event, divisions, entrants, matches, byes, standings, people, announcements }, live, historicalResults, liveStatus] = await Promise.all([
     loadDivisionPage(db, id, divisionId),
     db ? db.rpc("gt_division_live_v1", { p_division: divisionId }).then((r) => (r.error ? null : (r.data as string | null)), () => null) : Promise.resolve(null),
     loadResults(db),
+    loadLiveStatus(db, id),
   ]);
   const division = divisions.find((d) => d.id === divisionId);
 
@@ -234,6 +236,7 @@ export default async function DivisionPage({ params }: { params: Promise<{ id: s
       <div aria-hidden="true" className="gt-division-page-art pointer-events-none absolute left-1/2 w-screen -translate-x-1/2" />
       <main className="gt-division-main relative px-4">
         <LiveRefresh divisionId={divisionId} fingerprint={live} eventDate={event.event_date} />
+        <LiveMatchStatus data={liveStatus} divisionId={divisionId} eventTitle={event.title} divisionName={label} eventDate={event.event_date} />
 
         <div className="mt-3 grid grid-cols-2 gap-3">
           <a href={`/tournaments/${id}#rules`} className="gt-outline-btn flex min-w-0 items-center justify-center gap-2 px-2 py-3 text-sm font-semibold"><Icon name="doc" className="h-5 w-5 shrink-0 text-[var(--gt-brand)]" /><span className="truncate">คุณสมบัติและกติกา</span></a>

@@ -11,3 +11,7 @@ The owner approved the shared results pattern on 6 December 2026. Read `docs/res
 # News workflow
 
 Before adding, editing or checking site news, read `docs/NEWS_WORKFLOW_V2.md` (shared by ChatGPT and Claude). News lives in `public.gt_site_news_v1`; never hard-code news items in code.
+
+# Live match status
+
+Before changing the public live status, its messages or the LINE OpenChat button, read `docs/LIVE_MATCH_STATUS_V1.md` (shared by ChatGPT and Claude). Do not add another polling loop or a second results table.

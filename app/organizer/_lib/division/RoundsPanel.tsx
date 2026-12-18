@@ -103,6 +103,8 @@ function PoolRounds({ pool, data, reload, eventId, focus }: { pool: string; data
     .map((m) => `${m.id}:${m.state}:${m.winner_athlete_id ?? ""}:${m.result_code ?? ""}:${m.result_margin ?? ""}`).sort().join(",");
   const [pairingFor, setPairingFor] = useState<string | null>(null);
   const pairingOpen = state.nextRound === 1 || pairingFor === resultsKey;
+  // Tells the public page "ยืนยันผลครบ" (docs/LIVE_MATCH_STATUS_V1.md). Display only: a failure here never blocks pairing.
+  const markChecked = (checked: boolean) => void staffDb()?.rpc("gt_staff_confirm_round_v1", { p_division: data.division.id, p_pool: poolArg(pool), p_round: state.lastRound, p_confirmed: checked }).then(() => {}, () => {});
   const lastRoundGames = matches.filter((m) => m.round_number === state.lastRound && m.state !== "void").length;
 
   const renames = log.renames.filter((r) => byId.has(r.athlete_id));
@@ -131,12 +133,12 @@ function PoolRounds({ pool, data, reload, eventId, focus }: { pool: string; data
         <section className="gt-card space-y-3 border-[var(--gt-ok)] p-4">
           <h3 className="font-bold text-[var(--gt-ok)]">ลงผลรอบที่ {state.lastRound} ครบแล้ว ({lastRoundGames} โต๊ะ)</h3>
           <p className="text-sm">ระบบยังไม่จับคู่จนกว่ากรรมการจะกดปุ่มด้านล่าง ถ้ามีการโต้แย้งผล ให้ตรวจและกด “แก้ผล” ที่โต๊ะนั้นในรอบที่ {state.lastRound} ให้เรียบร้อยก่อน · <Link href={`/organizer/${eventId}`} className="underline">ดูสถานะรุ่นอื่นที่โต๊ะกรรมการ</Link></p>
-          <button type="button" onClick={() => { setOpenRound(null); setPairingFor(resultsKey); }} className="gt-gold-btn min-h-12 w-full">
+          <button type="button" onClick={() => { setOpenRound(null); setPairingFor(resultsKey); markChecked(true); }} className="gt-gold-btn min-h-12 w-full">
             ผลถูกต้องแล้ว — จับคู่รอบที่ {state.nextRound}
           </button>
         </section>
       )}
-      {state.nextRound && undecided.length === 0 && pairingOpen && <Proposal key={`${state.nextRound}-${matches.length}-${regs.length}`} round={state.nextRound} pool={pool} regs={regs} byId={byId} matches={matches} byes={byes} score={score} divisionId={data.division.id} onClose={state.nextRound > 1 ? () => setPairingFor(null) : undefined} reload={async () => { setOpenRound(null); setPairingFor(null); await reload(); }} />}
+      {state.nextRound && undecided.length === 0 && pairingOpen && <Proposal key={`${state.nextRound}-${matches.length}-${regs.length}`} round={state.nextRound} pool={pool} regs={regs} byId={byId} matches={matches} byes={byes} score={score} divisionId={data.division.id} onClose={state.nextRound > 1 ? () => { setPairingFor(null); markChecked(false); } : undefined} reload={async () => { setOpenRound(null); setPairingFor(null); await reload(); }} />}
 
       {state.lastRound > 0 && (
         <section className="space-y-3">

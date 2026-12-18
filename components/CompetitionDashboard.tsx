@@ -10,6 +10,7 @@ import { startAdaptivePoll } from "@/lib/adaptive-poll";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import AthletePhotoViewer from "./AthletePhotoViewer";
 import MenuIcon from "./MenuIcon";
+import LiveMatchStatus, { type LiveStatusData } from "./LiveMatchStatus";
 import CompetitionPanel from "./CompetitionPanel";
 import { MatchReport, StandingsReport } from "./CompetitionReports";
 import RoundReportButtons from "./RoundReport";
@@ -165,7 +166,7 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
   </>;
 }
 
-export default function CompetitionDashboard({ event, divisions, entrants, initialTab = "pairings", albumUrl = null }: { event: EventInfo; divisions: DashboardDivision[]; entrants: Entrant[]; initialTab?: Tab; albumUrl?: string | null }) {
+export default function CompetitionDashboard({ event, divisions, entrants, liveStatus = null, initialTab = "pairings", albumUrl = null }: { liveStatus?: LiveStatusData | null; event: EventInfo; divisions: DashboardDivision[]; entrants: Entrant[]; initialTab?: Tab; albumUrl?: string | null }) {
   const [selectedId, setSelectedId] = useState(divisions[0]?.division.id ?? "");
   const [active, setActive] = useState<Tab>(initialTab === "overview" ? "pairings" : initialTab);
   // ?tab= is read here in the browser so the event page itself can be served from cache (it no longer reads the URL on the server).
@@ -230,6 +231,7 @@ export default function CompetitionDashboard({ event, divisions, entrants, initi
         </select>
       </div>}
       <div className="cd-workspace" id="competition-workspace">
+        {selected && (active === "pairings" || active === "standings") && <LiveMatchStatus data={liveStatus} divisionId={selected.division.id} eventTitle={event.title} divisionName={divisionLabel(selected.division.name)} eventDate={event.event_date} />}
         {selected ? <CompetitionWorkspace key={`${selected.division.id}-${selectedMode}`} row={active === "announcements" ? { ...selected, announcements: [...new Map(announcements.map(a => [a.id, a])).values()] } : selected} event={event} entrants={entrants} active={active} selectTab={selectTab} /> : <p className="cd-message">รอผู้จัดประกาศรุ่นการแข่งขัน</p>}
       </div>
       </div>
