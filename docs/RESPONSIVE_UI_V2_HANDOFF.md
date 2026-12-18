@@ -170,3 +170,16 @@ No database or athlete/result writes. No Production deployment for this follow-u
 
 BLOCKED: browser redirects Preview requests to generic vercel.com authentication. Automatic approval review denied that origin because unrelated account information could be exposed. A scoped, temporary Preview alias link still redirected and was denied. Stop automatic browser/auth retries; user authorization for that sign-in scope is needed before further browser QA. Local Chromium is unavailable and official Playwright browser download returned 403; local dev server cannot be reached from the remote browser.
 Do not claim the 360/390/430/820/1440px visual checks passed for this commit. Production stays on the previous reviewed release until those checks can be completed. Do not disable deployment protection.
+
+## Completed browser QA after owner authorized Vercel sign-in
+
+The owner explicitly authorized Vercel browser sign-in, then completed email and authenticator verification through browserAuth. Preview is now accessible; the earlier blocked visual QA limitation is resolved.
+- Actual home page iframe reviewed at 360 / 390 / 430 / 820 / 1024 / 1440 CSS widths. Document client and scroll widths match at all sizes. News and archive retain three columns.
+- Mobile event title 18px; event has one 1px border, event grid has no outer border/padding. Mobile nav measured 64px.
+- Archive search ZEER shows three matching archived entries; card/list toggle works. News category new-dan and month/year filtering work. News list/card toggle works.
+- New-dan image measured 100×100px at 390 frame, object-fit contain; photo dialog opens with correct athlete title and closes.
+- Directory search and list/card toggle work; no result/scoring writes.
+- Found legacy theme forcing search min-height to 56px. Final UI commit `259caf5defea1e48116f0fa220984dbe6e084669` applies scoped 44px minimum with precedence. Final Preview `dpl_BvSAikv1E3iboXRshogG9RPf6EUR` built and was browser checked: search exactly 44px high, 16px font; document 373px client/scroll at 390px iframe.
+- Prior seven published files were verified by Git blob SHA. Final stylesheet blob matches local bytes: `69f355c5e79fb7502a1e4cbec393e4e4e30acbeb`.
+- Physical phone Safari/LINE remains untested; these are Chrome iframe checks.
+- Production build requested from final reviewed Preview under the owner's existing publish-after-QA authorization: `dpl_Fvix51PTLLroUBZvuev8uU58WV9e`. Previous production `dpl_8yGuYEGQJz1XiQZ1BtyPQbxB5MNv` remains rollback candidate. Production alias and live post-release checks are pending.
