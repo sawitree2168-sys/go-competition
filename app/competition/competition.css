@@ -270,3 +270,4 @@
  .cd-dashboard .cd-banner-band-inner a{margin-left:0}
 }
 .cd-dashboard .cd-event-summary{margin-top:14px}
+@media(min-width:761px){.cd-dashboard .cd-banner-band-inner h1.sr-only{clip-path:none}}
