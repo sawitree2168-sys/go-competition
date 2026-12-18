@@ -167,7 +167,7 @@ export default function CompetitionPanel({ children, directoryHeading, pageContr
 
   const downloadActions = (
     <div className="cd-download-actions" data-export-ignore="true">
-      <label className="cd-export-photo-option"><input type="checkbox" checked={includePhotos} disabled={!!busy} onChange={e => setIncludePhotos(e.target.checked)} /> แสดงรูปนักกีฬา (บนจอและในไฟล์)</label>
+      <label className="cd-export-photo-option"><input type="checkbox" aria-label="แสดงรูปนักกีฬา (บนจอและในไฟล์)" checked={includePhotos} disabled={!!busy} onChange={e => setIncludePhotos(e.target.checked)} /> แสดงรูปนักกีฬา</label>
       <button className="cd-file-button cd-file-png" type="button" aria-label="ดาวน์โหลด PNG" aria-busy={busy === "png"} disabled={!!busy || disableDownload} onClick={() => void download("png")}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg><span>{busy === "png" ? "กำลังสร้าง…" : "PNG"}</span>
       </button>

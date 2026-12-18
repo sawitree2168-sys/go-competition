@@ -129,9 +129,7 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
       {pools.some(p => p !== "") && active !== "entrants" && <label className="cd-filter"><span>สายการแข่งขัน</span><select value={selectedPool} onChange={e => setPool(e.target.value)}><option value="*">ทุกสาย</option>{pools.map(p => <option key={p} value={p}>{p ? `สาย ${p}` : "ไม่ระบุสาย"}</option>)}</select></label>}
       {showBoard && <label className="cd-filter"><span>รอบการแข่งขัน</span><select value={selectedRound} onChange={e => setRound(e.target.value === "latest" ? "latest" : Number(e.target.value))}><option value="latest">รอบล่าสุด</option>{rounds.map(n => <option key={n} value={n}>รอบ {n}</option>)}</select></label>}
     </div>}
-    {showBoard && mode === "live" && published.length > 0 && <details className="cd-round-documents"><summary>ใบรายรอบ · จับคู่ / ผลการแข่งขัน</summary><RoundReportButtons className="cd-report-row" eventTitle={event.title} divisionName={divisionLabel(row.division.name)}
-      round={selectedRound === "latest" ? published[published.length - 1] : selectedRound} pool={selectedPool === "*" ? null : selectedPool}
-      matches={row.matches} byes={row.byes} people={Object.fromEntries(row.people)} /></details>}
+
     <div className={active === "overview" ? "cd-work-grid" : "cd-work-single"}>
       <div className="cd-work-main">
         {showBoard && <CompetitionPanel className="cr-report-panel" actionsAtTop exportWidth={1200} title="คู่แข่งขัน" context={`${event.title} · ${divisionLabel(row.division.name)} · ${selectedRound === "latest" ? "รอบล่าสุด" : `รอบ ${selectedRound}`}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={selectedRound === "latest" ? "จับคู่และผล · รอบล่าสุด" : `จับคู่และผล · รอบ ${selectedRound}`} demo={mode === "demo"} />
@@ -142,6 +140,9 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
           <MatchReport view={matchView} row={row} mode={mode} round={selectedRound} pool={selectedPool} search={search} compact={active === "overview"} />
           {active === "overview" && <button className="cd-panel-link" type="button" onClick={() => selectTab("pairings")}>ดูตารางจับคู่ทั้งหมด →</button>}
         </CompetitionPanel>}
+    {showBoard && mode === "live" && published.length > 0 && <details className="cd-round-documents"><summary>ใบรายรอบ · จับคู่ / ผลการแข่งขัน</summary><RoundReportButtons className="cd-report-row" eventTitle={event.title} divisionName={divisionLabel(row.division.name)}
+      round={selectedRound === "latest" ? published[published.length - 1] : selectedRound} pool={selectedPool === "*" ? null : selectedPool}
+      matches={row.matches} byes={row.byes} people={Object.fromEntries(row.people)} /></details>}
         {active === "standings" && <CompetitionPanel className="cr-report-panel cr-ranking-panel" actionsAtTop exportWidth={Math.max(1200, 460 + roundsOf(row.division) * 76)} title="ตารางอันดับ" context={`${event.title} · ${divisionLabel(row.division.name)}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={`ตารางอันดับ : ${divisionLabel(row.division.name)}`} demo={ranksMode === "demo"} />
           <div className="cd-rank-summary"><span><MenuIcon name="entrants" />ผู้เข้าแข่งขัน <b>{mode === "demo" ? MOCK_PEOPLE.length : names.length} คน</b></span><span><MenuIcon name="trophy" />แข่งขัน <b>{roundsOf(row.division)} รอบ</b></span><span className={divisionProgress(row.matches, row.byes, roundsOf(row.division)).complete ? "complete" : ""}>{mode === "demo" ? "ข้อมูลตัวอย่าง" : divisionProgress(row.matches, row.byes, roundsOf(row.division)).complete ? "✓ จบการแข่งขันแล้ว" : "ติดตามผลการแข่งขัน"}</span></div>
           <div className="cd-view-switch" role="group" aria-label="มุมมองอันดับ" data-export-ignore="true">
@@ -215,13 +216,7 @@ export default function CompetitionDashboard({ event, divisions, entrants, liveS
           {albumUrl && <a href={albumUrl} target="_blank" rel="noopener noreferrer" className="cd-album-btn">📸 ดูรูปภาพและดาวน์โหลด ↗</a>}
       </div></div></header>}
     <main className="competition-content cd-content">
-      <details className="cd-event-summary"><summary>ภาพรวมงาน · ผู้สมัคร {entrants.length} สิทธิ์</summary><div className="cd-stat-grid">
-        <div><MenuIcon name="entrants" /><span><small>ผู้สมัครแข่งขัน</small><strong>{entrants.length} <em>สิทธิ์</em></strong></span></div>
-        <div><MenuIcon name="trophy" /><span><small>รอบแข่งขัน · รุ่นที่เลือก</small><strong>{selected ? `${divisionProgress(selected.matches, selected.byes, roundsOf(selected.division)).lastRound || "–"} / ${roundsOf(selected.division)}` : "–"} <em>รอบ</em></strong></span></div>
-        <div><MenuIcon name="stats" /><span><small>โต๊ะที่ประกาศ · รอบล่าสุด</small><strong>{boards || "–"} <em>{boards ? "โต๊ะ" : "รอจับคู่"}</em></strong></span></div>
-        <div><MenuIcon name="news" /><span><small>ประกาศล่าสุด</small><strong className="cd-stat-announcement">{announcements[0]?.title ?? "เตรียมพร้อมก่อนแข่งขัน"}</strong></span></div>
-      </div>
-      </details>
+
       {hasDemo && active === "pairings" && <aside className="cd-learning-banner"><span className="cd-learning-icon"><MenuIcon name="faq" /></span><div><strong>ทดลองเรียนรู้หน้าแข่งขันได้ก่อนวันงาน</strong><p>เลือกรุ่น ลองค้นหาชื่อ ดูหมายเลขโต๊ะ สีหมาก และอันดับในข้อมูลตัวอย่าง เมื่อผู้จัดจับคู่จริง ระบบจะแสดงข้อมูลจริงแทนให้เอง</p></div><ExampleTag /></aside>}
       <div className="cd-section-line"><h2>สถานะการแข่งขันแยกตามรุ่น</h2><div className="cd-live-status"><span>{live.offline ? "ขาดการเชื่อมต่อ · กำลังลองใหม่" : live.pending ? "กำลังอัปเดต…" : "อัปเดตอัตโนมัติทุก 10 วินาที"}{live.checkedAt ? ` · ${live.checkedAt}` : ""}</span><button type="button" disabled={live.pending} onClick={() => void live.refresh()}>↻ รีเฟรช</button></div></div>
 
@@ -237,6 +232,13 @@ export default function CompetitionDashboard({ event, divisions, entrants, liveS
         {selected ? <CompetitionWorkspace key={`${selected.division.id}-${selectedMode}`} row={active === "announcements" ? { ...selected, announcements: [...new Map(announcements.map(a => [a.id, a])).values()] } : selected} event={event} entrants={entrants} active={active} selectTab={selectTab} /> : <p className="cd-message">รอผู้จัดประกาศรุ่นการแข่งขัน</p>}
       </div>
       </div>
+      <details className="cd-event-summary"><summary>ภาพรวมงาน · ผู้สมัคร {entrants.length} สิทธิ์</summary><div className="cd-stat-grid">
+        <div><MenuIcon name="entrants" /><span><small>ผู้สมัครแข่งขัน</small><strong>{entrants.length} <em>สิทธิ์</em></strong></span></div>
+        <div><MenuIcon name="trophy" /><span><small>รอบแข่งขัน · รุ่นที่เลือก</small><strong>{selected ? `${divisionProgress(selected.matches, selected.byes, roundsOf(selected.division)).lastRound || "–"} / ${roundsOf(selected.division)}` : "–"} <em>รอบ</em></strong></span></div>
+        <div><MenuIcon name="stats" /><span><small>โต๊ะที่ประกาศ · รอบล่าสุด</small><strong>{boards || "–"} <em>{boards ? "โต๊ะ" : "รอจับคู่"}</em></strong></span></div>
+        <div><MenuIcon name="news" /><span><small>ประกาศล่าสุด</small><strong className="cd-stat-announcement">{announcements[0]?.title ?? "เตรียมพร้อมก่อนแข่งขัน"}</strong></span></div>
+      </div>
+      </details>
       <p className="cd-update-notice" role="status" aria-live="polite">{live.notice}</p>
       <aside className="cd-footnote cd-footnote-compact"><MenuIcon name="faq" /><span>{hasDemo ? "ข้อมูลที่มีป้าย “ตัวอย่าง” ใช้เพื่อเรียนรู้ ไม่มีผลต่อคะแนนจริง" : "ผลการแข่งขันอัปเดตแยกตามรุ่น"}</span></aside>
     </main>

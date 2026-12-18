@@ -37,3 +37,9 @@
 .cd-download-actions .cd-export-ready{flex:1 1 100%;margin:0;padding:6px 2px;font-size:12px;line-height:1.5;color:#175c42;overflow-wrap:anywhere}
 .cd-export-ready a{display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;border:1px solid #8bb6a2;border-radius:6px;background:white;color:#175c42;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .cd-export-ready a:focus-visible{outline:3px solid #d8ad36;outline-offset:2px}
+
+@media(max-width:480px){
+ .cr-report-panel>.cd-download-actions .cd-export-photo-option{flex:1 1 auto;width:auto;font-size:10px;white-space:nowrap}
+ .cr-report-panel>.cd-download-actions .cd-file-button{min-width:54px;padding:6px;font-size:12px;gap:3px}
+ .cr-report-panel>.cd-panel-controls button{padding:6px;font-size:10px}
+}

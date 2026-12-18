@@ -257,3 +257,16 @@
  .cd-dashboard .cd-live-status>span{max-width:115px;font-size:10px}
 }
 .cd-dashboard .cd-event-summary[open] .cd-stat-grid{display:grid}
+
+/* A balanced desktop banner: complete artwork beside event details, without empty side gutters. */
+@media(min-width:761px){
+ .cd-dashboard .cd-event-hero.cd-has-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+ .cd-dashboard .cd-event-hero.cd-has-banner>picture{display:flex;align-items:center;background:#eaf4ff}
+ .cd-dashboard .cd-banner-img{max-height:none;width:100%;height:auto;object-fit:contain}
+ .cd-dashboard .cd-banner-band{display:flex;align-items:center;border-bottom:0;border-left:1px solid #dbb854}
+ .cd-dashboard .cd-banner-band-inner{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 20px;margin:0;width:100%}
+ .cd-dashboard .cd-banner-band-inner h1.sr-only{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;padding:0;margin:0;font-size:clamp(18px,1.6vw,25px);line-height:1.4}
+ .cd-dashboard .cd-banner-band-inner p{font-size:13px}
+ .cd-dashboard .cd-banner-band-inner a{margin-left:0}
+}
+.cd-dashboard .cd-event-summary{margin-top:14px}
