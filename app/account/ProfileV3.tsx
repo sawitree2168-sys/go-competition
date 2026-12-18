@@ -7,12 +7,13 @@
 import "./profile-v3.css";
 import { TemplateSurface } from "@/components/templates/PageTemplates";
 import AthleteAvatar from "@/components/AthleteAvatar";
+import { ExamMedal } from "@/components/ExamPasses";
 import Link from "next/link";
 import type { HistoryStats } from "@/lib/central-history";
 import { Laurel, V3Icon, type V3IconName } from "./ProfileIconsV3";
 
 export type V3Athlete = { id: string; go_id: string; name: string; rank: string | null; has_profile: boolean };
-export type V3Details = { photo: string | null; rank: string | null; history: HistoryStats | null } | null;
+export type V3Details = { photo: string | null; rank: string | null; history: HistoryStats | null; exam?: number | null } | null;
 
 type Item = { label: string; sub?: string; href: string | null; icon: V3IconName };
 
@@ -68,6 +69,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
           <p className="v3-name">{athlete.name}</p>
           <p className="v3-goid"><span>GO ID : <b>{athlete.go_id}</b></span></p>
         </section>
+        {details?.exam != null && publicHistory && <Link href={`${publicHistory}#exam`} className="v3-exam"><ExamMedal className="v3-exam-medal" /><span><b>สอบผ่าน {details.exam} คิว</b><small>ดูประวัติการสอบ ›</small></span></Link>}
         <div className="v3-under">
           <div id="v3-affiliation" className="v3-aff">
             <div><V3Icon name="school" /><p><small>สถานศึกษา</small><b>{school || (schoolProp === undefined ? "…" : "ยังไม่ระบุ")}</b></p></div>

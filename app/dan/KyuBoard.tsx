@@ -3,9 +3,9 @@
 import Link from "next/link";
 import AthleteAvatar from "@/components/AthleteAvatar";
 
-/** One kyu player. source: self = the athlete set it, division = latest kyu division entered, association = ทำเนียบคิวสมาคม. */
+/** One kyu player. source: self = the athlete set it, division = latest kyu division entered, exam = passed a level exam, association = ทำเนียบคิวสมาคม. */
 export type KyuRow = {
-  go_id: string; name: string; kyu: number | null; source: "self" | "division" | "association" | null;
+  go_id: string; name: string; kyu: number | null; source: "self" | "division" | "association" | "exam" | null;
   event: string | null; division: string | null; date: string | null;
   assoc_kyu: number | null; assoc_source: string | null; self_kyu: number | null; last_played: string | null;
   photo: string | null; institution: string | null;
@@ -28,6 +28,7 @@ export function KyuSource({ r }: { r: Pick<KyuRow, "kyu" | "source" | "event" | 
   if (r.kyu === null) return <span>ยังไม่ทราบระดับ</span>;
   if (r.source === "self") return <span>นักกีฬาระบุเอง</span>;
   if (r.source === "association") return <span>{r.assoc_source ?? "ทำเนียบคิวสมาคม"}</span>;
+  if (r.source === "exam") return <span className="font-semibold text-[#17643a]">✓ สอบผ่าน {r.kyu} คิว{r.event ? ` · ${r.event}` : ""}{r.date ? ` · ${shortDate(r.date)}` : ""}</span>;
   return (
     <span>
       จาก{r.division ? divisionText(r.division) : "รุ่นที่แข่งล่าสุด"}{r.event ? ` · ${r.event}` : ""}{r.date ? ` · ${shortDate(r.date)}` : ""}

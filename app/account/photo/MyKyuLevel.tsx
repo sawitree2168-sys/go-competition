@@ -5,7 +5,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import { KyuSource } from "@/app/dan/KyuBoard";
 
 type Level = {
-  dan: boolean; dan_rank: string | null; kyu: number | null; source: "self" | "division" | "association" | null;
+  dan: boolean; dan_rank: string | null; kyu: number | null; source: "self" | "division" | "association" | "exam" | null;
   event: string | null; division: string | null; date: string | null;
   assoc_kyu: number | null; assoc_source: string | null; division_kyu: number | null; self_kyu: number | null; self_kyu_at: string | null;
 };
@@ -80,7 +80,7 @@ export default function MyKyuLevel() {
       )}
       {msg && <p role="status" className={`mt-2 text-sm ${msg.ok ? "text-[#15734a]" : "text-[#b42318]"}`}>{msg.text}</p>}
       <p className="mt-3 text-xs text-[var(--gt-muted)]">
-        เลือกได้ 1–15 คิว · ถ้าลงแข่งรุ่นที่สูงกว่าหลังจากนี้ ระบบจะเลื่อนระดับตามรุ่นที่แข่งให้เอง · ระดับดั้งต้องสอบผ่านและขึ้นทำเนียบดั้งสมาคม
+        เลือกได้ 1–15 คิว · ถ้าลงแข่งรุ่นที่สูงกว่าหลังจากนี้ ระบบจะเลื่อนระดับตามรุ่นที่แข่งให้เอง · ระดับจะไม่ต่ำกว่าที่สอบผ่านแล้ว · ระดับดั้งต้องสอบผ่านและขึ้นทำเนียบดั้งสมาคม
         {lv.assoc_kyu !== null && <> · {lv.assoc_source ?? "ทำเนียบคิวสมาคม"}: {lv.assoc_kyu} คิว</>}
       </p>
     </section>

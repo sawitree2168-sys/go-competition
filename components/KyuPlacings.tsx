@@ -1,5 +1,6 @@
 // ผลงานจากทำเนียบคิวสมาคม (อันดับ/รางวัลรายงาน ไม่มีผลรายเกม) — แสดงในโปรไฟล์นักกีฬาที่ยังไม่มีผลรายเกมของรุ่นคิว
 import { thaiDate } from "@/lib/division-display";
+import { eventName, examKyu } from "@/lib/kyu-exams.mjs";
 
 export type KyuPlacing = { d: string | null; e: string; p: number | null; s?: number | null; t: string };
 export type KyuPlacingsData = { kyu_no: string; kyu_level: string | null; updated: string | null; results: KyuPlacing[] } | null;
@@ -9,11 +10,9 @@ const MEDAL: Record<number, string> = {
   2: "border-[#b9c2cf] bg-[#f3f5f8] text-[#4a5566]",
   3: "border-[#cd8a52] bg-[#fbe9da] text-[#6b3a12]",
 };
-/** "CP ALL CUP 2026(11/7/69)" → "CP ALL CUP 2026" */
-const eventName = (e: string) => e.replace(/\s*\(\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*\)\s*$/, "").trim();
 
 export default function KyuPlacings({ data }: { data: KyuPlacingsData }) {
-  const list = data?.results ?? [];
+  const list = (data?.results ?? []).filter((r) => examKyu(r.t) === null); // exams have their own “สอบผ่าน” tab
   if (!data || !list.length) return null;
   const row = (r: KyuPlacing, k: number) => (
     <li key={`${r.d}-${r.e}-${k}`} className="flex items-start gap-3 rounded-xl border-2 border-[#d5e2f3] bg-white p-3">
@@ -28,8 +27,8 @@ export default function KyuPlacings({ data }: { data: KyuPlacingsData }) {
     </li>
   );
   return (
-    <section className="mt-4 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-3.5 shadow-[0_3px_0_#c7d9f2]" aria-label="ผลงานจากทำเนียบคิวสมาคม">
-      <h2 className="text-[17px] font-bold text-[#0f3570]">🏅 ผลงานจากทำเนียบคิวสมาคม ({list.length})</h2>
+    <section className="mt-4 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-3.5 shadow-[0_3px_0_#c7d9f2]" aria-label="ผลแข่งขันจากทำเนียบคิวสมาคม">
+      <h2 className="text-[17px] font-bold text-[#0f3570]">🏆 ผลแข่งขันจากทำเนียบคิวสมาคม ({list.length})</h2>
       <p className="mb-3 text-xs text-[#5b6f88]">เลขทะเบียนคิว {data.kyu_no}{data.kyu_level ? ` · ระดับ ${data.kyu_level}` : ""} · อันดับ/รางวัลที่สมาคมบันทึก (ไม่มีผลรายเกม จึงไม่นับในสถิติชนะ–แพ้)</p>
       <ul className="grid gap-2 sm:grid-cols-2">{list.slice(0, 8).map(row)}</ul>
       {list.length > 8 && (

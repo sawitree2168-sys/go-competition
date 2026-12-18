@@ -19,3 +19,7 @@ Before changing the public live status, its messages or the LINE OpenChat button
 # Duplicate GO IDs
 
 Before merging or splitting athlete GO IDs, read `docs/IDENTITY_MERGE.md`. Same name alone is never enough, and every merge must be reversible.
+
+# Kyu level and exams
+
+Before changing how a kyu level is worked out or shown, read `docs/KYU_LEVEL_AND_EXAMS.md`. Exam passes are never mixed with competition results.
