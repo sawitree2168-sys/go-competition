@@ -7,7 +7,7 @@ import styles from "./LiveMatchStatus.module.css";
 /** Public counts from gt_public_live_status_v1. Guide: docs/LIVE_MATCH_STATUS_V1.md */
 export type LiveRow = {
   division_id: string; pool: string; round: number; planned: number; total: number; reported: number; review: number; pending: number; byes: number;
-  pending_board: number | null; started: boolean; confirmed: boolean; published_at: string | null; updated_at: string | null;
+  pending_board: number | null; pending_boards?: number[] | null; started: boolean; confirmed: boolean; published_at: string | null; updated_at: string | null;
 };
 export type LiveSettings = {
   enabled: boolean; show_message: boolean; show_table: boolean; notify_3: boolean; notify_2: boolean; notify_1: boolean;
