@@ -112,8 +112,8 @@
 .gt-fitzoom-scroll{overflow:auto;-webkit-overflow-scrolling:touch}
 .gt-fitzoom-sizer{position:relative;overflow:hidden}
 .gt-fitzoom-inner{transform-origin:0 0}
-.gt-fitzoom-sizer[style] .gt-fitzoom-inner{position:absolute;top:0;left:0}
-.gt-fitzoom-sizer[style] .sticky{position:static}
+.gt-fitzoom-sizer[data-shrunk] .gt-fitzoom-inner{position:absolute;top:0;left:0}
+.gt-fitzoom-sizer[data-shrunk] .sticky{position:static}
 .gt-fitzoom-hint{margin:0;padding:6px 10px;font-size:12px;color:#536b8b;text-align:center;background:#f6faff}
 .cd-expanded .gt-fitzoom-scroll{overflow:auto}
 .cd-exporting .gt-fitzoom-scroll,.cd-exporting .gt-fitzoom-sizer{width:auto!important;height:auto!important;overflow:visible!important}

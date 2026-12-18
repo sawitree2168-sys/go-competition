@@ -1,6 +1,7 @@
 "use client";
 
-import {useContext,useRef,useState} from 'react';
+import {useContext,useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import Link from 'next/link';
 import AthleteAvatar from './AthleteAvatar';
 import CompetitionPanel from './CompetitionPanel';
@@ -27,16 +28,31 @@ function belongs(game:WallGame, player:Player){
  return player.athlete_id?player.athlete_id===game.blackId||player.athlete_id===game.whiteId
   :[game.blackName,game.whiteName].some(name=>name&&athleteNameKey(name)===athleteNameKey(player.full_name));
 }
-function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
+/**
+ * One popup, mounted on the page body only while open. Inside the zoomed table every tap on the popup also counted
+ * as a tap on the table, so the wall list went full screen behind it and the page seemed frozen (tablets, Dec 2026).
+ */
+function RoundDialog({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){
  const dialog=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+  const node=dialog.current;
+  const focused=document.activeElement as HTMLElement|null;
+  if(node&&!node.open)node.showModal();
+  return ()=>{node?.close();focused?.focus({preventScroll:true});};
+ },[]);
+ return createPortal(<dialog ref={dialog} className={styles.roundDialog} aria-label={title} onClose={onClose}
+  onClick={event=>{event.stopPropagation();if(event.target===event.currentTarget)onClose();}}><div className={styles.roundDialogBody}>{children}</div></dialog>,document.body);
+}
+function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
+ const [open,setOpen]=useState(false);
  const outcome=cell.outcome==='bye'?'ได้บาย':cell.outcome==='not_played'?'ไม่ได้แข่ง':cell.walkover?(cell.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):cell.outcome==='win'?'ชนะ':cell.outcome==='loss'?'แพ้':cell.outcome==='draw'?'เสมอ':'รอผล';
  const title=`รอบ ${cell.round} · ${player.full_name} · ${outcome}${cell.opponent?` · พบ ${cell.opponent}`:''}`;
  const valid=(id?:string|null)=>Boolean(id&&/^GO[0-9-]{6,24}$/.test(id));
  const leftId=valid(player.go_id)?player.go_id:player.athlete_id;
  const rightId=valid(cell.opponent_go_id)?cell.opponent_go_id:cell.opponent_athlete_id;
- return <><button type="button" className={`${styles.result} ${styles.roundButton}`} data-outcome={cell.outcome} title={title} aria-label={title} onClick={()=>dialog.current?.showModal()}>{cell.token||'—'}{cell.walkover?'*':''}</button>
-  <dialog ref={dialog} className={styles.roundDialog} aria-label={title}>
-   <header><h3>ผลการแข่งขัน · รอบ {cell.round}</h3><button type="button" autoFocus onClick={()=>dialog.current?.close()} aria-label="ปิดผลการแข่งขัน">✕</button></header>
+ return <><button type="button" className={`${styles.result} ${styles.roundButton}`} data-outcome={cell.outcome} title={title} aria-label={title} onClick={()=>setOpen(true)}>{cell.token||'—'}{cell.walkover?'*':''}</button>
+  {open&&<RoundDialog title={title} onClose={()=>setOpen(false)}>
+   <header><h3>ผลการแข่งขัน · รอบ {cell.round}</h3><button type="button" autoFocus onClick={()=>setOpen(false)} aria-label="ปิดผลการแข่งขัน">✕</button></header>
    <p><b>{player.full_name}</b></p><p>{cell.opponent?<>พบ <b>{cell.opponent}</b></>:outcome}</p>
    <p className={styles.result} data-outcome={cell.outcome}>{outcome}{cell.walkover?' (ไม่ได้เล่นจริง)':''}</p>
    <nav aria-label="ดูข้อมูลนักกีฬาและการพบกัน">
@@ -44,7 +60,7 @@ function SavedRoundCell({player,cell}:{player:Player;cell:PatternRound}){
     {leftId&&rightId&&leftId!==rightId&&<Link prefetch={false} href={`/head-to-head?${new URLSearchParams({a:leftId,b:rightId})}`}>ดูประวัติการพบกัน →</Link>}
     {cell.opponent&&!cell.opponent_athlete_id&&!valid(cell.opponent_go_id)&&<span className="text-sm text-[#786330]">ยังไม่เชื่อมโปรไฟล์คู่แข่ง</span>}
    </nav>
-  </dialog>
+  </RoundDialog>}
  </>;
 }
 function RoundCell({player,round,games,people}:{player:Player;round:string;games:WallGame[];people:Player[]}){
