@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
-import {notFound} from 'next/navigation';
+import {notFound,redirect} from 'next/navigation';
 import PublicPage from '@/components/PublicPage';
 import { AthleteHomeBanner } from '@/components/SiteDesign';
 import HistoryProfileMobile from '@/components/HistoryProfileMobile';
@@ -35,7 +35,12 @@ async function loadKyu(goId:string):Promise<KyuPlacingsData>{
 }
 export default async function HistoryPage({params}:{params:Promise<{goId:string}>}){
  const goId=decodeURIComponent((await params).goId);
- const [p,crew,kyu,eloLevel]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null),loadEloLevel(goId)]);if(!p)notFound();
+ const [p,crew,kyu,eloLevel]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null),loadEloLevel(goId)]);if(!p){
+  // Old link of a GO ID that was merged into another one of the same person: open the one in use.
+  const merged=/^GO[0-9-]{6,24}$/.test(goId)?await publicDb()?.rpc('gt_merged_go_id_v1',{p_go_id:goId}):null;
+  if(typeof merged?.data==='string'&&merged.data)redirect(`/athletes/history/${encodeURIComponent(merged.data)}`);
+  notFound();
+ }
  const athleteId=p.results_context?.athlete?.id;
  const certResult=athleteId?await publicDb()?.rpc('gt_athlete_certificates_v1',{p_athlete:athleteId}):null;
  const certs=(certResult?.error?[]:certResult?.data??[]) as Cert[];

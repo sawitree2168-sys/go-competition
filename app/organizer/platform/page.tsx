@@ -11,6 +11,7 @@ import PosterAdmin from "./PosterAdmin";
 import AlbumAdmin from "./AlbumAdmin";
 import ResultsAdmin from "./ResultsAdmin";
 import AthleteLinkAdmin from "./AthleteLinkAdmin";
+import IdentityMergeAdmin from "./IdentityMergeAdmin";
 import NameChangesAdmin from "../_lib/NameChangesAdmin";
 import { ErrorNote, isPlatformAdmin, staffDb, useAction, useStaff } from "../_lib/staff";
 import { callAthlete, identifierKind } from "@/lib/athlete-auth.mjs";
@@ -88,6 +89,7 @@ function Platform() {
       <PhotoInbox/>
       <AthleteAccounts />
       <AthleteLinkAdmin />
+      <IdentityMergeAdmin />
       <NameChangesAdmin />
 
       <section className="gt-card flex flex-wrap items-center justify-between gap-3 p-4"><div><h2 className="text-xl font-bold">จัดการข่าวสาร</h2><p className="text-sm">เพิ่ม แก้ไข ลบ ซ่อน ปักหมุด เผยแพร่ข่าว เปลี่ยนภาพปก และดูตัวอย่างก่อนเผยแพร่ (ไม่ต้อง deploy)</p></div><Link href="/organizer/news" className="gt-gold-btn inline-flex min-h-11 items-center px-4">จัดการข่าวสาร →</Link></section>

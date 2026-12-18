@@ -15,3 +15,7 @@ Before adding, editing or checking site news, read `docs/NEWS_WORKFLOW_V2.md` (s
 # Live match status
 
 Before changing the public live status, its messages or the LINE OpenChat button, read `docs/LIVE_MATCH_STATUS_V1.md` (shared by ChatGPT and Claude). Do not add another polling loop or a second results table.
+
+# Duplicate GO IDs
+
+Before merging or splitting athlete GO IDs, read `docs/IDENTITY_MERGE.md`. Same name alone is never enough, and every merge must be reversible.
