@@ -55,7 +55,7 @@ export function StandingsReport({row,mode,search='',pool='*',compact=false,view=
  const rounds=Array.from({length:Math.max(roundsOf(row.division),...data.matches.map(m=>m.round_number),...data.byes.map(b=>b.round_number))},(_,i)=>i+1);
  const players:PatternPlayer[]=rows.map(s=>({placing:recorded?s.pos:null,go_id:'',full_name:s.display_name??'นักกีฬา',athlete_id:s.athlete_id,
   institution:s.institution,photo:data.people.get(s.athlete_id??'')?.photo,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos,sosos:s.sosos,pool_label:s.pool_label,
-  round_results:rounds.map(round=>{const cell=wallCell(data.matches,data.byes,data.standings,s.athlete_id,round,s.pool_label??'');return {round:String(round),token:cell.text,outcome:cell.tone,label:cell.label};})}));
+  round_results:rounds.map(round=>{const cell=wallCell(data.matches,data.byes,data.standings,s.athlete_id,round,s.pool_label??'');return {round:String(round),token:cell.text,outcome:cell.label==='ได้บาย'?'bye':cell.tone,label:cell.label,opponent:cell.opponent,opponent_athlete_id:cell.opponent_athlete_id};})}));
  const complete=recorded&&data.matches.every(m=>m.state==='verified'||m.state==='void')&&Math.max(0,...data.matches.map(m=>m.round_number),...data.byes.map(b=>b.round_number))>=roundsOf(row.division);
  return <div>
  {demo&&<p className="cr-demo">ตัวอย่างสำหรับเรียนรู้ · ชื่อและผลสมมติ ไม่ใช่ผลการแข่งขันจริง</p>}

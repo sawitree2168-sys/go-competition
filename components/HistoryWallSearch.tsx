@@ -7,8 +7,8 @@ import HistoryWallTable, { type WallView } from "./HistoryWallTable";
 import type { HistoryWall } from "@/lib/history-walllist";
 
 const views = [
-  { value: "overview", label: "วอลล์ลิสต์เต็มตาราง" },
-  { value: "cards", label: "การ์ด" },
+  { value: "overview", label: "☷ ตารางวอลิส" },
+  { value: "cards", label: "▦ แบบการ์ด" },
 ] as const;
 
 export default function HistoryWallSearch({ wall, date }: { wall: HistoryWall; date: string }) {

@@ -9,6 +9,10 @@ Owner approval: Sawitree approved `/preview/results-pattern` and requested this 
 - Wall lists start shrunk to the available width with every column visible. Use `FitZoom` (initial factor 1), retain zoom out / fit / zoom in and fullscreen. Never substitute a sideways-only scrolling table or responsive row cards.
 - News, public results, archive wall lists, live StandingsReport, legacy CrossTable (including organizer reports), and PhotoCards results mode all use this renderer. Preserve search, pools, exports, photos and source-specific awards in adapters.
 
+## View order (owner request, 18 December 2026)
+
+Every competition result opens on the wall list. Button order is always `☷ ตารางวอลิส` first, `▦ แบบการ์ด` second, on every results page (competition page, division, news, GO FAN, institution, archive). People know the wall list; the cards are new to them and are the optional second view. Pairing boards (one card per table) are not results and keep their own default.
+
 ## Data invariants
 
 Do not change pairing, sorting, scores or tie-break calculations as a presentation change. Use existing live wallCell/crossTable results and exact imported history tokens. Keep opponent numbering stable when searching, distinguish pools, preserve walkover markers, explicit missing source ranks, byes, withdrawals and unknown values. Do not manufacture statistics, ranks or photos. Pair-by-pair match reports are a different data format and must not be converted to invented standings.
