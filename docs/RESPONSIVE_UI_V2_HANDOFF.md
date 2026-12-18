@@ -105,3 +105,37 @@ Verification uses real browser rendering at specified CSS viewports, not physica
 | `wallist-final.pdf` | 738841 | 3 A4 landscape pages | `930d0ef3fe1fab13ee9d7a73b03caf61268a8e42c6ed8abf3ee00212a8506760` |
 
 Remaining acceptance: owner visual review of the Preview. No merge or Production action is authorized.
+
+## Independent visual acceptance pass requested by the owner
+
+Scope: the owner asked the assistant to act as reviewer, rather than asking the owner to perform QA. Continue on the same branch; Production remains prohibited.
+
+Initial verdict: functional checks were passing, but visual hierarchy still needed work. On the actual 390 / 820 / 1440px review frames, the first pairing grid began at document Y 1389 / 1336 / 1459px. Banner artwork, aggregate metrics, status headings and repeated report tools stacked ahead of the primary content.
+
+Changes made:
+- Retain overall event metrics in a collapsed summary below the main workspace, so selected-round information remains primary.
+- Keep round-specific sheet controls in a collapsed section after the pairing report. PNG/PDF and full-screen controls remain available at the report top.
+- Use an optional compact LiveMatchStatus presentation only in CompetitionDashboard. Live messages, counts, percentage, byes, pending review, time, settings and polling are unchanged.
+- Keep complete banner artwork beside event details on tablet/desktop, without distortion or empty side gutters. Mobile retains the stacked full artwork.
+- Keep the search and round filter on one row where there is room.
+- On the smallest phone container, give long names the full seat width beneath a larger square portrait; keep four standings cards per row.
+- Shorten the visible photo-option label while retaining the full accessible label; reduce the mobile export toolbar height.
+
+Validation so far: TypeScript passed; targeted ESLint has zero errors and four existing unused-variable warnings. The cached page's deliberate post-hydration URL-tab synchronization is documented at its existing setState line. Competition/report/dashboard/live-message tests: 29 passed. No database, scoring, pairing or result changes.
+
+Final visual recheck on UI commit `c50d0c2caf32800a60f641ba85a92d66ef4c1316`: Preview `dpl_4Rke495gEERsvYE7Rdem9WHqyvEC` READY. All seven changed UI files were checked against local Git blob hashes: no mismatches.
+
+Reviewer verdict: passed within the tested Chrome browser scope, with physical Safari/LINE still unverified. Visual hierarchy and proportions were compared with the approved references; this is not a claim of pixel-identical reproduction.
+
+| Final acceptance check | Observed result |
+| --- | --- |
+| Pairings at 390 / 820 / 1440px | First grid Y 938 / 928 / 949px; roughly one-third less scrolling than the baseline; 1 / 2 / 3 columns; no document overflow |
+| Small phone 360px | No document overflow; 54px square portraits; long names use full seat width and remain complete |
+| Landscape tablet 1024px | No document overflow; complete banner art and visible title beside event metadata |
+| Wallist at 1024px | Table active by default; fit active; cards secondary; switch to cards and back works |
+| Wallist at 360px | Client width 343px; no document overflow; table mounted and fit active |
+| Secondary controls | Overall event summary expands with visible metrics; round-document section expands; round 5 sheet opens with 11 board rows and closes |
+| Photo dialog | Actual athlete photo opens and closes at 360px |
+| Data integrity | Presentation-only changes; no athlete/result/database writes; existing calculations and polling retained |
+
+Export byte/appearance evidence is documented above. These final presentation changes preserve the export route and screen-only layout guards. No main merge or Production deployment was performed. The assistant completed browser QA; the owner's remaining decision is visual/release approval, not a request to repeat the QA work.
