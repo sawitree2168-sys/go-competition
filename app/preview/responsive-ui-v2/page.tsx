@@ -4,7 +4,7 @@ import { useState } from "react";
 import styles from "./review.module.css";
 
 const eventId = "ce1382d9-1e1f-4697-8fe4-6a1a347d91eb";
-const sizes = [{ label: "มือถือ", width: 390 }, { label: "แท็บเล็ต", width: 820 }, { label: "คอมพิวเตอร์", width: 1440 }];
+const sizes = [{ label: "มือถือจอเล็ก", width: 360 }, { label: "มือถือ", width: 390 }, { label: "แท็บเล็ต", width: 820 }, { label: "แท็บเล็ตแนวนอน", width: 1024 }, { label: "คอมพิวเตอร์", width: 1440 }];
 
 /** Review the actual public page at a real CSS viewport, without a second report implementation. */
 export default function ResponsiveReview() {
