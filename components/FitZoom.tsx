@@ -49,10 +49,12 @@ export default function FitZoom({ children, minWidth = 760 }: { children: ReactN
         </div>
       )}
       <div ref={outer} className="gt-fitzoom-scroll">
-        <div className={`gt-fitzoom-sizer ${panel && !panel.expanded ? "cursor-zoom-in" : ""}`} style={narrow ? { width: base * scale, height: box.height * scale } : undefined}
+        {/* data-shrunk, not [style]: React leaves an empty style="" behind when a tablet goes from shrunk to full width
+            (full screen or rotation in landscape), which kept the table out of the layout: 0 px high, nothing to tap. */}
+        <div className={`gt-fitzoom-sizer ${panel && !panel.expanded ? "cursor-zoom-in" : ""}`} data-shrunk={narrow || undefined} style={narrow ? { width: base * scale, height: box.height * scale } : undefined}
           onClick={(e) => {
             // One tap on the shrunk table opens it full screen; buttons inside (photos) keep their own action.
-            if (panel && !panel.expanded && !(e.target as HTMLElement).closest("button, a, input, select")) panel.expand();
+            if (panel && !panel.expanded && !(e.target as HTMLElement).closest("button, a, input, select, dialog")) panel.expand();
           }}>
           <div ref={inner} className="gt-fitzoom-inner" style={narrow ? { width: base, transform: `scale(${scale})` } : undefined}>{children}</div>
         </div>

@@ -51,6 +51,8 @@ export default function CompetitionPanel({ children, directoryHeading, pageContr
     }
     toggle.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // A popup (round result, photo) is on top: its own keys only.
+      if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") { if (closeRef.current) closeRef.current(); else setOpen(false); }
       if (e.key !== "Tab") return;
       const controls = Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input, select, [tabindex="0"]') ?? []);
