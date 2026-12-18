@@ -15,3 +15,7 @@ Before adding, editing or checking site news, read `docs/NEWS_WORKFLOW_V2.md` (s
 # Live match status
 
 Before changing the public live status, its messages or the LINE OpenChat button, read `docs/LIVE_MATCH_STATUS_V1.md` (shared by ChatGPT and Claude). Do not add another polling loop or a second results table.
+
+# Online match center and ELO eligibility
+
+Before touching online events, player-reported results, playing-site IDs or ELO badges, read `docs/ONLINE_CENTER_BACKEND_V1.md` (shared by ChatGPT and Claude). `gt_private.elo_status_v1` is the only place that decides whether an event counts for ELO.
