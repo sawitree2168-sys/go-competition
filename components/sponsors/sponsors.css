@@ -67,13 +67,14 @@
 .sp-video-play { display: grid; place-items: center; gap: 6px; cursor: pointer; color: #fff; font-size: 17px; font-weight: 600;
   background: radial-gradient(circle at 50% 40%, var(--sp-navy-2), var(--sp-navy)); }
 .sp-video-play span { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--sp-gold); color: var(--sp-navy); font-size: 26px; }
+.sp-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .sp-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 22px 20px; }
 @media (max-width: 520px) {
   .sp-modal-head { grid-template-columns: 1fr; justify-items: start; padding: 18px 58px 16px 16px; }
   .sp-modal-logo { width: 120px; height: 90px; }
   .sp-modal-body { padding: 16px 16px 4px; }
   .sp-modal-foot { padding: 14px 16px 18px; }
-  .sp-modal-foot > * { flex: 1 1 100%; justify-content: center; }
+  .sp-modal-foot > *, .sp-links > * { flex: 1 1 100%; justify-content: center; }
 }
 
 /* ---------- buttons ---------- */
