@@ -31,6 +31,14 @@ create table if not exists gt_private.history_event_policy_v1 (
   elo_allowed boolean, note text, decided_by uuid, decided_at timestamptz not null default now()
 );
 
+-- Helpers the platform admin appoints to approve special ELO requests. Nothing else: no publishing, no history, no other admin area.
+create table if not exists gt_private.elo_approvers_v1 (
+  user_id uuid primary key, added_by uuid, added_at timestamptz not null default now()
+);
+create or replace function gt_private.can_approve_elo_v1() returns boolean language sql stable security definer set search_path to 'public' as $$
+  select auth.uid() is not null and (gt_is_platform_admin_v1() or exists (select 1 from gt_private.elo_approvers_v1 a where a.user_id = auth.uid()))
+$$;
+
 -- {status, reason}: status = rated | non_rated | pending | unconfirmed. Everything (badges, ELO) reads this.
 create or replace function gt_private.elo_status_v1(p_tournament uuid, p_division uuid default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
@@ -136,7 +144,7 @@ begin
     'division_overrides', coalesce((select jsonb_object_agg(e.division_id, e.elo_requested) from gt_division_elo_v1 e join gt_divisions d on d.id = e.division_id where d.tournament_id = p_tournament), '{}'::jsonb),
     'elo', gt_private.elo_status_map_v1(p_tournament),
     'applicants', (select x.n from gt_private.event_people_v1(p_tournament) x),
-    'can_approve', gt_is_platform_admin_v1(),
+    'can_approve', gt_private.can_approve_elo_v1(),
     'log', coalesce((select jsonb_agg(jsonb_build_object('action', l.action, 'reason', l.reason, 'before', l.before, 'after', l.after, 'at', l.created_at) order by l.id desc)
                      from (select * from gt_private.event_policy_log_v1 z where z.tournament_id = p_tournament order by z.id desc limit 20) l), '[]'::jsonb));
 end $$;
@@ -203,10 +211,31 @@ begin
   return jsonb_build_object('ok', true, 'elo', v_after, 'approval', v_appr);
 end $$;
 
-create or replace function public.gt_admin_elo_requests_v1()
+create or replace function public.gt_admin_elo_approvers_v1()
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
 begin
   perform gt_private.elo_admin_guard_v1();
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', a.user_id, 'name', coalesce(e.display_name, '?'), 'added_at', a.added_at) order by a.added_at)
+                   from gt_private.elo_approvers_v1 a left join gt_private.easy_accounts_v1 e on e.user_id = a.user_id), '[]'::jsonb);
+end $$;
+create or replace function public.gt_admin_set_elo_approver_v1(p_user uuid, p_on boolean)
+returns jsonb language plpgsql security definer set search_path to 'public' as $$
+begin
+  perform gt_private.elo_admin_guard_v1();
+  if p_on then
+    if not exists (select 1 from gt_private.easy_accounts_v1 e where e.user_id = p_user) then return jsonb_build_object('ok', false, 'error', 'NOT_FOUND'); end if;
+    insert into gt_private.elo_approvers_v1 (user_id, added_by) values (p_user, auth.uid()) on conflict do nothing;
+  else
+    delete from gt_private.elo_approvers_v1 where user_id = p_user;
+  end if;
+  insert into gt_match_audit_v1 (action, after, actor) values ('set_elo_approver', jsonb_build_object('user', p_user, 'on', coalesce(p_on, false)), auth.uid());
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.gt_admin_elo_requests_v1()
+returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  if not gt_private.can_approve_elo_v1() then raise exception 'NOT_ALLOWED' using errcode = '42501'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('tournament_id', t.id, 'title', t.title, 'event_date', t.event_date, 'reason', p.request_reason, 'requested_at', p.requested_at) order by p.requested_at)
                    from gt_event_policy_v1 p join gt_tournaments t on t.id = p.tournament_id where p.approval = 'pending'), '[]'::jsonb);
 end $$;
@@ -215,9 +244,14 @@ create or replace function public.gt_admin_decide_elo_request_v1(p_tournament uu
 returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare v_before jsonb; v_after jsonb; v_note text := left(btrim(coalesce(p_note, '')), 500);
 begin
-  perform gt_private.elo_admin_guard_v1();
+  if not gt_private.can_approve_elo_v1() then raise exception 'NOT_ALLOWED' using errcode = '42501'; end if;
   if p_approve is null or char_length(v_note) < 5 then return jsonb_build_object('ok', false, 'error', 'REASON_REQUIRED'); end if;
   perform pg_advisory_xact_lock(hashtextextended(p_tournament::text, 41));
+  -- a helper never approves an event they asked for or organize themselves
+  if not gt_is_platform_admin_v1() and (gt_private.can_manage_payouts_v1(p_tournament)
+     or exists (select 1 from gt_event_policy_v1 x where x.tournament_id = p_tournament and x.requested_by = auth.uid())) then
+    return jsonb_build_object('ok', false, 'error', 'OWN_REQUEST');
+  end if;
   v_before := gt_private.elo_status_map_v1(p_tournament);
   update gt_event_policy_v1 set approval = case when p_approve then 'approved' else 'rejected' end, decision_note = v_note, decided_by = auth.uid(), decided_at = now()
    where tournament_id = p_tournament and approval = 'pending';
@@ -510,11 +544,11 @@ end $patch$;
 do $acl$
 declare t text; f regprocedure;
 begin
-  foreach t in array array['public.gt_event_policy_v1', 'public.gt_division_elo_v1', 'public.gt_event_handles_v1', 'public.gt_match_links_v1', 'public.gt_match_reports_v1', 'gt_private.event_policy_log_v1', 'gt_private.history_event_policy_v1'] loop
+  foreach t in array array['public.gt_event_policy_v1', 'public.gt_division_elo_v1', 'public.gt_event_handles_v1', 'public.gt_match_links_v1', 'public.gt_match_reports_v1', 'gt_private.event_policy_log_v1', 'gt_private.history_event_policy_v1', 'gt_private.elo_approvers_v1'] loop
     execute format('alter table %s enable row level security', t); execute format('revoke all on %s from anon, authenticated', t);
   end loop;
-  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where (n.nspname = 'gt_private' and p.proname in ('elo_status_v1','elo_status_map_v1','history_event_online_v1','history_elo_status_v1','elo_match_gate_v1','elo_publish_gate_v1','event_people_v1','event_policy_changed_v1','my_athlete_id_v1','online_application_guard_v1','ogs_url_v1','my_online_match_v1','match_reports_v1'))
-    or (n.nspname = 'public' and p.proname in ('gt_staff_event_policy_v1','gt_staff_set_event_policy_v1','gt_admin_elo_requests_v1','gt_admin_decide_elo_request_v1','gt_admin_set_history_event_policy_v1','gt_my_event_handle_v1','gt_my_set_event_handle_v1','gt_staff_set_event_handle_v1','gt_my_report_result_v1','gt_my_set_room_v1','gt_my_online_matches_v1','gt_staff_match_reports_v1','gt_staff_return_report_v1','gt_staff_set_match_links_v1','gt_public_event_policy_v1','gt_public_online_events_v1','gt_public_online_matches_v1','gt_referee_match_reports_v1')) loop
+  for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where (n.nspname = 'gt_private' and p.proname in ('can_approve_elo_v1','elo_status_v1','elo_status_map_v1','history_event_online_v1','history_elo_status_v1','elo_match_gate_v1','elo_publish_gate_v1','event_people_v1','event_policy_changed_v1','my_athlete_id_v1','online_application_guard_v1','ogs_url_v1','my_online_match_v1','match_reports_v1'))
+    or (n.nspname = 'public' and p.proname in ('gt_staff_event_policy_v1','gt_staff_set_event_policy_v1','gt_admin_elo_approvers_v1','gt_admin_set_elo_approver_v1','gt_admin_elo_requests_v1','gt_admin_decide_elo_request_v1','gt_admin_set_history_event_policy_v1','gt_my_event_handle_v1','gt_my_set_event_handle_v1','gt_staff_set_event_handle_v1','gt_my_report_result_v1','gt_my_set_room_v1','gt_my_online_matches_v1','gt_staff_match_reports_v1','gt_staff_return_report_v1','gt_staff_set_match_links_v1','gt_public_event_policy_v1','gt_public_online_events_v1','gt_public_online_matches_v1','gt_referee_match_reports_v1')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if f::text ~ '^(public\.)?gt_(staff|admin|my)_' then execute format('grant execute on function %s to authenticated', f);
     elsif f::text ~ '^(public\.)?gt_(public|referee)_' then execute format('grant execute on function %s to anon, authenticated', f); end if;

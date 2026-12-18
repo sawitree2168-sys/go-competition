@@ -7,7 +7,7 @@ const file = (f) => readFileSync(new URL(`../supabase-migrations/${f}`, import.m
 const fnFrom = (sql, name) => { const i = sql.search(new RegExp(`create or replace function ${name.replace(".", "\\.")}\\(`, "i")); assert.ok(i >= 0, name); const tag = sql.slice(i).match(/\$[a-z]*\$/)[0]; const a = sql.indexOf(tag, i), b = sql.indexOf(tag, a + tag.length); return sql.slice(i, b + tag.length) + ";"; };
 const db = new PGlite();
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const ON = id(1), OPEN = id(2), CLUB = id(3), NEW = id(4), ADMIN = id(90), ORG = id(91), PAIR = id(92), U = (n) => id(100 + n), A = (n) => id(200 + n);
+const ON = id(1), OPEN = id(2), CLUB = id(3), NEW = id(4), ADMIN = id(90), ORG = id(91), PAIR = id(92), HELP = id(93), U = (n) => id(100 + n), A = (n) => id(200 + n);
 await db.exec(`
 create role anon; create role authenticated; create schema gt_private; create schema auth; create schema gt_elo_internal;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;
@@ -33,6 +33,7 @@ create function gt_require_tournament_staff_v1(p uuid) returns uuid language plp
 create function gt_private.elo_admin_guard_v1() returns void language plpgsql as $$ begin if not gt_is_platform_admin_v1() then raise exception 'NOT_ADMIN'; end if; end $$;
 create function gt_private.organizer_area_require_v1() returns void language sql as $$ $$;
 create function gt_private.results_locked_v1(p uuid) returns boolean language sql stable as $$ select coalesce((select results_open_at > now() from gt_tournaments where id=p), false) $$;
+create table gt_private.easy_accounts_v1(user_id uuid, display_name text); insert into gt_private.easy_accounts_v1 values ('${HELP}','ผู้ช่วย'),('${ORG}','ผู้จัด');
 create table gt_referee_access(id int, tournament_id uuid, referee_name text);
 create function gt_private.referee_check(p_token text, p_code text, out acc gt_referee_access, out err text) language plpgsql as $$ begin if p_token<>'good' then err:='LINK_INVALID'; return; end if; select * into acc from gt_referee_access; end $$;
 create function gt_private.record_result_core(p_match uuid, p_result text, p_margin text, p_actor uuid, p_actor_label text) returns void language plpgsql security definer as $$ begin
@@ -80,7 +81,16 @@ assert.equal((await set(OPEN, { venue_type: "onsite", entry_type: "open", divisi
 await set(CLUB, { venue_type: "onsite", entry_type: "club" }); assert.equal(await st(CLUB, id(31)), "non_rated");
 assert.equal((await set(CLUB, { venue_type: "onsite", entry_type: "club", elo_requested: true })).error, "REASON_REQUIRED");
 await set(CLUB, { venue_type: "onsite", entry_type: "club", elo_requested: true, reason: "งานพิเศษ" }); assert.equal(await st(CLUB, id(31)), "pending");
-await assert.rejects(one("select gt_admin_decide_elo_request_v1($1,true,'อนุมัติแล้ว')", [CLUB]), /NOT_ADMIN/);
+await assert.rejects(one("select gt_admin_decide_elo_request_v1($1,true,'อนุมัติแล้ว')", [CLUB]), /NOT_ALLOWED/);
+// a helper: approves only, never their own event, and can be removed
+const helper = (u, on) => one("select gt_admin_set_elo_approver_v1($1,$2)", [u, on]); const decide = (yes, note = "ตรวจแล้ว") => one("select gt_admin_decide_elo_request_v1($1,$2,$3)", [CLUB, yes, note]);
+await as(HELP); await assert.rejects(one("select gt_admin_elo_requests_v1()"), /NOT_ALLOWED/); await assert.rejects(helper(HELP, true), /NOT_ADMIN/);
+await as(ADMIN); assert.equal((await helper(id(99), true)).error, "NOT_FOUND"); await helper(HELP, true); await helper(ORG, true); assert.equal((await one("select gt_admin_elo_approvers_v1()")).length, 2);
+await as(ORG); assert.equal((await decide(true)).error, "OWN_REQUEST"); assert.equal(await st(CLUB), "pending");
+await as(HELP); assert.equal((await one("select gt_admin_elo_requests_v1()")).length, 1); assert.equal((await decide(false)).ok, true); assert.equal(await st(CLUB), "non_rated");
+await assert.rejects(one("select gt_admin_set_history_event_policy_v1('old','{}')"), /NOT_ADMIN/); await assert.rejects(set(CLUB, { venue_type: "onsite", entry_type: "open" }), /ORGANIZER_ONLY/);
+await as(ADMIN); await helper(HELP, false); await helper(ORG, false); await as(HELP); await assert.rejects(decide(true), /NOT_ALLOWED/);
+await as(ORG); await set(CLUB, { venue_type: "onsite", entry_type: "club", elo_requested: true, reason: "ขออีกครั้ง" }); assert.equal(await st(CLUB), "pending");
 await as(ADMIN);
 assert.equal((await one("select gt_admin_elo_requests_v1()")).length, 1);
 assert.equal((await one("select gt_admin_decide_elo_request_v1($1,true,'อนุมัติแล้ว')", [CLUB])).ok, true); assert.equal(await st(CLUB, id(31)), "rated");
@@ -165,7 +175,7 @@ await as(null); await db.exec("set role anon");
 const badge = await one("select gt_public_event_policy_v1($1)", [[ON, CLUB, NEW]]); assert.deepEqual([badge[ON].elo.event.status, badge[CLUB].elo.event.status, badge[NEW].elo.event.status], ["non_rated", "non_rated", "unconfirmed"]);
 assert.deepEqual(await one("select gt_public_online_events_v1()"), { tournaments: [ON], history_events: ["x:online"] });
 for (const t of ["gt_event_policy_v1", "gt_division_elo_v1", "gt_event_handles_v1", "gt_match_links_v1", "gt_match_reports_v1"]) await assert.rejects(db.query(`select * from ${t}`), /permission denied/);
-for (const f of [`gt_my_report_result_v1('${id(51)}',true,null)`, `gt_staff_set_event_policy_v1('${ON}','{}')`, `gt_admin_decide_elo_request_v1('${ON}',true,'xxxxx')`, `gt_staff_match_reports_v1('${id(11)}')`, `gt_staff_return_report_v1('${id(51)}','')`]) await assert.rejects(db.query(`select ${f}`), /permission denied/);
+for (const f of [`gt_my_report_result_v1('${id(51)}',true,null)`, `gt_staff_set_event_policy_v1('${ON}','{}')`, `gt_admin_decide_elo_request_v1('${ON}',true,'xxxxx')`, `gt_staff_match_reports_v1('${id(11)}')`, `gt_admin_set_elo_approver_v1('${HELP}',true)`, `gt_staff_return_report_v1('${id(51)}','')`]) await assert.rejects(db.query(`select ${f}`), /permission denied/);
 await db.exec("reset role"); await db.exec("set role authenticated");
 for (const t of ["gt_event_policy_v1", "gt_match_reports_v1", "gt_event_handles_v1"]) await assert.rejects(db.query(`insert into ${t} default values`), /permission denied/);
 await db.exec("reset role");

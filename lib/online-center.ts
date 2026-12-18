@@ -30,6 +30,7 @@ export type StaffPolicy = {
   log: { action: "set" | "approve" | "reject"; reason: string | null; before: EloMap; after: EloMap; at: string }[];
 };
 export type EloRequest = { tournament_id: string; title: string; event_date: string | null; reason: string | null; requested_at: string };
+export type EloApprover = { user_id: string; name: string; added_at: string };
 /** Every write answers { ok: true, … } or { ok: false, error: CODE, … }. Thai text for each code: onlineErrorText(). */
 export type Answer<T = object> = ({ ok: true } & T) | ({ ok: false; error: string } & Record<string, unknown>);
 
@@ -39,7 +40,7 @@ const ERROR_TEXT: Record<string, string> = {
   TAKEN: "มีผู้ใช้ ID นี้ในรายการแล้ว", NOT_YOUR_MATCH: "แจ้งผลได้เฉพาะคู่ของตัวเอง", ALREADY_CONFIRMED: "กรรมการยืนยันผลคู่นี้แล้ว", MATCH_VOID: "คู่นี้ถูกยกเลิก", INVALID_RESULT: "กรุณาเลือกผลชนะหรือแพ้",
   RESULTS_NOT_OPEN: "ยังไม่เปิดให้แจ้งผล", GAME_URL: "ลิงก์ไม่ถูกต้อง", NOT_SUBMITTED: "คู่นี้ไม่มีผลรอตรวจ", INVALID: "ข้อมูลไม่ถูกต้อง", INVALID_DIVISION: "ไม่พบรุ่นในรายการนี้", TOO_LONG: "ข้อความยาวเกินไป",
   REASON_REQUIRED: "กรุณาใส่เหตุผลอย่างน้อย 5 ตัวอักษร", RESULTS_EXIST: "มีผลการแข่งขันแล้ว เปลี่ยนประเภทออนไลน์/สถานที่จริงไม่ได้", CONFIRM_REQUIRED: "มีผู้สมัครแล้ว กรุณายืนยันการเปลี่ยนสถานะ ELO",
-  ELO_ALREADY_PUBLISHED: "รายการนี้อยู่ในคะแนน ELO ที่เผยแพร่แล้ว ต้องให้แอดมินระบบตรวจสอบ", NOT_PENDING: "ไม่มีคำขอที่รออนุมัติ", NOT_FOUND: "ไม่พบรายการ",
+  ELO_ALREADY_PUBLISHED: "รายการนี้อยู่ในคะแนน ELO ที่เผยแพร่แล้ว ต้องให้แอดมินระบบตรวจสอบ", OWN_REQUEST: "อนุมัติงานที่ตัวเองจัดหรือยื่นขอไม่ได้", NOT_PENDING: "ไม่มีคำขอที่รออนุมัติ", NOT_FOUND: "ไม่พบรายการ",
 };
 /** Also works with a database error message, e.g. LOGIN_REQUIRED raised while signing up. */
 export const onlineErrorText = (code: string | null | undefined) => Object.entries(ERROR_TEXT).find(([k]) => code === k)?.[1] ?? "ทำรายการไม่สำเร็จ กรุณาลองใหม่";
@@ -72,5 +73,8 @@ export const setAthleteHandle = (db: SupabaseClient, tournamentId: string, athle
 // Organizer (unlocked organizer area) / platform admin
 export const getStaffPolicy = (db: SupabaseClient, tournamentId: string) => call<StaffPolicy>(db, "gt_staff_event_policy_v1", { p_tournament: tournamentId });
 export const saveEventPolicy = (db: SupabaseClient, tournamentId: string, input: PolicyInput) => call<Answer<{ elo: EloMap; approval: string | null }>>(db, "gt_staff_set_event_policy_v1", { p_tournament: tournamentId, p: input });
+// getEloRequests + decideEloRequest: platform admin or an appointed helper. The helper list: platform admin only.
+export const getEloApprovers = (db: SupabaseClient) => call<EloApprover[]>(db, "gt_admin_elo_approvers_v1");
+export const setEloApprover = (db: SupabaseClient, userId: string, on: boolean) => call<Answer>(db, "gt_admin_set_elo_approver_v1", { p_user: userId, p_on: on });
 export const getEloRequests = (db: SupabaseClient) => call<EloRequest[]>(db, "gt_admin_elo_requests_v1");
 export const decideEloRequest = (db: SupabaseClient, tournamentId: string, approve: boolean, note: string) => call<Answer<{ elo: EloMap }>>(db, "gt_admin_decide_elo_request_v1", { p_tournament: tournamentId, p_approve: approve, p_note: note });

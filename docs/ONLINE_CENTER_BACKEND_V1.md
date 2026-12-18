@@ -20,7 +20,7 @@
 - แก้: `lib/live-match.mjs` (ตัวเลือก `online`), `components/LiveMatchStatus.tsx` (type `pending_boards` เท่านั้น หน้าตาไม่เปลี่ยน), `AGENTS.md`
 
 ## 3. Schema (RLS เปิด ปิดการอ่านตรง เข้าผ่านฟังก์ชันเท่านั้น)
-`gt_event_policy_v1` ประเภทงาน/Checkbox/การอนุมัติ · `gt_division_elo_v1` รุ่นที่ต่างจากงาน · `gt_event_handles_v1` ID ที่ใช้แข่ง · `gt_match_links_v1` ห้อง/บันทึกเกม · `gt_match_reports_v1` ผลที่นักกีฬาแจ้ง · `gt_private.event_policy_log_v1` ประวัติ · `gt_private.history_event_policy_v1` ประเภทของรายการในประวัติกลาง
+`gt_event_policy_v1` ประเภทงาน/Checkbox/การอนุมัติ · `gt_division_elo_v1` รุ่นที่ต่างจากงาน · `gt_event_handles_v1` ID ที่ใช้แข่ง · `gt_match_links_v1` ห้อง/บันทึกเกม · `gt_match_reports_v1` ผลที่นักกีฬาแจ้ง · `gt_private.elo_approvers_v1` ผู้ช่วยอนุมัติ · `gt_private.event_policy_log_v1` ประวัติ · `gt_private.history_event_policy_v1` ประเภทของรายการในประวัติกลาง
 แก้ฟังก์ชันเดิมจุดละ 1 บรรทัด: `history_level_timeline_v1` (ออนไลน์ไม่มีผลต่อระดับ), `gt_division_live_v1` (ลิงก์ห้อง), `gt_public_live_status_v1` (`pending_boards`)
 
 ## 4. กติกา ELO (`gt_private.elo_status_v1` เป็นที่เดียว ป้ายและการคำนวณอ่านจากที่นี่)
@@ -28,7 +28,7 @@
 |---|---|
 | ออนไลน์ | `non_rated` เสมอ Checkbox ข้ามไม่ได้ |
 | สถานที่จริง + Open | `rated` · ผู้จัดเลือกไม่นับได้ทั้งงานหรือรายรุ่น (รวม Friendship) |
-| สถานที่จริง + club (คลับ/เล็ก/ไม่เปิดทั่วไป) | `non_rated` · ขอเป็นกรณีพิเศษ → `pending` → แอดมินระบบอนุมัติ → `rated` |
+| สถานที่จริง + club (คลับ/เล็ก/ไม่เปิดทั่วไป) | `non_rated` · ขอเป็นกรณีพิเศษ → `pending` → แอดมินระบบหรือผู้ช่วยที่แต่งตั้งอนุมัติ → `rated` |
 | ยังไม่ระบุ | `unconfirmed` พักการคำนวณ |
 
 - trigger กันที่ตารางคำนวณและตอนเผยแพร่ ELO → error `ELO_NOT_ELIGIBLE` · ไม่แตะสูตร (รวม ×0.25 ของ Friendship) · ไม่คำนวณย้อนหลังเอง
@@ -50,7 +50,8 @@
 | `getMatchReports`, `returnReport`, `setMatchLinks`, `setAthleteHandle` | ผู้จัด/ผู้จับคู่ | |
 | `getRefereeReports(db, token, code, divisionId)` | กรรมการ (ลิงก์+รหัส) | |
 | `getStaffPolicy`, `saveEventPolicy` | ผู้จัดที่ปลดล็อกส่วนผู้จัด | |
-| `getEloRequests`, `decideEloRequest` | แอดมินระบบ | |
+| `getEloRequests`, `decideEloRequest` | แอดมินระบบ / ผู้ช่วยอนุมัติ | ผู้ช่วยอนุมัติงานที่ตัวเองจัดหรือยื่นขอไม่ได้ (`OWN_REQUEST`) |
+| `getEloApprovers`, `setEloApprover(db, userId, on)` | แอดมินระบบเท่านั้น | รายชื่อผู้ช่วย · ค้นบัญชีด้วย `gt_staff_people_search_v1` เดิม (คืน `user_id`) |
 
 ```jsonc
 // getEventPolicies
@@ -78,18 +79,18 @@
 1. หน้าจับคู่ออนไลน์ตามภาพ Scope H เมื่อ `venue_type === "online"` (หน้า On-site คงเดิม)
 2. ป้าย ELO: การ์ดรายการ หน้ารวม หน้ารายละเอียด ก่อนยืนยันสมัคร
 3. ช่อง OGS ID หลังสมัครสำเร็จ (`setMyHandle` ต้องสมัครก่อน) + หน้าตรวจทาน "เปลี่ยนไม่ได้" · ก่อนสมัครงานออนไลน์ต้องล็อกอิน ไม่งั้นฐานข้อมูลตอบ `LOGIN_REQUIRED` / `OWN_PROFILE_REQUIRED`
-4. หน้าตั้งค่างาน: ประเภทงาน, Checkbox "นับคะแนน ELO Rating", เหตุผล, กล่องยืนยัน · หน้าแอดมิน: คำขออนุมัติ
+4. หน้าตั้งค่างาน: ประเภทงาน, Checkbox "นับคะแนน ELO Rating", เหตุผล, กล่องยืนยัน · หน้าแอดมิน: คำขออนุมัติ + ตั้ง/ถอนผู้ช่วยอนุมัติ
 5. โต๊ะกรรมการ: รายการรอตรวจ แล้วกดยืนยันด้วยปุ่มเดิม
 6. โปรไฟล์/H2H: แยกหมวด "ออนไลน์ — ไม่นับคะแนน ELO" ด้วย `splitOnline()` (ตอนนี้ยังรวมกับสถิติหลัก ต้องทำก่อนเปิดงานออนไลน์จริง)
 
 ## 8. ทดสอบ
 `node tests/online-center-database.mjs` (สิทธิ์ ELO แจ้งผล ID ย้อนกลับ) · `node tests/live-match-database.mjs` · `node --test lib/*.test.mjs` (`public-history.test.mjs` ไม่ผ่านอยู่ก่อนแล้ว)
 
-## 9. ข้อจำกัดและเรื่องรอเจ้าของยืนยัน
+## 9. ข้อจำกัดและเรื่องที่เจ้าของยืนยันแล้ว
 - ทดสอบบนฐานข้อมูลจำลองในเครื่องเท่านั้น
 - ลิงก์เกมตรวจแค่รูปแบบ OGS ยังไม่ดึงผลจาก OGS มาเทียบ
 - แจ้งผลเองใช้กับงานออนไลน์เท่านั้น งานสถานที่จริงยังให้กรรมการลงผล
-- รอยืนยัน: (1) ผลที่นักกีฬาแจ้งต้องให้กรรมการยืนยันทุกคู่ (2) แอดมินระบบเท่านั้นที่อนุมัติกรณีพิเศษ (3) ออนไลน์ไม่มีผลต่อระดับ (4) ผู้จัดแก้ ID ที่พิมพ์ผิดได้ก่อนประกาศคู่แรก
+- เจ้าของยืนยัน 18 ธ.ค. 2569: (1) กรรมการยืนยันผลที่นักกีฬาแจ้งทุกคู่ (2) แอดมินระบบอนุมัติกรณีพิเศษ และตั้งผู้ช่วยได้เมื่อดูแลไม่ทัน (3) ออนไลน์ไม่มีผลต่อระดับ แต่นับสถิติการเจอกัน (H2H) (4) ผู้จัดแก้ ID ที่พิมพ์ผิดได้ก่อนประกาศคู่แรก
 
 ## 10. ลำดับขึ้นจริงหลังอนุมัติ
 รัน `gt_online_center_v1.sql` → merge backend → รวม UI → ตรวจ Preview → deploy → ระบุประเภทงานเดิม (ZEER) · ย้อนกลับด้วยไฟล์ rollback
