@@ -138,3 +138,14 @@
 .cd-dashboard .cr-report-panel .cd-view-switch{justify-content:flex-start;padding:6px 10px;gap:6px}
 .cd-dashboard .cr-report-panel .cd-view-switch button{min-height:44px;font-size:13px;padding:6px 12px}
 @media(max-width:640px){.cd-dashboard .cr-report-panel .cd-panel-heading h2{font-size:16px}}
+
+/* Narrow 360px phones: full seat width for long names instead of single-letter lines. */
+@container(max-width:310px){
+ .cr-report:not(.cd-exporting .cr-report) .cr-player{display:flex;flex-direction:column;align-items:center;text-align:center}
+ .cr-report:not(.cd-exporting .cr-report) .cr-colour{align-self:center}
+ .cr-report:not(.cd-exporting .cr-report) .cr-portrait{width:54px;max-width:54px}
+ .cr-report:not(.cd-exporting .cr-report) .cr-identity-copy{align-items:center;width:100%}
+ .cr-report:not(.cd-exporting .cr-report) .cr-identity-copy>strong{font-size:13px;min-height:2.9em}
+ .cr-report:not(.cd-exporting .cr-report) .cr-identity-copy>small{font-size:11px;min-height:3em}
+ .cr-report:not(.cd-exporting .cr-report) .cr-score{align-self:center;font-size:11px}
+}

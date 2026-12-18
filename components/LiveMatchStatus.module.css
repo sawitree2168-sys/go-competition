@@ -21,3 +21,16 @@
 .chat:hover{background:#ecf9f0}.chat:focus-visible{outline:3px solid #db9e16;outline-offset:2px}
 @media(min-width:760px){.box .chat{width:fit-content}.only .chat{width:fit-content}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+/* Compact event workspace: same messages and live data, fewer stacked bands. */
+.compact{border-width:1px;border-top-width:2px;border-radius:10px;margin:8px 0}
+.compact .head{padding:6px 10px;gap:3px 10px;background:#f0f6ff;color:#173f73}
+.compact .head strong{font-size:12px}.compact .head span{font-size:11px;color:#536b8b}
+.compact .row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 10px;padding:8px 10px}
+.compact .round{display:block;font-size:11px;line-height:1.5}.compact .round b{font-size:14px;display:block}.compact .round>span{display:block}
+.compact .counts{margin:0!important;justify-content:flex-end;gap:4px;font-size:12px}
+.compact .counts>span{padding:3px 6px}.compact .counts b{font-size:14px}.compact .counts .pct{margin-left:0;font-size:15px}
+.compact .bar{grid-column:1/-1;height:5px;margin:0}
+.compact .message{grid-column:1/-1;font-size:12px;margin:0!important;padding:4px 7px;border-left-width:3px;line-height:1.5}
+.compact .message small{font-size:11px}.compact .time{grid-column:1/-1;font-size:10px;margin:0!important;text-align:right}
+@media(max-width:380px){.compact .row{gap:5px 6px}.compact .counts{font-size:11px}.compact .counts>span{padding:3px 4px}.compact .counts b{font-size:13px}}

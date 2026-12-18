@@ -227,3 +227,33 @@
  .cd-dashboard .cd-banner-band-inner p{font-size:12px}
  .cd-dashboard .cd-banner-band-inner a.cd-album-btn{width:auto;min-height:36px;padding:5px 10px}
 }
+
+/* Visual acceptance pass: bring the actual round into view sooner. */
+.cd-dashboard .cd-event-summary,.cd-dashboard .cd-round-documents{border:1px solid #c6d8ed;background:#fff;border-radius:9px;margin:0 0 10px;color:#173f73}
+.cd-event-summary>summary,.cd-round-documents>summary{cursor:pointer;min-height:44px;padding:10px 12px;font-size:12px;font-weight:500;line-height:1.8}
+.cd-event-summary>summary:focus-visible,.cd-round-documents>summary:focus-visible{outline:3px solid #d8ad36;outline-offset:2px}
+.cd-dashboard .cd-event-summary .cd-stat-grid{margin:0;padding:0 10px 10px}
+.cd-dashboard .cd-round-documents .gt-report-buttons{padding:0 10px 10px;margin:0}
+.cd-dashboard .cd-section-line{margin:6px 0 8px;align-items:center}
+.cd-dashboard .cd-section-line h2{font-size:13px}
+.cd-dashboard .cd-live-status{gap:6px;font-size:11px}
+.cd-dashboard .cd-event-hero.cd-has-banner>picture{background:linear-gradient(110deg,#eaf4ff,#dcecff,#eaf4ff)}
+.cd-dashboard .cd-banner-img{max-height:180px;object-fit:contain}
+.cd-dashboard .cd-banner-band-inner{gap:5px 12px;padding:7px 12px}
+.cd-dashboard .cd-banner-band-inner p{font-size:12px}
+.cd-dashboard .cd-banner-band-inner a.cd-album-btn{min-height:36px;font-size:12px;border-width:1px;padding:4px 10px}
+@media(max-width:760px){
+ .cd-dashboard .cd-content{padding-top:10px}
+ .cd-dashboard .cd-tools{flex-wrap:wrap;gap:8px}
+ .cd-dashboard .cd-tools .cd-search{flex:1 1 160px}
+ .cd-dashboard .cd-tools .cd-filter{flex:1 1 110px;min-width:0}
+ .cd-dashboard .cd-banner-band-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ .cd-dashboard .cd-banner-band-inner p{grid-column:1/-1;width:auto;margin:0;font-size:11px}
+ .cd-dashboard .cd-banner-band-inner .cd-event-status{grid-column:1/-1;justify-self:start}
+ .cd-dashboard .cd-banner-band-inner a{margin:0!important;font-size:11px}
+ .cd-dashboard .cd-banner-band-inner a.cd-album-btn{min-height:36px;width:auto;font-size:11px;padding:4px 8px}
+ .cd-dashboard .cd-section-line{flex-wrap:nowrap;gap:8px}
+ .cd-dashboard .cd-section-line h2{font-size:12px}
+ .cd-dashboard .cd-live-status>span{max-width:115px;font-size:10px}
+}
+.cd-dashboard .cd-event-summary[open] .cd-stat-grid{display:grid}

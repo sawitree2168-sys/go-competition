@@ -29,8 +29,8 @@ export function OpenChatButton({ url, name, className = "" }: { url: string | nu
 }
 
 /** One division's progress: a compact row per pool. Updates with the page (no extra requests, no popup). */
-export default function LiveMatchStatus({ data, divisionId, eventTitle, divisionName, eventDate, pool = null }: {
-  data: LiveStatusData | null; divisionId: string; eventTitle: string; divisionName: string; eventDate: string | null; pool?: string | null;
+export default function LiveMatchStatus({ data, divisionId, eventTitle, divisionName, eventDate, pool = null, compact = false }: {
+  compact?: boolean; data: LiveStatusData | null; divisionId: string; eventTitle: string; divisionName: string; eventDate: string | null; pool?: string | null;
 }) {
   const [now, setNow] = useState(() => (data ? Date.parse(data.now) : 0));
   // "ประกาศแล้ว" turns into "กำลังแข่งขัน" by time, so the clock ticks once a minute on this device.
@@ -46,7 +46,7 @@ export default function LiveMatchStatus({ data, divisionId, eventTitle, division
   const chat = <OpenChatButton url={settings.openchat_url} name={settings.openchat_name} />;
   if (!settings.enabled) return openChatUrl(settings.openchat_url) ? <div className={styles.only}>{chat}</div> : null;
   return (
-    <section className={styles.box} aria-label="สถานะการแข่งขัน" data-export-ignore="true">
+    <section className={`${styles.box} ${compact ? styles.compact : ""}`} aria-label="สถานะการแข่งขัน" data-export-ignore="true">
       <header className={styles.head}><strong>สถานะการแข่งขัน</strong><span>{eventTitle} · {divisionName}</span></header>
       {rows.map((r) => {
         const m = liveMessage(r, settings, { now, eventDate });
