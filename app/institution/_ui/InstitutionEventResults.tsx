@@ -54,7 +54,7 @@ export default function InstitutionEventResults({rows,students,publicData,histor
     const players:PatternPlayer[]=list.map(s=>({placing:recorded?s.pos:null,go_id:"",full_name:s.display_name??"นักกีฬา",athlete_id:s.athlete_id,
      institution:s.institution,photo:people.get(s.athlete_id??"")?.photo,wins:s.wins,losses:s.losses,byes:s.byes,points:s.score,sos:s.sos,sosos:s.sosos,pool_label:s.pool_label,
      award:s.athlete_id?award.get(s.athlete_id)??null:null,
-     round_results:rounds.map(round=>{const cell=wallCell(d.matches,d.byes,d.standings,s.athlete_id,round,s.pool_label??"");return {round:String(round),token:cell.text,outcome:cell.tone,label:cell.label};})}));
+     round_results:rounds.map(round=>{const cell=wallCell(d.matches,d.byes,d.standings,s.athlete_id,round,s.pool_label??"");return {round:String(round),token:cell.text,outcome:cell.label==="ได้บาย"?"bye":cell.tone,label:cell.label,opponent:cell.opponent,opponent_athlete_id:cell.opponent_athlete_id};})}));
     return {key:`${rec.division_id}:${pool}`,division:rec.division,pool:pool||null,players,rounds:rounds.map(String),ranked:recorded,complete};
    });
   });

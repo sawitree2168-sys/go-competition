@@ -14,7 +14,7 @@ import {useEventAwards} from "./useEventAwards";
  * share come from the shared CompetitionPanel.
  */
 export default function FanDivisionResults({data,follows,selectedKey,scopeName}:{data:FanData;follows:string[];selectedKey?:string;scopeName?:string}){
- const [mode,setMode]=useState<"cards"|"table">("cards");
+ const [mode,setMode]=useState<"cards"|"table">("table");
  const [scope,setScope]=useState<"all"|"mine">("all");
  const eventId=data.event?.id??"";
  const awards=useEventAwards(eventId,data);
@@ -24,7 +24,7 @@ export default function FanDivisionResults({data,follows,selectedKey,scopeName}:
  const rows:Rec[]=people.map(p=>({athlete_id:p.athleteId??p.key,tournament_id:eventId,title:data.event?.title??"",date:data.event?.event_date??null,division_id:p.divisionId,division:p.divisionName,games:0,wins:0,losses:0,draws:0,pos:null,field:null}));
  const label=scopeName?`นักเรียน ${scopeName}`:follows.length?"ที่ติดตาม":"ที่เลือก";
  return <>
-  <div className={styles.filters} style={{marginBottom:8}}><DisplayModeToggle mode={mode} onChange={setMode}/>
+  <div className={styles.filters} style={{marginBottom:8}}><DisplayModeToggle results mode={mode} onChange={setMode}/>
    <div role="group" aria-label="แสดงนักกีฬา" className={styles.scope}><button type="button" aria-pressed={scope==="all"} onClick={()=>setScope("all")}>ทั้งรุ่น</button><button type="button" aria-pressed={scope==="mine"} onClick={()=>setScope("mine")}>เฉพาะ{label}</button></div></div>
   <CompetitionPanel className="gf-results-panel" title="ผลการแข่งขัน" context={`${data.event?.title??"GO FAN"} · ผลการแข่งขัน${scope==="mine"?` · เฉพาะ${label}`:""}`}
    share={{text:`ผลการแข่งขัน ${data.event?.title??""} · GO FAN`,url:`/go-fan?event=${encodeURIComponent(eventId)}`}}>

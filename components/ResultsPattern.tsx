@@ -87,7 +87,7 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
  /** Institution pages: mark their own students (athlete id or GO ID) in cards and wall list. */
  mine?:(player:Player)=>boolean;mineLabel?:string;
 }){
- const [localView,setLocalView]=useState<'cards'|'wall'>('cards');
+ const [localView,setLocalView]=useState<'cards'|'wall'>('wall');
  const view=controlledView??localView,ranked=rankedProp??story.complete;
  const changeView=(next:'cards'|'wall')=>{setLocalView(next);onViewChange?.(next);};
  const games=allGames.filter(game=>game.division===wallDivisionKey(story.division??''));
@@ -95,8 +95,8 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
  return <div className={styles.pattern} data-results-pattern="approved-v1">
    {showHeading&&<div className={styles.heading}><small>{story.event}</small><h2>{story.division} • {story.people.length} คน</h2><p>{story.complete?'ผลครบตามข้อมูลที่บันทึก':'ข้อมูลบางส่วน • ยังไม่สรุปอันดับ'}</p></div>}
    {showControls&&<div className={styles.tabs} data-export-ignore="true" role="group" aria-label="รูปแบบผลการแข่งขัน">
-    <button aria-pressed={view==='cards'} onClick={()=>changeView('cards')}>การ์ด 4 คอลัมน์</button>
-    <button aria-pressed={view==='wall'} onClick={()=>changeView('wall')}>วอลล์ลิสต์เต็มตาราง</button>
+    <button type="button" aria-pressed={view==='wall'} onClick={()=>changeView('wall')}>☷ ตารางวอลิส</button>
+    <button type="button" aria-pressed={view==='cards'} onClick={()=>changeView('cards')}>▦ แบบการ์ด</button>
    </div>}
    {view==='cards'?<div className={styles.cards} data-results-view="cards">
     {story.people.map((player,i)=><article className={styles.card} data-mine={mine?.(player)||undefined} data-top={ranked&&!player.withdrawn&&player.placing!=null&&player.placing<=3||undefined} data-export-break="true" key={`${player.pool_label??''}:${player.athlete_id||player.go_id||player.full_name}`}>

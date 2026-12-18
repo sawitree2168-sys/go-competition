@@ -111,7 +111,7 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
   const ranksMode = standingsMode(row.standingsAvailable, mode, row.standings) as Mode;
   const [search, setSearch] = useState("");
   const [matchView, setMatchView] = useState<"cards" | "table">("cards");
-  const [rankView, setRankView] = useState<"cards" | "table">("cards");
+  const [rankView, setRankView] = useState<"cards" | "table">("table");
   const [round, setRound] = useState<number | "latest">("latest");
   const [pool, setPool] = useState("*");
   const published = [...new Set([...row.matches.filter(m => m.state !== "void"), ...row.byes].map(m => m.round_number))].sort((a, b) => a - b);
@@ -145,8 +145,8 @@ function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row
         {active === "standings" && <CompetitionPanel className="cr-report-panel cr-ranking-panel" actionsAtTop exportWidth={Math.max(1200, 460 + roundsOf(row.division) * 76)} title="ตารางอันดับ" context={`${event.title} · ${divisionLabel(row.division.name)}${selectedPool !== "*" ? ` · สาย ${selectedPool}` : ""}${search ? ` · ค้นหา: ${search}` : ""}`}><PanelTitle title={`ตารางอันดับ : ${divisionLabel(row.division.name)}`} demo={ranksMode === "demo"} />
           <div className="cd-rank-summary"><span><MenuIcon name="entrants" />ผู้เข้าแข่งขัน <b>{mode === "demo" ? MOCK_PEOPLE.length : names.length} คน</b></span><span><MenuIcon name="trophy" />แข่งขัน <b>{roundsOf(row.division)} รอบ</b></span><span className={divisionProgress(row.matches, row.byes, roundsOf(row.division)).complete ? "complete" : ""}>{mode === "demo" ? "ข้อมูลตัวอย่าง" : divisionProgress(row.matches, row.byes, roundsOf(row.division)).complete ? "✓ จบการแข่งขันแล้ว" : "ติดตามผลการแข่งขัน"}</span></div>
           <div className="cd-view-switch" role="group" aria-label="มุมมองอันดับ" data-export-ignore="true">
-            <button type="button" aria-pressed={rankView === "cards"} onClick={() => setRankView("cards")}>▦ แบบการ์ด</button>
             <button type="button" aria-pressed={rankView === "table"} onClick={() => setRankView("table")}>☷ ตารางวอลิส</button>
+            <button type="button" aria-pressed={rankView === "cards"} onClick={() => setRankView("cards")}>▦ แบบการ์ด</button>
           </div>
           <StandingsReport view={rankView} row={row} mode={ranksMode} search={search} pool={selectedPool} />
           <p className="cd-rank-key">คะแนน = คะแนนจากผลการแข่งขัน · SOS = ผลรวมคะแนนของคู่แข่ง · SOSOS = ผลรวม SOS ของคู่แข่ง</p></CompetitionPanel>}

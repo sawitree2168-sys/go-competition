@@ -15,7 +15,7 @@ import type {PatternPlayer} from '@/lib/results-pattern';
  */
 export default function NewsDivisionPicker({divisions,games,unavailable}:{divisions:Story[];games:WallGame[];unavailable:boolean}){
  const [index,setIndex]=useState(0);
- const [view,setView]=useState<'cards'|'wall'>('cards');
+ const [view,setView]=useState<'cards'|'wall'>('wall');
  useEffect(()=>{
   const wanted=new URLSearchParams(window.location.search).get('division');
   const found=wanted?divisions.findIndex(d=>d.division===wanted):-1;
