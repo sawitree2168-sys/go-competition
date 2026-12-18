@@ -11,13 +11,35 @@ import NewsDivisionPicker from '@/components/NewsDivisionPicker';
 import {loadNewsWall} from '@/lib/news-wall';
 import {thaiDate} from '@/lib/division-display';
 import {organizerHistoryWallHref} from '@/lib/history-wall-href';
+import NewsArticle from '@/components/NewsArticle';
+import {loadNewsPosts} from '@/lib/site-news-load';
+import {CATEGORY_LABEL} from '@/lib/site-news-posts';
+import type {Metadata} from 'next';
 export const revalidate=60;
+
+async function managedPost(id:string){
+ const m=id.match(/^post-([0-9a-f-]{36})$/);
+ if(!m)return undefined;
+ return (await loadNewsPosts())?.find(p=>p.id===m[1])??null;
+}
+export async function generateMetadata({params}:{params:Promise<{id:string}>}):Promise<Metadata>{
+ let id=(await params).id;try{id=decodeURIComponent(id)}catch{}
+ const p=await managedPost(id);
+ if(!p)return {title:'ข่าวสาร | GO TOURNAMENT'};
+ return {title:`${p.title} | GO TOURNAMENT`,description:p.summary||undefined,openGraph:{title:p.title,description:p.summary||undefined,images:p.cover_url?[p.cover_url]:undefined}};
+}
 
 
 export default async function Page({params}:{params:Promise<{id:string}>}) {
  const rawId=(await params).id;
  let id=rawId;
  try { id=decodeURIComponent(rawId); } catch { /* Keep malformed legacy IDs unchanged. */ }
+ const post=await managedPost(id);
+ if(post===null)notFound();
+ if(post)return <PublicPage icon="news" title={post.title} sub={CATEGORY_LABEL[post.category]} current="/news">
+  <Link className="mb-4 inline-flex min-h-11 items-center text-blue-800" href="/news">← ข่าวสารทั้งหมด</Link>
+  <NewsArticle post={post}/>
+ </PublicPage>;
  const stories=await loadStories();
  const grouped=groupNewsEvents(stories) as (Story & {divisions?:Story[]})[];
  // Keep previously shared per-division article URLs working.

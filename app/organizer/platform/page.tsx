@@ -90,6 +90,7 @@ function Platform() {
       <AthleteLinkAdmin />
       <NameChangesAdmin />
 
+      <section className="gt-card flex flex-wrap items-center justify-between gap-3 p-4"><div><h2 className="text-xl font-bold">จัดการข่าวสาร</h2><p className="text-sm">เพิ่ม แก้ไข ลบ ซ่อน ปักหมุด เผยแพร่ข่าว เปลี่ยนภาพปก และดูตัวอย่างก่อนเผยแพร่ (ไม่ต้อง deploy)</p></div><Link href="/organizer/news" className="gt-gold-btn inline-flex min-h-11 items-center px-4">จัดการข่าวสาร →</Link></section>
       <section className="gt-card flex flex-wrap items-center justify-between gap-3 p-4"><div><h2 className="text-xl font-bold">ผู้สนับสนุนเว็บไซต์</h2><p className="text-sm">เพิ่ม แก้ไข เปลี่ยนโลโก้ จัดลำดับ เปิด–ปิด กำหนดช่วงเวลาแสดง พรีวิว เผยแพร่ และดูสถิติ</p></div><Link href="/organizer/sponsors" className="gt-gold-btn inline-flex min-h-11 items-center px-4">จัดการผู้สนับสนุน →</Link></section>
       <PresentationAdmin />
 

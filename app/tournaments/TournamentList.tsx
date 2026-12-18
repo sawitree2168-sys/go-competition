@@ -10,6 +10,8 @@ import { publicDb } from "./[id]/_ui/data";
 import EventBrowser, { type EventCard } from "./EventBrowser";
 import type { Board } from "../dan/DanBoard";
 import { loadResults, loadNews } from "@/lib/public-site";
+import { loadNewsPosts } from "@/lib/site-news-load";
+import { postHref, type NewsPost } from "@/lib/site-news-posts";
 import { eventPoster } from "@/lib/event-organizers";
 import { divisionKey } from "@/lib/division-display";
 import PosterArchive from "@/components/PosterArchive";
@@ -80,7 +82,11 @@ async function homeNotices(): Promise<Notice[]> {
   return rows;
 }
 
-function newsItems(rows:Notice[],archive:ArchivePoster[],events:EventCard[]):Notice[]{
+const POST_LABEL:Record<NewsPost["category"],Notice["label"]>={announcement:"ประกาศ",activity:"ประกาศ",article:"ประกาศ",registration:"รับสมัคร",results:"ผลแข่งขัน"};
+function newsItems(rows:Notice[],archive:ArchivePoster[],events:EventCard[],posts:NewsPost[]|null):Notice[]{
+  // ข่าวที่แอดมินจัดการ (/organizer/news) · ตารางเปิดไม่ได้ → คงข่าว ELO เดิมไว้
+  const managed:Notice[]=posts?posts.map(p=>({title:p.title,date:p.news_date,href:postHref(p),label:POST_LABEL[p.category],image:p.cover_url||"/event-hero-wide.webp",description:p.summary||null,pinned:p.pinned,feature:true}))
+    :[{title:"เปิดตัวระบบ ELO RATING นักกีฬาระดับคิว",date:"2026-12-17",href:"/elo-rating",label:"ประกาศ",image:"/images/elo-rating-cover.jpg",pinned:true}];
   function image(title:string,choice?:PosterChoice|null,year?:number){
     if(choice?.mode==="original") return choice.url;
     return stockPosterUrl(choice?.mode==="stock"?choice.style:automaticPoster(title,year).style,"desktop");
@@ -88,16 +94,16 @@ function newsItems(rows:Notice[],archive:ArchivePoster[],events:EventCard[]):Not
   const today = new Date(Date.now()+7*3600000).toISOString().slice(0,10);
   const results:Notice[] = archive.filter(a=>a.event_date && a.games>0)
     .map(a=>({title:a.title,date:a.event_date!,href:a.href,label:"ผลแข่งขัน",image:image(a.title,a.poster,a.event_year+543)}));
-  return [{title:"เปิดตัวระบบ ELO RATING นักกีฬาระดับคิว",date:"2026-12-17",href:"/elo-rating",label:"ประกาศ" as const,image:"/images/elo-rating-cover.jpg"},...rows.filter(n=>n.href!=="/elo-rating").map(n=>{
+  return [...managed,...rows.filter(n=>n.href!=="/elo-rating").map(n=>{
     if(n.image) return n;
     const e=events.find(e=>n.href==="/tournaments/"+e.id);
     return {...n,image:image(e?.title??n.title,e?.poster)};
   }),...results].filter(n=>n.date && n.date.slice(0,10)<=today && Number.isFinite(Date.parse(n.date)))
-    .sort((a,b)=>b.date.localeCompare(a.date));
+    .sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||b.date.localeCompare(a.date));
 }
 
 export async function TournamentList({ current }: { current: string }) {
-  const [archive, notices] = await Promise.all([loadPosterArchive(), current === "/" ? homeNotices() : Promise.resolve([])]);
+  const [archive, notices, posts] = await Promise.all([loadPosterArchive(), current === "/" ? homeNotices() : Promise.resolve([]), current === "/" ? loadNewsPosts() : Promise.resolve(null)]);
   const events = await loadEvents(archive);
   return (
     <div className="min-h-screen">
@@ -123,7 +129,7 @@ export async function TournamentList({ current }: { current: string }) {
             )}
           </section>
           <div className="gt-directory-content relative mx-auto max-w-6xl px-4 sm:px-8">
-            {current === "/" && <><SiteShortcuts /><HomeNews items={newsItems(notices,archive,events)} /></>}
+            {current === "/" && <><SiteShortcuts /><HomeNews items={newsItems(notices,archive,events,posts)} /></>}
             <div className="gt-schedule-block">
               <EventBrowser events={events} serverToday={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date())} />
             </div>
