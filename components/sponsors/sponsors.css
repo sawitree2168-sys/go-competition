@@ -29,11 +29,13 @@
   scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 2px 6px; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; }
 .sp-track::-webkit-scrollbar { display: none; }
 .sp-card-wrap { scroll-snap-align: start; min-width: 0; }
-.sp-card { width: 100%; height: 92px; display: grid; place-items: center; padding: 10px 14px; border-radius: 14px; cursor: pointer;
+.sp-card { width: 100%; height: 92px; display: flex; align-items: center; justify-content: center; padding: 10px 14px; border-radius: 14px; cursor: pointer;
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #fff2c2, var(--sp-gold) 45%, var(--sp-gold-2)) border-box;
   border: 2px solid transparent; box-shadow: 0 6px 16px #00092a40; transition: transform .2s ease, box-shadow .2s ease; }
 .sp-card:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 0 10px 22px #00092a66, 0 0 0 3px #efc34e66; outline: none; }
-.sp-card img, .sp-tile img, .sp-modal-logo img, .sp-edit-logo img { max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; }
+.sp-card, .sp-tile-logo, .sp-modal-logo, .sp-edit-logo { box-sizing: border-box; overflow: hidden; }
+/* Logos always fit inside their white box (fixed-height flex box, so % heights resolve) */
+.sp-card img, .sp-tile-logo img, .sp-modal-logo img, .sp-edit-logo img { display: block; flex: 0 1 auto; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; user-select: none; }
 .sp-card img { max-height: 68px; }
 .sp-logo-text { font-weight: 600; color: #0b2a5c; text-align: center; font-size: 14px; line-height: 1.3; }
 @media (max-width: 1023px) { .sp-track { grid-auto-columns: calc((100% - 3 * 10px) / 4); gap: 10px; } }
@@ -55,7 +57,7 @@
 .sp-modal-head { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: center; padding: 22px 60px 20px 22px; color: #fff;
   background: linear-gradient(135deg, var(--sp-navy), var(--sp-navy-2)); border-bottom: 3px solid var(--sp-gold); border-radius: 17px 17px 0 0; }
 .sp-modal-head h2 { margin: 2px 0 8px; font-size: clamp(20px, 2.4vw, 26px); font-weight: 600; color: #fff; line-height: 1.3; }
-.sp-modal-logo { width: 132px; height: 104px; display: grid; place-items: center; padding: 10px; border-radius: 14px; background: #fff; border: 2px solid var(--sp-gold); }
+.sp-modal-logo { flex: none; width: 132px; height: 120px; display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 14px; background: #fff; border: 2px solid var(--sp-gold); }
 .sp-eyebrow { margin: 0; color: var(--sp-gold); font-size: 13px; font-weight: 600; letter-spacing: .4px; }
 .sp-modal-body { padding: 18px 22px 6px; display: grid; gap: 16px; }
 .sp-modal-body h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; color: var(--sp-navy); display: flex; align-items: center; gap: 8px; }
@@ -71,7 +73,7 @@
 .sp-modal-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 22px 20px; }
 @media (max-width: 520px) {
   .sp-modal-head { grid-template-columns: 1fr; justify-items: start; padding: 18px 58px 16px 16px; }
-  .sp-modal-logo { width: 120px; height: 90px; }
+  .sp-modal-logo { width: 120px; height: 110px; }
   .sp-modal-body { padding: 16px 16px 4px; }
   .sp-modal-foot { padding: 14px 16px 18px; }
   .sp-modal-foot > *, .sp-links > * { flex: 1 1 100%; justify-content: center; }
@@ -100,7 +102,7 @@
   background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #fff2c2, var(--sp-gold) 45%, var(--sp-gold-2)) border-box; border: 2.5px solid transparent;
   box-shadow: 0 8px 20px #06194c1f; transition: transform .2s ease, box-shadow .2s ease; color: #092456; }
 .sp-tile:is(:hover, :focus-visible) { transform: translateY(-3px); box-shadow: 0 14px 28px #06194c33, 0 0 0 3px #1f6fe033; outline: none; }
-.sp-tile-logo { width: 100%; height: 120px; display: grid; place-items: center; }
+.sp-tile-logo { width: 100%; height: 120px; display: flex; align-items: center; justify-content: center; }
 .sp-tile-logo img { max-height: 110px; }
 .sp-tile-name { font-weight: 600; font-size: 16px; line-height: 1.35; }
 .sp-tile-more { font-size: 13px; font-weight: 600; color: var(--sp-gold-ink); border-bottom: 2px solid var(--sp-gold); }
@@ -133,7 +135,7 @@
 .sp-edit.is-open { border-color: var(--sp-gold); box-shadow: 0 8px 20px #06194c1a; }
 .sp-edit-row { display: grid; grid-template-columns: 34px 96px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; }
 .sp-edit-no { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--sp-navy); color: var(--sp-gold); font-weight: 600; font-size: 14px; }
-.sp-edit-logo { width: 96px; height: 58px; display: grid; place-items: center; padding: 4px; border-radius: 10px; border: 1.5px solid #e2d3a4; background: #fff; }
+.sp-edit-logo { width: 96px; height: 58px; display: flex; align-items: center; justify-content: center; padding: 4px; border-radius: 10px; border: 1.5px solid #e2d3a4; background: #fff; }
 .sp-edit-name { display: grid; min-width: 0; } .sp-edit-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sp-edit-name small { color: #5b6f8f; font-size: 13px; }
 .sp-edit-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
