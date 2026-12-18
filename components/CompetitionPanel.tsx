@@ -103,13 +103,19 @@ export default function CompetitionPanel({ children, directoryHeading, pageContr
         img.loading = "eager";
         return Promise.race([img.decode().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 4000))]);
       }));
+      // A remote photo can decode on screen but still fail while embedding into the exported SVG.
+      // Use the approved neutral avatar rather than an empty square in that case.
+      const imagePlaceholder = await fetch("/avatars/go-approved-portrait.svg", { signal: AbortSignal.timeout(5000) })
+        .then(response => { if (!response.ok) throw new Error("Avatar unavailable"); return response.text(); })
+        .then(svg => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`)
+        .catch(() => "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23dfe9f6'/%3E%3C/svg%3E");
       const { toCanvas } = await import("html-to-image");
       const width = Math.max(root.clientWidth, root.scrollWidth);
       const height = root.scrollHeight;
       const canvas = await toCanvas(root, {
         width, height, backgroundColor: "#ffffff", pixelRatio: Math.min(2, 16000 / Math.max(width, height)),
         style: { height: `${height}px`, maxHeight: "none", overflow: "visible" },
-        imagePlaceholder: "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='5'%3E%3Crect width='4' height='5' fill='%23dfe9f6'/%3E%3C/svg%3E",
+        imagePlaceholder,
         filter: node => !(node instanceof HTMLElement && (node.dataset.exportIgnore === "true" || (!includePhotos && node.dataset.athletePhoto === "true"))),
       });
       track("report_download", { detail: { format, title: title.slice(0, 80), photos: includePhotos } });
