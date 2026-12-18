@@ -7,3 +7,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 # Approved results presentation
 
 The owner approved the shared results pattern on 6 December 2026. Read `docs/results-pattern.md` before changing competition results UI. Use `ResultsContent`/`EventResults` from `components/ResultsPattern.tsx` for athlete standings across news, live events, archives and organizer reports. Keep four card columns and the default fitted full wall list; do not implement page-specific alternatives.
+
+# News workflow
+
+Before adding, editing or checking site news, read `docs/NEWS_WORKFLOW_V2.md` (shared by ChatGPT and Claude). News lives in `public.gt_site_news_v1`; never hard-code news items in code.
