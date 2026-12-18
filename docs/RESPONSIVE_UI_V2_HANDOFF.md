@@ -150,3 +150,23 @@ The owner explicitly authorized immediate website publication after the assistan
 - Previous Production deployment retained for rollback: `dpl_BJWjBbHyad3NYLDzzE43jMs2f5a3`.
 - Build READY; `go-competition.vercel.app` alias verified to resolve to `dpl_8yGuYEGQJz1XiQZ1BtyPQbxB5MNv`.
 - Live Production browser check: new compact layout and summary present; Wallist active by default with 23 athlete rows; cards secondary; pairings separate with 11 boards and round-document controls; no document horizontal overflow at desktop viewport. Previous five-width Preview QA remains documented above.
+
+## Homepage proportions follow-up — 18 December 2026
+
+Owner asked to implement the review of the three homepage screenshots.
+UI commit: `1f14eacf23731a07d9b05a62936ce48894267b71`.
+Preview: `dpl_2paNcuFL4YDSRsBgTencSe4Lwmgh`, READY.
+URL: https://go-competition-o5pw9bjd3-sawitree2168-sys.vercel.app/
+
+- Consolidated HomeNews rules; three columns remain, news artwork 16:9, new-dan photos square with contain; three-line headlines and footer dates.
+- Removed the inline TournamentList style block and conflicting desktop news overrides; section/control proportions live in scoped directory CSS.
+- Event directory has one card frame, compact 12px padding, 18px mobile title, wrapped status controls and 44px controls; search/select retain 16px text.
+- Archive album and results links share an outer card without nested anchors. Increased narrow-screen title/metadata legibility.
+- Fixed mobile nav height and active-tab sizing; retained safe-area body spacing.
+- Added home/directory and 430px options to the existing real-page review iframe.
+
+Validation: ESLint and TypeScript passed; local Next production build passed; remote Preview READY; all seven source Git blob hashes match local bytes. Scoped connector fetch of Preview homepage returned HTTP 200.
+No database or athlete/result writes. No Production deployment for this follow-up.
+
+BLOCKED: browser redirects Preview requests to generic vercel.com authentication. Automatic approval review denied that origin because unrelated account information could be exposed. A scoped, temporary Preview alias link still redirected and was denied. Stop automatic browser/auth retries; user authorization for that sign-in scope is needed before further browser QA. Local Chromium is unavailable and official Playwright browser download returned 403; local dev server cannot be reached from the remote browser.
+Do not claim the 360/390/430/820/1440px visual checks passed for this commit. Production stays on the previous reviewed release until those checks can be completed. Do not disable deployment protection.
