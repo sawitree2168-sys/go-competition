@@ -136,34 +136,7 @@ export async function TournamentList({ current }: { current: string }) {
             <div className="mt-8"><PosterArchive events={archive} home compactOnMobile preview={current === "/"} /></div>
             {current === "/" && <SubmitResultsBanner className="my-5" />}
             {current === "/" && <AlbumStrip />}
-            <style>{`
-              .gt-directory .gt-schedule-block #event-results,
-              .gt-directory #poster-archive > header {
-                display:flex; align-items:center;justify-content:space-between;flex-wrap:wrap;
-                gap:8px; margin:0 0 14px;padding:8px 14px;min-height:50px;
-                background:#143d78;color:white;border-radius:12px 12px 0 0;border-bottom:2px solid #e9b845;
-              }
-              .gt-directory #poster-archive > header h2,
-              .gt-directory .gt-schedule-block #event-results h2 {
-                font-size:clamp(15px,1.4vw,18px)!important;background:none!important;color:white!important;
-                margin:0!important;padding:0!important;box-shadow:none;border:0;line-height:1.5;
-              }
-              .gt-directory #poster-archive > header a{background:white!important;color:#143d78!important;min-height:34px!important;font-size:14px!important;padding:4px 10px!important}
-              .gt-directory .gt-schedule-block .gt-directory-tools{margin:0 0 14px}
-              .gt-directory .gt-schedule-block .gt-event-grid{border-radius:12px}
-              @media(min-width:761px){
-                .gt-directory .gt-schedule-block .gt-event-grid > li.gt-event-card:only-child {
-                  grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,28%) 1fr;gap:20px;align-items:center;padding:16px;
-                }
-                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-poster-link{width:100%;height:auto;aspect-ratio:16/9}
-                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-poster-link > div{height:100%;aspect-ratio:16/9}
-                .gt-directory .gt-schedule-block .gt-event-card:only-child .gt-event-action{max-width:270px}
-              }
-              @media(max-width:600px){
-                .gt-directory #poster-archive > header,.gt-directory .gt-schedule-block #event-results{padding:7px 8px;gap:4px}
-                .gt-directory #poster-archive > header a{font-size:11px!important;padding:3px 5px!important}
-              }
-            `}</style>
+
           </div>
 
           <SiteFooter/>

@@ -108,7 +108,7 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
      <footer>คะแนน <b>{fmt(player.points??player.wins)}</b><span>SOS {fmt(player.sos)}</span></footer>
     </article>)}
    </div>:<div className={styles.wall} data-results-view="wall">
-    <p className={styles.hint}>เริ่มต้นแบบพอดีจอ เห็นทุกคอลัมน์ • กด + เพื่ออ่านใหญ่ขึ้น หรือดูเต็มจอ</p>
+    <p className={styles.hint} data-export-ignore="true">เริ่มต้นแบบพอดีจอ เห็นทุกคอลัมน์ • กด + เพื่ออ่านใหญ่ขึ้น หรือดูเต็มจอ</p>
     <FitZoom minWidth={1050}>
      <table aria-label={`ผลการแข่งขันครบทุกคอลัมน์ ${story.division}`}>
       <colgroup><col style={{width:65}}/><col style={{width:300}}/><col style={{width:75}}/><col style={{width:65}}/><col style={{width:65}}/>{rounds.map(n=><col key={n} style={{width:70}}/>)}<col style={{width:75}}/><col style={{width:75}}/></colgroup>

@@ -31,14 +31,14 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
     { label: "อัตราชนะ", value: history?.win_percent == null ? "—" : `${history.win_percent.toLocaleString("th-TH")}%`, icon: "rate", tone: "gold" },
   ];
   const items: Item[] = [
-    { label: "ประวัติ", sub: "การแข่งขัน", href: historyHref, icon: "history" },
+    { label: "ประวัติ", sub: "การแข่งขัน", href: historyHref && `${historyHref}#rounds`, icon: "history" },
     { label: "ผลงาน", sub: "และรางวัล", href: historyHref, icon: "achievement" },
     { label: "ใบประกาศ", href: competitionProfile ? `${competitionProfile}#athlete-certificates` : publicHistory ? `${publicHistory}#athlete-certificates` : null, icon: "certificate" },
     { label: "เงินรางวัล", href: "/account/prizes", icon: "prize" },
     { label: "บัญชีรับเงิน", href: "/account/prizes", icon: "bank" },
     { label: "เอกสาร", href: "/account/payouts", icon: "document" },
     { label: "สังกัด", sub: "และบทบาท", href: "#v3-affiliation", icon: "team" },
-    { label: "Portfolio", sub: "แฟ้มสะสม|ผลงาน", href: historyHref, icon: "portfolio" },
+    { label: "Portfolio", sub: "เร็ว ๆ นี้", href: null, icon: "portfolio" },
   ];
   const rankText = rank || "—";
   const rankSize = rankText.length <= 3 ? "l" : rankText.length <= 5 ? "m" : "s";
@@ -47,7 +47,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
   const tile = (i: Item, cls: string) => {
     const body = <><V3Icon name={i.icon} /><span className="v3-tile-label">{i.label}{i.sub && <><br /><span>{i.sub.split("|").map((w) => <span key={w} className="v3-nb">{w}</span>)}</span></>}</span></>;
     return i.href ? <Link key={i.icon} href={i.href} className={cls}>{body}</Link>
-      : <span key={i.icon} className={cls} aria-disabled="true" title="ยังไม่มีข้อมูล">{body}</span>;
+      : <span key={i.icon} className={cls} aria-disabled="true" title={i.icon === "portfolio" ? "กำลังจัดทำ" : "ยังไม่มีข้อมูล"}>{body}</span>;
   };
 
   return (
@@ -91,7 +91,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
           <section className="v3-stats" aria-labelledby="my-competition-stats">
             <h2 id="my-competition-stats"><V3Icon name="chart" />สถิติการแข่งขัน</h2>
             <dl>{metrics.map((m) => <div key={m.icon} data-tone={m.tone}><V3Icon name={m.icon} /><dd>{m.value}</dd><dt>{m.label}</dt></div>)}</dl>
-            <p className="v3-note">ปี 2569 · จากผลที่ตรวจสอบแล้ว{history && history.draws > 0 ? ` · เสมอ ${history.draws} เกม` : ""}</p>
+            <p className="v3-note">ทุกปี · จากผลที่ตรวจสอบแล้ว{history && history.draws > 0 ? ` · เสมอ ${history.draws} เกม` : ""}</p>
           </section>
           <nav className="v3-menu" aria-label="เมนูนักกีฬา">{items.map((i) => tile(i, "v3-tile"))}</nav>
         </div>

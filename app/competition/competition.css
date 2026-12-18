@@ -183,3 +183,91 @@
 .cd-banner-band-inner a.cd-album-btn{margin-left:.6rem}
 @media(max-width:640px){.cd-banner-band-inner a.cd-album-btn{margin-left:0;width:100%;justify-content:center}}
 .cd-hero-copy a.cd-album-btn{margin-top:.6rem}
+
+/* Responsive UI V2: compact shared event workspace; full artwork remains visible. */
+.cd-dashboard .cd-content{max-width:1656px;padding:18px 24px 28px}
+.cd-dashboard .cd-stat-grid{gap:10px;margin:0 0 14px}
+.cd-dashboard .cd-stat-grid>div{min-height:64px;height:auto;padding:10px 14px;border-radius:10px;gap:10px}
+.cd-dashboard .cd-stat-grid small{font-size:12px;min-height:0;line-height:1.5}
+.cd-dashboard .cd-stat-grid strong{font-size:22px;min-height:0;margin:0;padding:0;line-height:1.5}
+.cd-dashboard .cd-stat-grid em{font-size:12px}
+.cd-dashboard .cd-stat-grid .cd-stat-announcement{font-size:13px;line-height:1.5;white-space:normal}
+.cd-dashboard .cd-stat-grid svg{width:26px;height:26px}
+.cd-dashboard .cd-section-line{margin:10px 0;gap:8px;flex-wrap:wrap}
+.cd-dashboard .cd-section-line h2{font-size:16px}
+.cd-dashboard .cd-division-filter{padding:10px 12px;margin-bottom:12px;gap:10px;border-radius:10px}
+.cd-dashboard .cd-division-filter label{font-size:13px}
+.cd-dashboard .cd-division-filter select{flex:0 1 300px;min-width:0;min-height:44px;font-size:16px;padding:6px 10px}
+.cd-dashboard .cd-tools{display:flex;align-items:end;gap:10px;margin:0 0 12px}
+.cd-dashboard .cd-tools label{min-width:0}
+.cd-dashboard .cd-search{flex:1 1 260px}
+.cd-dashboard .cd-filter{flex:0 1 190px}
+.cd-dashboard .cd-tools input,.cd-dashboard .cd-tools select{min-height:44px;font-size:16px;padding:7px 10px;border-radius:8px}
+.cd-dashboard .cd-tools label>span{font-size:12px;line-height:1.5}
+.cd-dashboard .gt-report-buttons{gap:8px;margin-bottom:10px}
+.cd-dashboard .gt-report-buttons button{flex:0 1 auto;min-height:44px;padding:7px 12px;font-size:13px;border-width:1px;border-radius:8px;box-shadow:none}
+.cd-dashboard .cd-banner-band-inner{padding:9px 16px;gap:7px 12px}
+.cd-dashboard .cd-banner-band-inner p{font-size:14px;line-height:1.5}
+.cd-dashboard .cd-banner-band-inner a{font-size:12px}
+@media(max-width:760px){
+ .cd-dashboard .cd-content{padding:12px}
+ .cd-dashboard .cd-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+ .cd-dashboard .cd-stat-grid>div{flex-direction:row;text-align:left;padding:8px 10px;min-height:58px}
+ .cd-dashboard .cd-stat-grid small,.cd-dashboard .cd-stat-grid strong{justify-content:flex-start}
+ .cd-dashboard .cd-stat-grid small{font-size:11px}
+ .cd-dashboard .cd-stat-grid strong{font-size:18px}
+ .cd-dashboard .cd-stat-grid .cd-stat-announcement{font-size:11px}
+ .cd-dashboard .cd-stat-grid svg{width:22px;height:22px;flex:none}
+ .cd-dashboard .cd-division-filter{flex-direction:row;align-items:center;padding:8px 10px}
+ .cd-dashboard .cd-division-filter label{flex:none;font-size:12px}
+ .cd-dashboard .cd-division-filter select{flex:1}
+ .cd-dashboard .cd-tools{flex-wrap:wrap;gap:8px}
+ .cd-dashboard .cd-search{flex-basis:100%}
+ .cd-dashboard .cd-filter{flex:1 1 120px;min-width:0}
+ .cd-dashboard .cd-banner-band-inner p{font-size:12px}
+ .cd-dashboard .cd-banner-band-inner a.cd-album-btn{width:auto;min-height:36px;padding:5px 10px}
+}
+
+/* Visual acceptance pass: bring the actual round into view sooner. */
+.cd-dashboard .cd-event-summary,.cd-dashboard .cd-round-documents{border:1px solid #c6d8ed;background:#fff;border-radius:9px;margin:0 0 10px;color:#173f73}
+.cd-event-summary>summary,.cd-round-documents>summary{cursor:pointer;min-height:44px;padding:10px 12px;font-size:12px;font-weight:500;line-height:1.8}
+.cd-event-summary>summary:focus-visible,.cd-round-documents>summary:focus-visible{outline:3px solid #d8ad36;outline-offset:2px}
+.cd-dashboard .cd-event-summary .cd-stat-grid{margin:0;padding:0 10px 10px}
+.cd-dashboard .cd-round-documents .gt-report-buttons{padding:0 10px 10px;margin:0}
+.cd-dashboard .cd-section-line{margin:6px 0 8px;align-items:center}
+.cd-dashboard .cd-section-line h2{font-size:13px}
+.cd-dashboard .cd-live-status{gap:6px;font-size:11px}
+.cd-dashboard .cd-event-hero.cd-has-banner>picture{background:linear-gradient(110deg,#eaf4ff,#dcecff,#eaf4ff)}
+.cd-dashboard .cd-banner-img{max-height:180px;object-fit:contain}
+.cd-dashboard .cd-banner-band-inner{gap:5px 12px;padding:7px 12px}
+.cd-dashboard .cd-banner-band-inner p{font-size:12px}
+.cd-dashboard .cd-banner-band-inner a.cd-album-btn{min-height:36px;font-size:12px;border-width:1px;padding:4px 10px}
+@media(max-width:760px){
+ .cd-dashboard .cd-content{padding-top:10px}
+ .cd-dashboard .cd-tools{flex-wrap:wrap;gap:8px}
+ .cd-dashboard .cd-tools .cd-search{flex:1 1 160px}
+ .cd-dashboard .cd-tools .cd-filter{flex:1 1 110px;min-width:0}
+ .cd-dashboard .cd-banner-band-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+ .cd-dashboard .cd-banner-band-inner p{grid-column:1/-1;width:auto;margin:0;font-size:11px}
+ .cd-dashboard .cd-banner-band-inner .cd-event-status{grid-column:1/-1;justify-self:start}
+ .cd-dashboard .cd-banner-band-inner a{margin:0!important;font-size:11px}
+ .cd-dashboard .cd-banner-band-inner a.cd-album-btn{min-height:36px;width:auto;font-size:11px;padding:4px 8px}
+ .cd-dashboard .cd-section-line{flex-wrap:nowrap;gap:8px}
+ .cd-dashboard .cd-section-line h2{font-size:12px}
+ .cd-dashboard .cd-live-status>span{max-width:115px;font-size:10px}
+}
+.cd-dashboard .cd-event-summary[open] .cd-stat-grid{display:grid}
+
+/* A balanced desktop banner: complete artwork beside event details, without empty side gutters. */
+@media(min-width:761px){
+ .cd-dashboard .cd-event-hero.cd-has-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+ .cd-dashboard .cd-event-hero.cd-has-banner>picture{display:flex;align-items:center;background:#eaf4ff}
+ .cd-dashboard .cd-banner-img{max-height:none;width:100%;height:auto;object-fit:contain}
+ .cd-dashboard .cd-banner-band{display:flex;align-items:center;border-bottom:0;border-left:1px solid #dbb854}
+ .cd-dashboard .cd-banner-band-inner{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px 20px;margin:0;width:100%}
+ .cd-dashboard .cd-banner-band-inner h1.sr-only{position:static;width:auto;height:auto;overflow:visible;clip:auto;white-space:normal;padding:0;margin:0;font-size:clamp(18px,1.6vw,25px);line-height:1.4}
+ .cd-dashboard .cd-banner-band-inner p{font-size:13px}
+ .cd-dashboard .cd-banner-band-inner a{margin-left:0}
+}
+.cd-dashboard .cd-event-summary{margin-top:14px}
+@media(min-width:761px){.cd-dashboard .cd-banner-band-inner h1.sr-only{clip-path:none}}
