@@ -9,7 +9,8 @@ import ShareButton from "./_ui/ShareButton";
 import DivisionSeats, { type SeatRow } from "./_ui/DivisionSeats";
 import PosterViewer from "@/components/PosterViewer";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
-import { loadEventPage, publicDb } from "./_ui/data";
+import { OpenChatButton } from "@/components/LiveMatchStatus";
+import { loadEventPage, loadLiveStatus, publicDb } from "./_ui/data";
 import { divisionKey, divisionLabel, thaiDate } from "@/lib/division-display";
 import { seatStatus, seatSummary, registrationWindow } from "@/lib/event-dashboard.mjs";
 import { thaiShort } from "@/lib/application-changes.mjs";
@@ -45,11 +46,12 @@ function Accordion({ icon, title, sub, id, children }: { icon: Parameters<typeof
 export default async function TournamentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = publicDb();
-  const [{ event, divisions, entrants }, pol, refund] = await Promise.all([
+  const [{ event, divisions, entrants }, pol, refund, liveStatus] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
     db ? db.from("gt_tournaments").select("full_refund_through_date,refund_policy_text").eq("id", id).maybeSingle()
       .then((r) => (r.error ? null : (r.data as { full_refund_through_date: string | null; refund_policy_text: string | null } | null)), () => null) : null,
+    loadLiveStatus(db, id),
   ]);
 
   if (!event) {
@@ -160,6 +162,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
         )}
 
         <main className="relative mx-auto max-w-6xl px-3 sm:px-4">
+          <OpenChatButton url={liveStatus?.settings.openchat_url} name={liveStatus?.settings.openchat_name} className="mt-4" />
           {/* Totals */}
           <div className="mt-6 flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-3 text-2xl font-bold">ภาพรวมการสมัคร<span aria-hidden="true" className="h-[3px] w-10 rounded-full bg-[#e9c46a]" /></h2>

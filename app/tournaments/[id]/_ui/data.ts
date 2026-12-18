@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { divisionKey, divisionSortValue } from "@/lib/division-display";
+import type { LiveStatusData } from "@/components/LiveMatchStatus";
 
 /** Seconds a public read may be served from cache. Results and entrant syncs appear within this window. */
 export const PUBLIC_CACHE_SECONDS = 30;
@@ -98,6 +99,15 @@ export async function loadEventPage(db: SupabaseClient | null, id: string) {
     if (e instanceof PublicReadError) throw e;
     return empty;
   }
+}
+
+/** Public progress counts and OpenChat link of an event. Null (nothing shown) when it can't be read, so it never breaks a page. */
+export async function loadLiveStatus(db: SupabaseClient | null, id: string): Promise<LiveStatusData | null> {
+  if (!db) return null;
+  try {
+    const { data, error } = await db.rpc("gt_public_live_status_v1", { p_tournament: id });
+    return error ? null : (data as LiveStatusData | null);
+  } catch { return null; }
 }
 
 /** Everything the division page needs, fetched in a single parallel round trip. */

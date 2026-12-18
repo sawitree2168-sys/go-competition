@@ -1,6 +1,6 @@
 import Link from "next/link";
 import CompetitionDashboard, { type DashboardDivision } from "@/components/CompetitionDashboard";
-import { loadEventPage, loadDivisionPage, publicDb } from "../_ui/data";
+import { loadEventPage, loadDivisionPage, loadLiveStatus, publicDb } from "../_ui/data";
 import { albumsForEvent } from "@/lib/photo-albums";
 import "@/app/competition/competition.css";
 
@@ -26,6 +26,6 @@ export default async function EventCompetition({ params }: { params: Promise<{ i
       standingsAvailable: page.standingsAvailable, fingerprint: fingerprint?.error ? null : fingerprint?.data as string | null ?? null,
       announcements: page.announcements };
   }));
-  const albums = await albumsForEvent(event.title, event.event_date ?? null);
-  return <CompetitionDashboard event={event} divisions={data} entrants={entrants} initialTab={initialTab} albumUrl={albums[0]?.drive_url ?? null} />;
+  const [albums, liveStatus] = await Promise.all([albumsForEvent(event.title, event.event_date ?? null), loadLiveStatus(db, id)]);
+  return <CompetitionDashboard event={event} divisions={data} entrants={entrants} liveStatus={liveStatus} initialTab={initialTab} albumUrl={albums[0]?.drive_url ?? null} />;
 }
