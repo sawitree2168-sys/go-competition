@@ -17,7 +17,7 @@ export default function HomeNews({items}:{items:Notice[]}) {
  const [year,setYear]=useState("");
  const [month,setMonth]=useState("");
  const [expanded,expand]=useState(false);
- useEffect(()=>{try{if(localStorage.getItem(key)==="list")setList(true)}catch{}},[]);
+ useEffect(()=>{try{if(localStorage.getItem(key)==="list")queueMicrotask(()=>setList(true))}catch{}},[]);
  const pageSize=12;
  const years=Array.from(new Set(items.map(n=>n.date.slice(0,4))));
  const rows=items.filter(n=>(category==="ทั้งหมด"||category===n.label)&&(!month||month===n.date.slice(5,7))&&n.date.startsWith(year));

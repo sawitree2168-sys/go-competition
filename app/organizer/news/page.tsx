@@ -54,11 +54,17 @@ function NewsAdmin() {
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [backup, setBackup] = useState<{ last: string | null; items: Map<string, Backup> } | null>(null);
 
   const load = useCallback(async () => {
     const r = await staffDb()!.from("gt_site_news_v1").select(NEWS_COLUMNS).is("deleted_at", null).limit(1000);
     if (r.error) { setNote({ text: "เปิดรายการข่าวไม่ได้: " + r.error.message, bad: true }); return; }
     setPosts(sortPosts((r.data ?? []).map(x => normalizePost(x as Record<string, unknown>))));
+    const b = await staffDb()!.rpc("gt_admin_news_backup_v1");
+    if (!b.error && b.data) {
+      const d = b.data as { last_backup_at: string | null; items: Backup[] };
+      setBackup({ last: d.last_backup_at, items: new Map(d.items.map(i => [i.news_id, i])) });
+    }
   }, []);
   useEffect(() => { if (allowed) queueMicrotask(load); }, [allowed, load]);
 
@@ -80,6 +86,8 @@ function NewsAdmin() {
     const link = linkFromInput(d.link_url ?? ""), cover = imageFromInput(d.cover_url ?? "");
     if (link === null) { setNote({ text: "ลิงก์อ่านเพิ่มเติมต้องขึ้นต้นด้วย https:// หรือ / (หน้าในเว็บ)", bad: true }); return; }
     if (cover === null) { setNote({ text: "ภาพปกต้องเป็นไฟล์ที่อัปโหลด ลิงก์ Google Drive หรือลิงก์ https://", bad: true }); return; }
+    const twin = posts.find(p => p.id !== d.id && sameTitle(p.title, title));
+    if (twin && !confirm(`มีข่าวหัวข้อเดียวกันอยู่แล้ว (“${twin.title}” · ${STATUS_LABEL[twin.status]})\nต้องการบันทึกข่าวนี้ต่อหรือไม่?`)) return;
     const sections: NewsSection[] = [];
     for (const s of d.sections) {
       const image = imageFromInput(s.image);
@@ -102,6 +110,19 @@ function NewsAdmin() {
   }
 
   const shown = posts.filter(p => filter === "all" || p.status === filter);
+  const dupOf = duplicates(posts);
+  async function retry(p: NewsPost) {
+    setBusy(true); setNote(null);
+    const r = await staffDb()!.rpc("gt_admin_news_backup_retry_v1", { p_news: p.id });
+    setBusy(false);
+    setNote(r.error ? { text: "สั่งลองใหม่ไม่สำเร็จ: " + r.error.message, bad: true } : { text: "ใส่คิวสำรองใหม่แล้ว · ตัวสำรองจะทำงานภายในประมาณ 5 นาที" });
+    await load();
+  }
+  async function copyLink(p: NewsPost) {
+    const url = location.origin + postHref(p);
+    try { await navigator.clipboard.writeText(url); setNote({ text: "คัดลอกลิงก์ข่าวแล้ว: " + url }); }
+    catch { prompt("คัดลอกลิงก์ข่าว", url); }
+  }
   return (
     <div className="mx-auto max-w-6xl space-y-5 px-3 py-6 sm:px-6">
       <header className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border-2 border-[#d6ac4c] bg-[linear-gradient(135deg,#0a2759,#1459a8)] p-5 text-white">
@@ -123,6 +144,8 @@ function NewsAdmin() {
           <div className="site-operation-nav" role="group" aria-label="กรองสถานะ">
             {(["all", "published", "draft", "hidden"] as const).map(k => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{k === "all" ? "ทั้งหมด" : STATUS_LABEL[k]} ({counts[k]})</button>)}
           </div>
+          <BackupBanner backup={backup} />
+          {dupOf.size > 0 && <p role="alert" className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3 font-semibold text-amber-900">⚠️ พบข่าวที่อาจซ้ำกัน {dupOf.size} รายการ (หัวข้อหรือภาพปกเดียวกัน) — ตรวจรายการที่มีป้าย “อาจซ้ำ” แล้วลบหรือซ่อนรายการที่ไม่ใช้</p>}
           {!shown.length && <p className="gt-card p-8 text-center">ยังไม่มีข่าวในหมวดนี้ — กด “+ เพิ่มข่าวใหม่”</p>}
           {shown.map(p => <article key={p.id} className="gt-card grid gap-3 p-3 sm:grid-cols-[180px_1fr]">
             <img src={p.cover_url || DEFAULT_COVER} alt="" className="aspect-video w-full rounded-xl border border-[var(--gt-line)] bg-blue-50 object-cover" />
@@ -132,6 +155,8 @@ function NewsAdmin() {
                 {p.pinned && <span className="rounded-full bg-[#ffe27a] px-3 py-0.5 font-bold text-[#0b3a8c]">📌 ปักหมุด</span>}
                 <span className="rounded-full bg-blue-50 px-3 py-0.5 text-blue-900">{CATEGORY_LABEL[p.category]}</span>
                 <span className="text-slate-600">{thaiDate(p.news_date)}</span>
+                <BackupChip b={backup?.items.get(p.id)} />
+                {dupOf.has(p.id) && <span className="rounded-full bg-amber-200 px-3 py-0.5 font-bold text-amber-900">⚠️ อาจซ้ำกับ “{dupOf.get(p.id)}”</span>}
               </div>
               <h2 className="text-lg font-bold leading-snug text-[#0b2f66]">{p.title}</h2>
               {p.summary && <p className="line-clamp-2 text-sm text-slate-600">{p.summary}</p>}
@@ -142,6 +167,10 @@ function NewsAdmin() {
                   : <button disabled={busy} className="gt-outline-btn min-h-11 px-4 font-semibold" onClick={() => patch(p, { status: "hidden" }, "ซ่อนข่าวแล้ว")}>ซ่อน</button>}
                 <button disabled={busy} className="gt-outline-btn min-h-11 px-4 font-semibold" onClick={() => patch(p, { pinned: !p.pinned }, p.pinned ? "เลิกปักหมุดแล้ว" : "ปักหมุดแล้ว (แสดงเป็นข่าวแรก)")}>{p.pinned ? "เลิกปักหมุด" : "📌 ปักหมุด"}</button>
                 {p.status === "published" && <Link href={postHref(p)} target="_blank" className="gt-outline-btn inline-flex min-h-11 items-center px-4 font-semibold">ดูบนเว็บ ↗</Link>}
+                <button disabled={busy} className="gt-outline-btn min-h-11 px-4 font-semibold" onClick={() => copyLink(p)}>🔗 คัดลอกลิงก์</button>
+                {(() => { const b = backup?.items.get(p.id); const href = b?.folder_id ? `https://drive.google.com/drive/folders/${b.folder_id}` : p.cover_url || null;
+                  return href && <a href={href} target="_blank" rel="noopener noreferrer" className="gt-outline-btn inline-flex min-h-11 items-center px-4 font-semibold">{b?.folder_id ? "📁 เปิดภาพใน Drive ↗" : "🖼 เปิดภาพต้นฉบับ ↗"}</a>; })()}
+                {(backup?.items.get(p.id)?.failed ?? 0) > 0 && <button disabled={busy} className="min-h-11 rounded-xl border border-amber-400 bg-amber-50 px-4 font-semibold text-amber-900" onClick={() => retry(p)}>↻ ลองสำรองใหม่</button>}
                 <button disabled={busy} className="min-h-11 rounded-xl border border-red-300 px-4 font-semibold text-red-700" onClick={() => { if (confirm(`ลบข่าว “${p.title}” ?\nข่าวจะหายจากหน้าเว็บและรายการนี้`)) void patch(p, { deleted_at: new Date().toISOString(), status: "hidden", pinned: false }, "ลบข่าวแล้ว"); }}>ลบ</button>
               </div>
             </div>
@@ -236,4 +265,35 @@ function Editor({ d, set, preview, setPreview, busy, setBusy, setNote, onSave, o
     <p className="text-sm text-slate-600">ภาพที่อัปโหลดย่อเป็น WebP อัตโนมัติ และเก็บเป็นระเบียบในคลังภาพเว็บไซต์ news/ปี/รหัสข่าว · ภาพที่อยู่ใน Google Drive (แชร์ “ทุกคนที่มีลิงก์”) วางลิงก์ได้เลย</p>
     {actions}
   </section>;
+}
+
+type Backup = { news_id: string; total: number; done: number; failed: number; pending: number; folder_id: string | null; cover_file_id: string | null; error: string | null };
+
+const normTitle = (t: string) => t.replace(/[\s"'“”‘’!?.,:;()\-–—]/g, "").toLowerCase();
+function sameTitle(a: string, b: string) { return normTitle(a) === normTitle(b); }
+/** Posts sharing a title or a cover image with another post → id → the other post's title. */
+function duplicates(posts: NewsPost[]): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const a of posts) for (const b of posts) {
+    if (a.id === b.id || out.has(a.id)) continue;
+    if (sameTitle(a.title, b.title) || (a.cover_url && a.cover_url === b.cover_url)) out.set(a.id, b.title);
+  }
+  return out;
+}
+
+function BackupChip({ b }: { b?: Backup }) {
+  if (!b || b.total === 0) return <span className="rounded-full bg-slate-100 px-3 py-0.5 text-slate-600">ไม่มีภาพให้สำรอง</span>;
+  if (b.failed > 0) return <span title={b.error ?? ""} className="rounded-full bg-red-100 px-3 py-0.5 font-bold text-red-800">Drive: สำรองไม่สำเร็จ {b.failed} ภาพ</span>;
+  if (b.done >= b.total) return <span className="rounded-full bg-green-100 px-3 py-0.5 font-bold text-green-800">Drive: สำรองครบ {b.done}/{b.total} ✓</span>;
+  return <span className="rounded-full bg-sky-100 px-3 py-0.5 font-bold text-sky-800">Drive: รอสำรอง {b.total - b.done} ภาพ</span>;
+}
+
+function BackupBanner({ backup }: { backup: { last: string | null; items: Map<string, Backup> } | null }) {
+  if (!backup) return null;
+  const waiting = [...backup.items.values()].reduce((n, b) => n + Math.max(0, b.total - b.done), 0);
+  if (!waiting) return <p className="rounded-xl border border-green-300 bg-green-50 p-3 text-sm text-green-900">✓ ภาพข่าวทั้งหมดสำรองไว้ใน Google Drive (03 NEWS &amp; ARTICLES) แล้ว</p>;
+  return <p className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm text-sky-900">
+    ภาพรอสำรองเข้า Google Drive {waiting} ภาพ · {backup.last ? `สำรองล่าสุด ${new Date(backup.last).toLocaleString("th-TH")}` : "ตัวสำรองยังไม่เคยทำงาน"}
+    {" — ถ้าเกินครึ่งชั่วโมงแล้วยังไม่ขึ้น ให้ตรวจตัวสำรอง (Apps Script setupNews) ตามคู่มือ docs/NEWS_WORKFLOW_V2.md"} · ข่าวบนเว็บแสดงตามปกติระหว่างรอ
+  </p>;
 }
