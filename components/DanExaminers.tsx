@@ -1,5 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { athletePhotoSource } from "@/lib/athlete-photo.mjs";
+import { athletePortrait } from "@/lib/athlete-portraits";
 
 export type NewsExam = { dan: number | null; level: string | null; profile: string | null; examiners: { role: string; name: string; dan: number | null; level: string | null; photo: string | null }[] };
 const FACE = "/avatars/go-approved-square.svg";
@@ -22,7 +24,7 @@ export default function DanExaminers({ name, date, exam, onClose }: { name: stri
       <ol className="m-0 grid list-none gap-2 p-2.5 md:grid-cols-3">
         {exam.examiners.map((e, i) => (
           <li key={e.role} className="flex items-center gap-3 rounded-lg border border-[#c3d4ed] bg-[#f5f9ff] p-2">
-            <img src={e.photo || FACE} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-full border-2 border-[#d4a634] bg-[#edf4fe] object-cover" onError={(ev) => { if (!ev.currentTarget.src.endsWith(FACE)) ev.currentTarget.src = FACE; }} />
+            <img src={athletePhotoSource(e.photo || athletePortrait(e.name) || FACE)} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-full border-2 border-[#d4a634] bg-[#edf4fe] object-cover" onError={(ev) => { if (!ev.currentTarget.src.endsWith(FACE)) ev.currentTarget.src = FACE; }} />
             <span className="min-w-0 leading-snug">
               <span className="block text-sm text-[#41556f]"><b className="text-[#17643a]">✓ รอบที่ {i + 1}</b> ({e.role})</span>
               <b className="block break-words text-base">{e.name}</b>
