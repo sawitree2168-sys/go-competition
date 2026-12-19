@@ -22,3 +22,20 @@ export function loadPublicVisits(): Promise<PublicVisits | null> {
   })();
 }
 export const visitNumber = (n: number) => n.toLocaleString("en-US");
+
+/** Section a page belongs to. Mirrors gt_private.public_visit_group_v1 — change both together. */
+export function visitSection(path: string): { key: string; label: string } | null {
+  const is = (re: string) => new RegExp(`^/(${re})(/|$)`).test(path);
+  if (is("results/submit|stats/visits") || /^\/tournaments\/[^/]+\/register(\/|$)/.test(path)) return null;
+  if (path === "/") return { key: "home", label: "หน้าแรก" };
+  if (/^\/athletes\/.+/.test(path)) return { key: "profiles", label: "โปรไฟล์ทุกคน" };
+  if (is("athletes|dan")) return { key: "directory", label: "ทำเนียบนักกีฬา" };
+  if (is("tournaments")) return { key: "tournaments", label: "รายการแข่งขัน" };
+  if (is("results")) return { key: "results", label: "ผลการแข่งขัน" };
+  if (is("stats|head-to-head|elo-rating")) return { key: "stats", label: "อันดับและสถิติ" };
+  if (is("go-fan")) return { key: "go_fan", label: "GO FAN" };
+  if (is("news")) return { key: "news", label: "ข่าวสาร" };
+  if (is("gallery")) return { key: "gallery", label: "อัลบั้มภาพ" };
+  if (is("institutions|kyu-check|about|faq|sponsors")) return { key: "info", label: "ข้อมูลทั่วไป" };
+  return null;
+}

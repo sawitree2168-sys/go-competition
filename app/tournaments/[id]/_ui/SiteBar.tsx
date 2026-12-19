@@ -2,6 +2,7 @@ import Link from "next/link";
 import styles from "./SiteBar.module.css";
 import ThemeToggle from "./ThemeToggle";
 import AuthLink from "./AuthLink";
+import PageStrip from "@/components/PageStrip";
 import MenuIcon from "@/components/MenuIcon";
 
 const NAV = [
@@ -17,7 +18,7 @@ const NAV = [
 
 /** Blue site bar of the newer pages (competition list, athlete profile). */
 export default function SiteBar({ current }: { current?: string }) {
-  return (
+  return (<>
     <header className={`${styles.header} gt-sitebar bg-[linear-gradient(105deg,#0785ee_0%,#0866d9_48%,#054ebd_100%)] text-white shadow-md`}>
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
         <Link href="/" className="gt-sitebar-logo flex items-center gap-3" aria-label="GO TOURNAMENT หน้าหลัก">
@@ -44,5 +45,6 @@ export default function SiteBar({ current }: { current?: string }) {
         </div>
       </div>
     </header>
-  );
+    <PageStrip />
+  </>);
 }

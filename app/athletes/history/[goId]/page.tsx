@@ -3,7 +3,6 @@ import {notFound,redirect} from 'next/navigation';
 import PublicPage from '@/components/PublicPage';
 import { AthleteHomeBanner } from '@/components/SiteDesign';
 import HistoryProfileMobile from '@/components/HistoryProfileMobile';
-import BackLink from '@/components/BackLink';
 import {loadHistoryProfile} from '@/lib/central-history';
 import {publicDb} from '@/app/tournaments/[id]/_ui/data';
 import Certificates from '@/app/athletes/[id]/Certificates';
@@ -46,7 +45,6 @@ export default async function HistoryPage({params}:{params:Promise<{goId:string}
  const certResult=athleteId?await publicDb()?.rpc('gt_athlete_certificates_v1',{p_athlete:athleteId}):null;
  const certs=(certResult?.error?[]:certResult?.data??[]) as Cert[];
  return <PublicPage fullWidth lightContent icon="athlete" title="โปรไฟล์นักกีฬา" sub="ประวัติการแข่งขันและอันดับที่ได้รับทุกปี" current="/athletes" hero={<AthleteHomeBanner compact/>}>
-  <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
   <div className="mt-3"><HistoryProfileMobile profile={p} danExam={danExam} kyu={kyu} kyuLevel={kyuLevelLabel(eloLevel,p.games)}/></div>
   <div className="mx-auto max-w-2xl"><KyuPlacings data={kyu}/></div>
   <div id="athlete-certificates" className="mx-auto mt-4 max-w-2xl scroll-mt-24">
