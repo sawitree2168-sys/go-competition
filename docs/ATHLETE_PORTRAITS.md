@@ -23,3 +23,22 @@ preserved. This change does not alter competition statistics or placings.
 Verified: 70 valid image assets, 70 distinct source file IDs, existing photo
 fallback tests and production type/build checks. Private preparation inputs are
 excluded from publishing.
+
+## Update — 19 December 2026
+
+Refreshed from the same sheet after the TGS SUPER FINAL photo update: 21
+portraits replaced and 9 added (dan 880, 936, 748, 882, 931, 690, 259, 809,
+348). Index now holds 90 entries. `Selected_Photo_URL` may be a
+`drive.google.com/thumbnail?id=` or an `lh3.googleusercontent.com/d/` link; take
+the file ID from either form.
+
+Owner's instruction: **do not replace the photo of ชยพล พันธเสน, dan 41
+(GO41250826)** from this sheet, even though the sheet has a newer file.
+
+New photos are 4:5 half-body shots, so round avatars are framed at
+`object-position: center 12%` to keep the whole head visible.
+
+After importing a history division, also run
+`select gt_private.refresh_history_standings_division_v1(event_id, division);`
+or its placing will not appear on athlete profiles. (3D, 4D, 5D+ and 5D+ PLAYOFF
+had been imported on 17 December without it; run on 19 December.)
