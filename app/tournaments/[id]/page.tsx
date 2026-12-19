@@ -7,6 +7,7 @@ import { Header, Icon, Shell } from "./_ui/chrome";
 import SiteBar from "./_ui/SiteBar";
 import ShareButton from "./_ui/ShareButton";
 import DivisionSeats, { type SeatRow } from "./_ui/DivisionSeats";
+import { PageVisits } from "@/components/PublicVisits";
 import PosterViewer from "@/components/PosterViewer";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
 import { OpenChatButton } from "@/components/LiveMatchStatus";
@@ -114,6 +115,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
               <EventOrganizer title={event.title} onDark />
               <p className="mt-4 flex items-center gap-3 text-lg sm:text-xl"><Icon name="calendar" className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />{weekdayDate(event.event_date) ?? "รอประกาศวันแข่งขัน"}</p>
               <p className="mt-2 flex items-center gap-3 text-lg text-[#b9cdf3] sm:text-xl"><Icon name="pin" className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />{event.venue ?? "สถานที่รอยืนยัน"}</p>
+              <PageVisits path={`/tournaments/${id}`} className="mt-2 flex items-center gap-3 text-lg text-[#b9cdf3] sm:text-xl" />
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <span className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 text-base font-semibold text-[#0b1f45] shadow-lg sm:text-lg">
                   <Icon name="calendar" className="h-6 w-6 text-[#1f9a4b]" /><span aria-hidden="true" className="h-6 w-px bg-[#cfd8e6]" />
@@ -148,6 +150,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
               <span aria-hidden="true" className="mt-4 block h-[3px] w-40 rounded-full bg-[#e9c46a] sm:w-52" />
               <p className="mt-4 flex items-center gap-3 text-lg sm:text-xl"><Icon name="calendar" className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />{weekdayDate(event.event_date) ?? "รอประกาศวันแข่งขัน"}</p>
               <p className="mt-2 flex items-center gap-3 text-lg text-[#b9cdf3] sm:text-xl"><Icon name="pin" className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />{event.venue ?? "สถานที่รอยืนยัน"}</p>
+              <PageVisits path={`/tournaments/${id}`} className="mt-2 flex items-center gap-3 text-lg text-[#b9cdf3] sm:text-xl" />
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <span className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 text-base font-semibold text-[#0b1f45] shadow-lg sm:text-lg">
                   <Icon name="calendar" className="h-6 w-6 text-[#1f9a4b]" /><span aria-hidden="true" className="h-6 w-px bg-[#cfd8e6]" />

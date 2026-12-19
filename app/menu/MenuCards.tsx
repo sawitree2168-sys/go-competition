@@ -18,7 +18,8 @@ const groups:{title:string;items:Item[]}[]=[
  {label:'สถิติการพบกัน',href:'/head-to-head',icon:'meeting',desc:'ดูผลการพบกันของนักกีฬา'},
  {label:'อันดับและสถิติ',href:'/stats',icon:'stats',desc:'อันดับนักกีฬาและสถิติที่น่าสนใจ'},
  {label:'คะแนน ELO Rating',href:'/elo-rating',icon:'stats',desc:'เข้าใจคะแนนชนะ–แพ้ และทดลองคำนวณคะแนน'},
- {label:'อัปเดตสถิติจากผู้ปกครองและคุณครู',href:'/stats/updates',icon:'stats',desc:'เช็กรายการที่ได้รับผลแล้ว และขอบคุณผู้ส่งข้อมูล'}]},
+ {label:'อัปเดตสถิติจากผู้ปกครองและคุณครู',href:'/stats/updates',icon:'stats',desc:'เช็กรายการที่ได้รับผลแล้ว และขอบคุณผู้ส่งข้อมูล'},
+ {label:'สถิติการเข้าชมเว็บไซต์',href:'/stats/visits',icon:'stats',desc:'ยอดรวมการเปิดดูแต่ละส่วนของเว็บ'}]},
  {title:'ข่าวสารและบริการ',items:[
  {label:'ข่าวสาร',href:'/news',icon:'news',desc:'ข่าวประกาศและกิจกรรมล่าสุด'},
  {label:'อัลบั้มภาพการแข่งขัน',href:'/gallery',icon:'gallery',desc:'ดูและดาวน์โหลดรูปจากการแข่งขัน'},

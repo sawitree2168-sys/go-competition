@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FooterVisits } from "./PublicVisits";
 import MenuIcon, { type MenuIconName } from "./MenuIcon";
 
 export function PageHero({ title, sub }: { title: string; sub?: string }) {
@@ -32,6 +33,15 @@ export function SiteFooter() {
   return <footer className="site-footer gt-footer">
     <style>{`
       .gt-footer .gt-footer-mobile{display:none}
+      .gt-foot-visits{display:inline-flex;align-items:center;gap:8px;color:#fff!important;text-decoration:none;font-size:15px;line-height:1.5;min-height:44px}
+      .gt-foot-visits svg{width:22px;height:22px;flex:none;color:#ffd458}
+      .gt-foot-visits b{color:#ffd458;font-weight:600;font-size:1.15em;font-variant-numeric:tabular-nums}
+      .gt-foot-visits i{font-style:normal;color:#ffd458;font-size:20px;line-height:1}
+      .gt-foot-visits:focus-visible{outline:2px solid #ffd458;outline-offset:2px}
+      .gt-foot-brand .gt-foot-visits{margin-top:4px;margin-left:calc(2 * clamp(18px,2vw,30px) + 6px);font-size:clamp(13px,1.1vw,16px)}
+      .gt-foot-brand .gt-foot-visits+small{margin-top:0}
+      .gt-footer-mobile .gt-foot-visits{display:flex;justify-content:center;min-height:48px}
+      .gt-footer-mobile .gt-foot-visits+small{padding-top:0!important}
       @media screen and (min-width:768px){
         .site-footer.gt-footer{background:#06194c!important;border-top:3px solid #efc34e;isolation:isolate}
         .site-footer.gt-footer::after{display:none}
@@ -73,6 +83,7 @@ export function SiteFooter() {
     <div className="gt-footer-desktop">
       <div className="gt-foot-brand">
         <strong><span className="stones" aria-hidden="true"/>GO TOURNAMENT</strong>
+        <FooterVisits/>
         <small>© {new Date().getFullYear()} GO TOURNAMENT</small>
       </div>
       <nav aria-label="ลิงก์ท้ายเว็บไซต์">
@@ -89,7 +100,8 @@ export function SiteFooter() {
       <nav aria-label="ลิงก์ท้ายเว็บไซต์บนมือถือ">
         {footerLinks.map(renderFooterLink)}
       </nav>
-      <small>© {new Date().getFullYear()} GO TOURNAMENT</small>
+      <FooterVisits/>
+        <small>© {new Date().getFullYear()} GO TOURNAMENT</small>
     </div>
   </footer>;
 }

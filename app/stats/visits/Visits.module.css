@@ -1,0 +1,26 @@
+.board{display:grid;gap:16px;max-width:960px;margin-inline:auto}
+.hero{display:grid;grid-template-columns:1fr;gap:12px}
+.total,.cert{display:flex;align-items:center;gap:16px;border-radius:14px;padding:18px;min-width:0}
+.total{background:#0b3a8c;border:2px solid #efc34e;color:#fff}
+.cert{background:#fff;border:2px solid #8fb4e1;color:#0b2d66}
+.eye,.cert svg{width:40px;height:40px;flex:none}
+.eye{color:#ffd458}.cert svg{color:#b07d08}
+.total div,.cert div{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;min-width:0}
+.total span,.cert span{font-size:15px;line-height:1.5}
+.total div span:first-child,.cert div span:first-child{flex-basis:100%}
+.total strong{font-size:40px;line-height:1.2;font-weight:700;color:#fff}
+.cert strong{font-size:30px;line-height:1.2;font-weight:700;color:#0b3a8c}
+.panel{background:#fff;border:2px solid #8fb4e1;border-radius:14px;padding:16px;color:#102653}
+.panel h2{font-size:18px;font-weight:600;margin:0 0 6px;color:#0b3a8c}
+.panel ol{list-style:none;margin:0;padding:0}
+.panel li{border-top:1px solid #d5e3f4}
+.panel li:first-child{border-top:0}
+.panel li>a,.panel li>div{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:11px 0;color:inherit;text-decoration:none;min-height:48px}
+.panel li>a:hover .label,.panel li>a:focus-visible .label{text-decoration:underline;text-underline-offset:4px}
+.icon{grid-row:1/3;display:flex;color:#0b57c4}.icon svg{width:26px;height:26px}
+.label{font-size:15px;line-height:1.5}
+.panel b{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{grid-column:2/4;height:8px;border-radius:4px;background:#e3edf9;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:#1469d6}
+.note{font-size:14px;line-height:1.7;color:var(--gt-muted,#465f81);margin:0}
+@media(min-width:700px){.hero{grid-template-columns:1.5fr 1fr}.panel{padding:20px 24px}.panel ol{display:grid;grid-template-columns:1fr 1fr;column-gap:36px}.panel li:nth-child(2){border-top:0}.total strong{font-size:48px}}

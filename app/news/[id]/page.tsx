@@ -11,6 +11,7 @@ import NewsDivisionPicker from '@/components/NewsDivisionPicker';
 import {loadNewsWall} from '@/lib/news-wall';
 import {thaiDate} from '@/lib/division-display';
 import {organizerHistoryWallHref} from '@/lib/history-wall-href';
+import {PageVisits} from '@/components/PublicVisits';
 import NewsArticle from '@/components/NewsArticle';
 import NewsShare from '@/components/NewsShare';
 import {loadNewsPosts} from '@/lib/site-news-load';
@@ -39,6 +40,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
  if(post===null)notFound();
  if(post)return <PublicPage icon="news" title={post.title} sub={CATEGORY_LABEL[post.category]} current="/news">
   <Link className="mb-4 inline-flex min-h-11 items-center text-blue-800" href="/news">← ข่าวสารทั้งหมด</Link>
+  <PageVisits path={`/news/${rawId}`} className="mb-3 flex items-center gap-2 text-base text-slate-600"/>
   <NewsArticle post={post}/>
  </PublicPage>;
  const stories=await loadStories();
@@ -56,6 +58,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}) {
     <img className={eventCover(s.event)?"aspect-video w-full object-contain bg-blue-50":"max-h-80 w-full object-contain bg-blue-50"} src={s.poster} alt={s.event}/>
     <div className="space-y-5 p-5">
      <h2 className="text-2xl font-bold">{s.event}</h2><p>{thaiDate(s.date)}</p>
+     <PageVisits path={`/news/${rawId}`} className="flex items-center gap-2 text-base text-slate-600"/>
      {wallHref&&<Link href={wallHref} className="gt-cta-btn inline-flex min-h-11 items-center px-4 font-semibold">เปิดวอลล์ลิสต์ทุกรุ่น</Link>}
      {albums[0]&&<a href={albums[0].drive_url} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex min-h-11 items-center rounded-xl border-2 border-[#e3b23c] bg-[linear-gradient(#ffe27a,#ffcf32)] px-4 font-bold text-[#0b3a8c]">📸 ดูรูปภาพและดาวน์โหลด ↗</a>}
      {divisions.length>1&&<p className="text-lg">รวมผลการแข่งขัน {divisions.length} รุ่น</p>}

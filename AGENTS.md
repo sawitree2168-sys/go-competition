@@ -23,3 +23,7 @@ Before merging or splitting athlete GO IDs, read `docs/IDENTITY_MERGE.md`. Same 
 # Kyu level and exams
 
 Before changing how a kyu level is worked out or shown, read `docs/KYU_LEVEL_AND_EXAMS.md`. Exam passes are never mixed with competition results.
+
+# Public visit statistics
+
+Before changing the public view counts, or which pages are counted in them, read `docs/PUBLIC_VISITS.md`.
