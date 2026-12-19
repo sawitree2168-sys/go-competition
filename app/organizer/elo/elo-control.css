@@ -125,3 +125,27 @@
   .elo-cc-switch button{flex:1}
 }
 @media (prefers-reduced-motion:reduce){.elo-cc *{transition:none!important}}
+
+/* กล่อง "ต้องทำอะไร" และรูปนักกีฬา (19 ธ.ค. 2569) */
+.elo-cc-todo{background:#fffaf0;border:3px solid var(--gold);border-radius:16px;padding:14px;color:#102c5d}
+.elo-cc-todo h2{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.elo-cc-todo>p{margin:4px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.elo-cc-todo ol{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.elo-cc-todo li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid #d5dfec;border-radius:12px;background:#fff;padding:8px 10px;font-size:16px;font-weight:600;min-height:56px;color:#4a5f7d}
+.elo-cc-todo li.now{border-color:#1550ad;color:#102c5d}
+.elo-cc-todo li>b{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#e3ebf6;color:#102c5d}
+.elo-cc-todo li.now>b{background:#1550ad;color:#fff}
+.elo-cc-todo li.ok>b{background:#17643a;color:#fff}
+.elo-cc-todo li>span{flex:1 1 130px;min-width:0}
+.elo-cc-todo li small{display:block;font-size:13px;font-weight:500;line-height:1.5;color:#4a5f7d}
+.elo-cc-table .elo-cc-person{text-align:left}
+.elo-cc-todo .elo-cc-todo-foot{margin-top:10px;font-size:13px;color:#4a5f7d}
+.elo-cc-todo-foot button{display:block;min-height:44px;padding:0;border:0;background:none;color:#0b4aa8;font-size:15px;font-weight:600;text-decoration:underline;cursor:pointer}
+.elo-cc-todo.is-done{background:#f0faf4;border-color:#2c8a56}
+.elo-cc-help{margin:0;padding:8px 12px;border-left:4px solid #1550ad;border-radius:8px;background:#e8f1fd;color:#102c5d;font-size:14px;line-height:1.5;scroll-margin-top:76px}
+.elo-cc-photo{display:block;flex:none;width:60px;height:75px;border-radius:10px;overflow:hidden;background:#edf3fc}
+.elo-cc-photo.sm{width:40px;height:50px;border-radius:8px}
+.elo-cc-photo.lg{width:88px;height:110px}
+.elo-cc-person{display:flex;align-items:center;gap:8px}
+.elo-cc-person>span:last-child{min-width:0}
+.elo-cc-person.big{gap:14px;padding-right:44px;margin-bottom:8px}

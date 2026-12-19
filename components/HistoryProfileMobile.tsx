@@ -136,7 +136,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
           {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{badge===`สอบผ่าน ${lv.current.label}`&&lv.current.dan_number?`เลขดั้ง ${lv.current.dan_number}`:<>{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</>}</span>}
           {!lv?.current?.label&&level&&level!==`${topExam?.kyu} คิว`&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{level}</span>}
           {badge&&<a href="#exam" onClick={()=>{setTab('exam');document.getElementById('athlete-tabs')?.scrollIntoView({block:'start'});}} className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-2xl border-2 border-[#fff3c4] bg-gradient-to-b from-[#fff6d2] via-[#f6d676] to-[#e0ab3c] py-1.5 pl-2 pr-3.5 text-[#3d2c00] no-underline shadow-[0_3px_0_#8a5c10]">
-            <ExamMedal className="h-10 w-9 lg:h-12 lg:w-11"/><span className="min-w-0 leading-tight"><b className="block whitespace-nowrap text-[clamp(14px,4.4vw,20px)] leading-tight lg:text-2xl">{badge}</b><span className="block text-[12px] font-semibold lg:text-sm">ดูประวัติการสอบ ›</span></span></a>}
+            <ExamMedal className="h-10 w-9 lg:h-12 lg:w-11"/><span className="min-w-0 leading-tight"><b className={`block whitespace-nowrap leading-tight lg:text-2xl ${badge.includes("เพชร")?"text-[clamp(12px,3.9vw,20px)]":"text-[clamp(14px,4.4vw,20px)]"}`}>{badge}</b><span className="block text-[12px] font-semibold lg:text-sm">ดูประวัติการสอบ ›</span></span></a>}
         </div>
       </div>
       <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
@@ -148,7 +148,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
           <div className="flex flex-1 flex-wrap justify-evenly gap-x-3 gap-y-1 text-[13px] font-semibold"><span>รายการแรก {first!.rate}%</span><span>รายการล่าสุด {last!.rate}%</span></div>
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#1b7f47] text-white':growth<0?'bg-[#c23650] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
-      {growth!=null&&path.length>1&&strength(path.at(-1)!)>strength(path[0])&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
+      {growth!=null&&path.length>1&&strength(path.at(-1)!)>strength(path[0])&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.map(l=>l.replace(' · ดั้งเพชร','เพชร')).join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
       <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
     </section>
 

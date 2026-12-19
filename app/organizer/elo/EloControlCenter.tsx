@@ -26,10 +26,10 @@ type Athlete = {
 };
 type Game = { division: string; round: string; opponent: string; opponent_name: string; opponent_before: number; won: boolean; points: number };
 type AthleteEvent = { event_id: string; event_date: string; title: string; before: number; delta: number; floor: number; after: number; wins: number; losses: number; games: Game[] | null };
-type Detail = { go_id: string; name: string; run_id: string; score: number | null; seed: number | null; events: AthleteEvent[]; versions: { run_id: string; created_at: string; score: number | null }[] };
+type Detail = { go_id: string; name: string; photo?: string | null; run_id: string; score: number | null; seed: number | null; events: AthleteEvent[]; versions: { run_id: string; created_at: string; score: number | null }[] };
 type Compare = {
   a: string; b: string; total: number; same: number; changed: number; only_a: number; only_b: number; matches_a: number; matches_b: number;
-  rows: { go_id: string; name: string; score_a: number | null; score_b: number | null; rank_a: number | null; rank_b: number | null; diff: number | null }[];
+  rows: { go_id: string; name: string; photo?: string | null; score_a: number | null; score_b: number | null; rank_a: number | null; rank_b: number | null; diff: number | null }[];
 };
 
 const TABS = [
@@ -41,6 +41,15 @@ const TABS = [
   { id: "publish", label: "อนุมัติ · เผยแพร่", icon: "🔒" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
+/** One line under the menu: what this tab is for and whether anything must be done there. */
+const TAB_HELP: Record<Tab, string> = {
+  athletes: "ดูคะแนนของแต่ละคน · ดูอย่างเดียว กดได้ ไม่มีอะไรเปลี่ยน",
+  events: "ดูว่าคะแนนมาจากงานแข่งไหนบ้าง · ดูอย่างเดียว",
+  versions: "เลือกชุดคะแนนที่จะใช้ หรือย้อนกลับไปชุดเดิม · คนทั่วไปยังไม่เห็น",
+  recalc: "ใช้เมื่อมีผลแข่งเพิ่มหรือแก้ผล · ได้ชุดใหม่ ชุดเดิมไม่หาย",
+  compare: "ดูว่าคะแนนใครเปลี่ยนเท่าไหร่ก่อนเผยแพร่ · ดูอย่างเดียว",
+  publish: "ขั้นสุดท้าย · กดแล้วทุกคนเห็นคะแนนชุดใหม่บนเว็บ",
+};
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const db = staffDb();
@@ -59,13 +68,17 @@ function Control() {
   const [viewRun, setViewRun] = useState<string>("");
   const [open, setOpen] = useState<string | null>(null);
   const [compareSeed, setCompareSeed] = useState<{ a: string; b: string } | null>(null);
+  const [pub, setPub] = useState<PublicationStatus["last_action"] | undefined>(undefined);
+  const [startPick, setStartPick] = useState<string | null>(null);
+  const go = (t: Tab, pick: string | null = null) => { setStartPick(pick); setTab(t); requestAnimationFrame(() => document.getElementById("elo-cc-work")?.scrollIntoView({ behavior: "smooth", block: "start" })); };
 
   const load = useCallback(async () => {
     setError("");
     try {
       const data = await rpc<Overview>("gt_admin_elo_overview_v1");
       setOv(data);
-      setViewRun((v) => (v && data.runs.some((r) => r.run_id === v) ? v : data.selected_run));
+      setViewRun(data.selected_run); // also after a change, so the list shows the set now in use
+      setPub((await rpc<PublicationStatus>("gt_admin_elo_publication_status_v1")).last_action);
     } catch (e) {
       setError(eloErrorMessage(e instanceof Error ? e.message : ""));
     }
@@ -103,24 +116,54 @@ function Control() {
 
       {error && <p className="elo-cc-error" role="alert">{error} <button type="button" onClick={() => void load()}>ลองใหม่</button></p>}
 
+      {ov && pub !== undefined && <TodoBox ov={ov} pub={pub} labels={labels} go={go} onCompare={(a, b) => { setCompareSeed({ a, b }); go("compare"); }} />}
+
       <nav className="elo-cc-tabs" aria-label="เมนูศูนย์ควบคุม">
         {TABS.map((t) => (
-          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}><span aria-hidden="true">{t.icon}</span>{t.label}</button>
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => { setStartPick(null); setTab(t.id); }}><span aria-hidden="true">{t.icon}</span>{t.label}</button>
         ))}
       </nav>
+      <p id="elo-cc-work" className="elo-cc-help">{TAB_HELP[tab]}</p>
 
       {!ov ? <p className="elo-cc-muted">กำลังโหลดคะแนนฉบับร่าง…</p> : <>
         {tab === "athletes" && <AthletesTab ov={ov} labels={labels} run={viewRun} setRun={setViewRun} onOpen={setOpen} />}
         {tab === "events" && <EventsTab ov={ov} />}
-        {tab === "versions" && <VersionsTab ov={ov} labels={labels} reload={load} onCompare={(a, b) => { setCompareSeed({ a, b }); setTab("compare"); }} />}
+        {tab === "versions" && <VersionsTab key={startPick ?? "all"} startPick={startPick} ov={ov} labels={labels} reload={load} onCompare={(a, b) => { setCompareSeed({ a, b }); setTab("compare"); }} />}
         {tab === "recalc" && <RecalcTab ov={ov} labels={labels} reload={load} onCompare={(a, b) => { setCompareSeed({ a, b }); setTab("compare"); }} />}
-        {tab === "compare" && <CompareTab ov={ov} labels={labels} seed={compareSeed} onOpen={setOpen} />}
+        {tab === "compare" && <CompareTab key={compareSeed ? compareSeed.a + compareSeed.b : "default"} ov={ov} labels={labels} seed={compareSeed} onOpen={setOpen} />}
         {tab === "publish" && <PublishTab ov={ov} labels={labels} reload={load} />}
       </>}
 
       {open && <AthleteDialog goId={open} run={viewRun || ov?.selected_run || ""} labels={labels} onClose={closeDialog} />}
       <p className="elo-cc-foot"><Link href="/organizer">← กลับหน้าผู้จัดการแข่งขัน</Link> · <Link href="/elo-rating">กติกาคะแนน (หน้าสาธารณะ)</Link></p>
     </div>
+  );
+}
+
+/** "ตอนนี้ต้องทำอะไร": reads the real state, so it never asks for a step that is already done. */
+function TodoBox({ ov, pub, labels, go, onCompare }: { ov: Overview; pub: PublicationStatus["last_action"]; labels: Record<string, string>; go: (t: Tab, pick?: string | null) => void; onCompare: (a: string, b: string) => void }) {
+  const newest = ov.runs.reduce((m, r) => (r.created_at > m.created_at ? r : m), ov.runs[0]);
+  // a set made after the last choice has not been looked at yet; an older one was already decided on
+  const waiting = newest && !newest.selected && newest.created_at > ov.selected_at ? newest : null;
+  const live = pub?.action === "publish" ? pub.run_id : null;
+  const unpublished = live !== ov.selected_run;
+  const step = waiting ? 1 : unpublished ? 2 : 0;
+  if (!step) return (
+    <section className="elo-cc-todo is-done" aria-label="สิ่งที่ต้องทำ"><h2>✅ ตอนนี้ไม่ต้องทำอะไร</h2><p>เว็บแสดงคะแนนชุด {labels[ov.selected_run]} ซึ่งเป็นชุดที่เลือกไว้แล้ว</p></section>
+  );
+  const target = labels[(waiting ?? ov.runs.find((r) => r.selected))!.run_id];
+  return (
+    <section className="elo-cc-todo" aria-label="สิ่งที่ต้องทำ">
+      <h2>📌 ต้องทำ {step === 1 ? "2 ขั้น" : "อีก 1 ขั้น"} · คะแนนชุด {target}</h2>
+      {waiting && <p>{waiting.notes.split(" · ")[0]}</p>}
+      <ol>
+        <li className={step === 1 ? "now" : "ok"}><b>{step === 1 ? "1" : "✓"}</b><span>{step === 1 ? <>เลือกใช้ชุด {target}<small>กดปุ่มนี้ → กด “ยืนยัน”</small></> : `เลือกชุด ${target} แล้ว`}</span>
+          {waiting && <button type="button" className="elo-cc-btn" onClick={() => go("versions", waiting.run_id)}>ทำขั้นที่ 1</button>}</li>
+        <li className={step === 2 ? "now" : ""}><b>2</b><span>เผยแพร่ให้ทุกคนเห็น{step === 2 && <small>กดปุ่มนี้ → ติ๊กช่อง ✓ → กด “อนุมัติและเผยแพร่”</small>}</span>
+          {step === 2 && <button type="button" className="elo-cc-btn" onClick={() => go("publish")}>ทำขั้นที่ 2</button>}</li>
+      </ol>
+      <p className="elo-cc-todo-foot">{waiting && <button type="button" onClick={() => onCompare(ov.selected_run, waiting.run_id)}>ดูก่อนว่าคะแนนใครเปลี่ยน</button>} ไม่รีบ · ยังไม่ทำ เว็บก็แสดงคะแนนเดิม · ย้อนกลับได้</p>
+    </section>
   );
 }
 
@@ -177,7 +220,7 @@ function AthletesTab({ ov, labels, run, setRun, onOpen }: { ov: Overview; labels
               <li key={a.go_id}>
                 <button type="button" className="elo-cc-card" onClick={() => onOpen(a.go_id)}>
                   <span className="elo-cc-rank">#{a.rank}</span>
-                  <AthleteAvatar src={a.photo} name={a.name} className="h-12 w-12" />
+                  <span className="elo-cc-photo"><AthleteAvatar src={a.photo} name={a.name} variant="portrait" /></span>
                   <span className="elo-cc-card-main">
                     <b>{a.name}</b>
                     <small>{a.go_id} · ระดับในระบบ {levelLabel(a.level)}</small>
@@ -195,7 +238,7 @@ function AthletesTab({ ov, labels, run, setRun, onOpen }: { ov: Overview; labels
               {rows.slice(0, shown).map((a) => (
                 <tr key={a.go_id}>
                   <td>{a.rank}</td>
-                  <td><button type="button" className="elo-cc-link" onClick={() => onOpen(a.go_id)}>{a.name}</button><small>{a.go_id}</small></td>
+                  <td><span className="elo-cc-person"><span className="elo-cc-photo sm"><AthleteAvatar src={a.photo} name={a.name} variant="portrait" zoom /></span><span><button type="button" className="elo-cc-link" onClick={() => onOpen(a.go_id)}>{a.name}</button><small>{a.go_id}</small></span></span></td>
                   <td><b>{fmtScore(a.score)}</b><small className={a.score - a.seed >= 0 ? "up" : "down"}>{fmtDelta(a.score - a.seed)}</small></td>
                   <td className="hide-sm">{fmtScore(a.seed)}</td>
                   <td>{a.wins}-{a.losses}</td>
@@ -230,8 +273,8 @@ function AthleteDialog({ goId, run, labels, onClose }: { goId: string; run: stri
         <button type="button" className="elo-cc-close" aria-label="ปิด" onClick={onClose}>×</button>
         {error && <p className="elo-cc-error" role="alert">{error}</p>}
         {!d ? <p className="elo-cc-muted">กำลังโหลดประวัติคะแนน…</p> : <>
-          <h2 id="elo-dlg-h">{d.name}</h2>
-          <p className="elo-cc-muted">{d.go_id} · {labels[d.run_id] ?? ""}</p>
+          <div className="elo-cc-person big"><span className="elo-cc-photo lg"><AthleteAvatar src={d.photo} name={d.name} variant="portrait" zoom /></span><span><h2 id="elo-dlg-h">{d.name}</h2>
+          <span className="elo-cc-muted">{d.go_id} · {labels[d.run_id] ?? ""}</span></span></div>
           <div className="elo-cc-kpis small">
             <div><b>{fmtScore(d.score)}</b><span>คะแนนร่าง</span></div>
             <div><b>{fmtScore(d.seed)}</b><span>คะแนนเริ่มต้น</span></div>
@@ -288,9 +331,9 @@ function EventsTab({ ov }: { ov: Overview }) {
   );
 }
 
-function VersionsTab({ ov, labels, reload, onCompare }: { ov: Overview; labels: Record<string, string>; reload: () => Promise<void>; onCompare: (a: string, b: string) => void }) {
-  const [pick, setPick] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
+function VersionsTab({ startPick, ov, labels, reload, onCompare }: { startPick: string | null; ov: Overview; labels: Record<string, string>; reload: () => Promise<void>; onCompare: (a: string, b: string) => void }) {
+  const [pick, setPick] = useState<string | null>(startPick);
+  const [reason, setReason] = useState(() => ov.runs.find((r) => r.run_id === startPick)?.notes.split(" · ")[0] ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -435,7 +478,7 @@ function CompareTab({ ov, labels, seed, onOpen }: { ov: Overview; labels: Record
             <tbody>
               {rows.slice(0, 300).map((r) => (
                 <tr key={r.go_id}>
-                  <td><button type="button" className="elo-cc-link" onClick={() => onOpen(r.go_id)}>{r.name}</button><small>{r.go_id}</small></td>
+                  <td><span className="elo-cc-person"><span className="elo-cc-photo sm"><AthleteAvatar src={r.photo} name={r.name} variant="portrait" zoom /></span><span><button type="button" className="elo-cc-link" onClick={() => onOpen(r.go_id)}>{r.name}</button><small>{r.go_id}</small></span></span></td>
                   <td>{r.score_a == null ? "ไม่มี" : fmtScore(r.score_a)}</td>
                   <td>{r.score_b == null ? "ไม่มี" : fmtScore(r.score_b)}</td>
                   <td className={(r.diff ?? 0) >= 0 ? "up" : "down"}>{r.diff == null ? "—" : fmtDelta(r.diff)}</td>
@@ -458,7 +501,7 @@ export default function EloControlCenter() {
 type PublicationStatus = {count:number;last_action:{id:number;run_id:string|null;action:"publish"|"unpublish";reason:string;changed_at:string;athlete_count:number}|null};
 function PublishTab({ov,labels,reload}:{ov:Overview;labels:Record<string,string>;reload:()=>Promise<void>}){
  const [status,setStatus]=useState<PublicationStatus|null>(null);
- const [reason,setReason]=useState("");
+ const [reason,setReason]=useState(()=>ov.history[0]?.reason??"");
  const [confirm,setConfirm]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
