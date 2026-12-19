@@ -141,3 +141,49 @@ a.v3-tile:hover{transform:translateY(-2px);box-shadow:0 8px 16px #0b2d631f}
 .v3-exam-medal{width:42px;height:48px}
 .v3-exam b{display:block;font-size:clamp(20px,5.6vw,28px);line-height:1.2;font-weight:800}
 .v3-exam small{display:block;font-size:14px;font-weight:600;line-height:1.3}
+
+/* Account responsive audit: retain approved V3 artwork and all existing links. */
+.v3-profile .v3-photo{aspect-ratio:1;border-radius:14px}
+.v3-profile .v3-photo-in{border-radius:10px}
+.v3-profile .v3-main,.v3-profile .v3-aff,.v3-profile .v3-hero>*{min-width:0}
+.v3-profile .v3-stats dd{font-variant-numeric:tabular-nums;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.v3-profile .v3-tile-label{overflow-wrap:anywhere}
+@media(max-width:767px){
+ .v3-profile .v3-top{padding:14px 12px 0}
+ .v3-profile .v3-title{font-size:22px;gap:6px;margin-bottom:10px}
+ .v3-profile .v3-laurel{width:28px}
+ .v3-profile .v3-name{font-size:clamp(20px,5.5vw,26px);margin:10px 0 6px}
+ .v3-profile .v3-goid>span{font-size:14px;padding:6px 16px}
+ .v3-profile .v3-under{padding-top:16px}
+ .v3-profile .v3-aff{border-radius:12px;padding:10px 4px}
+ .v3-profile .v3-aff .v3-ic{width:24px;height:24px}
+ .v3-profile .v3-aff b{font-size:14px}
+ .v3-profile .v3-edit{min-height:44px;font-size:14px;margin-top:10px;padding:0 16px}
+ .v3-profile .v3-body{padding:12px 10px 8px}
+ .v3-profile .v3-stats{border-radius:12px;padding:0 8px 8px}
+ .v3-profile .v3-stats h2{font-size:17px;margin-left:-9.5px;padding:8px 16px}
+ .v3-profile .v3-stats dl{gap:6px}
+ .v3-profile .v3-stats dl>div{padding:8px 2px;border-radius:10px}
+ .v3-profile .v3-stats dl .v3-ic{width:22px;height:22px}
+ .v3-profile .v3-stats dd{font-size:clamp(15px,4.5vw,22px)}
+ .v3-profile .v3-stats dt{font-size:12px;text-align:center}
+ .v3-profile .v3-menu{gap:8px;margin-top:12px}
+ .v3-profile .v3-tile{min-height:80px;padding:8px 3px;border-radius:12px}
+ .v3-profile .v3-tile .v3-ic{width:26px;height:26px}
+ .v3-profile .v3-tile-label{font-size:13px}
+ .v3-profile .v3-exam{gap:8px;padding:6px 12px;border-radius:12px;margin-top:10px}
+ .v3-profile .v3-exam b{font-size:17px}
+ .v3-profile .v3-exam-medal{width:30px;height:34px}
+}
+@media(min-width:768px) and (max-width:1023px){
+ .v3-profile .v3-stats dd{font-size:26px}
+ .v3-profile .v3-tile .v3-ic{width:32px;height:32px}
+ .v3-profile .v3-tile{min-height:96px}
+ .v3-profile .v3-name{font-size:30px}
+}
+@media(min-width:1024px){
+ .v3-profile .v3-stats dd{font-size:clamp(26px,2.3vw,36px)}
+ .v3-profile .v3-tile .v3-ic{width:36px;height:36px}
+ .v3-profile .v3-tile{min-height:104px}
+ .v3-profile .v3-name{font-size:clamp(30px,2.8vw,40px)}
+}
