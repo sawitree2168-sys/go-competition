@@ -142,7 +142,7 @@ function DanTable({ rows }: { rows: DirEntry[] }) {
   );
 }
 
-function Pager({ page, pages, go }: { page: number; pages: number; go: (p: number) => void }) {
+export function Pager({ page, pages, go }: { page: number; pages: number; go: (p: number) => void }) {
   const numbers = Array.from({length: pages}, (_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n-page) <= 2);
   return <nav aria-label="เลือกหน้า" className="dan-pagination" data-export-ignore="true">
     <button disabled={page <= 1} onClick={() => go(page-1)}>‹ ก่อน</button>

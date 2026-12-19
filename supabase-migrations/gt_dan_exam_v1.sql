@@ -5,8 +5,9 @@ language sql stable security definer set search_path to 'pg_catalog' as $$
     'level', case when btrim(coalesce(d.source_rank,'')) ~ '^[1-9]$' then btrim(d.source_rank)::int end,
     'awarded_year', d.awarded_year, 'announced_on', n.announced_on,
     'rounds', case when n.dan_number is null then '[]'::jsonb else (
-      select coalesce(jsonb_agg(jsonb_build_object('role', r.role, 'name', r.name, 'dan', r.dan) order by r.o), '[]'::jsonb)
+      select coalesce(jsonb_agg(jsonb_build_object('role', r.role, 'name', coalesce(x.full_name, r.name), 'dan', r.dan) order by r.o), '[]'::jsonb)
       from (values (1,'Qualifier 1',n.qualifier1_name,n.qualifier1_dan),(2,'Qualifier 2',n.qualifier2_name,n.qualifier2_dan),(3,'Verifier',n.verifier_name,n.verifier_dan)) r(o,role,name,dan)
+      left join gt_private.legacy_dan_directory_v5 x on x.dan_number = r.dan::text -- directory spelling
       where btrim(coalesce(r.name,'')) <> '') end)
   from gt_private.history_dan_crosswalk_v1 c
   join gt_private.legacy_dan_directory_v5 d on d.dan_number = c.dan_number::text

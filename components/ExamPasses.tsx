@@ -1,6 +1,6 @@
 // โหมด "สอบผ่าน": ผลสอบวัดระดับฝีมือเท่านั้น เรียงเป็นขั้น แยกจากผลแข่งขัน (แบบที่ครูเห็นชอบ 19 ธ.ค. 2569)
 import { thaiDate } from "@/lib/division-display";
-import { danExamLabel, type DanExam } from "@/lib/dan-exam";
+import { danExamLabel, danNow, type DanExam } from "@/lib/dan-exam";
 
 export type ExamStep = { kyu: number; date: string | null; event: string };
 
@@ -27,9 +27,9 @@ function DanStep({ d, only }: { d: DanExam; only: boolean }) {
     <li className="list-none">
       <div className={box(true)}>
         <div className="flex items-center gap-3">
-          <span className={ring(true)}>{d.level === 1 ? <><b className="text-xl">1</b><span className="mt-0.5 text-xs font-bold">ดั้ง</span></> : <b className="text-lg">ดั้ง</b>}</span>
+          <span className={ring(true)}>{passed || d.level ? <><b className="text-xl">{passed ? 1 : d.level}</b><span className="mt-0.5 text-xs font-bold">ดั้ง</span></> : <b className="text-lg">ดั้ง</b>}</span>
           <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-base text-[#17643a]">✓ {passed ? `สอบผ่าน ${danExamLabel(d)}` : "ได้รับการรับรองระดับดั้ง"}</b>{!only && <Latest />}</span>
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-base text-[#17643a]">✓ {passed ? `สอบผ่าน ${danExamLabel(d)}` : `ได้รับการรับรอง ${danExamLabel(d)}`}</b>{!only && !danNow(d) && <Latest />}</span>
             <span className="block text-sm font-semibold text-[#173f73]">เลขดั้ง {d.dan_number}{d.rounds.length === 3 ? " · ผ่านครบ 3 รอบ" : ""}</span>
             <span className="block text-sm text-[#4f6683]">{d.announced_on ? `ประกาศ ${thaiDate(d.announced_on)}` : d.awarded_year ? `ปี ${d.awarded_year}` : "ไม่มีวันที่ในทะเบียน"}{!passed && " · ไม่มีรายละเอียดการสอบในประกาศ"}</span>
           </span>
@@ -51,7 +51,8 @@ function DanStep({ d, only }: { d: DanExam; only: boolean }) {
 export default function ExamPasses({ steps, dan = null }: { steps: ExamStep[]; dan?: DanExam | null }) {
   const count = steps.length + (dan ? 1 : 0);
   if (!count) return null;
-  const highest = dan ? (dan.level === 1 ? "1 ดั้ง" : "ระดับดั้ง") : `${steps[steps.length - 1].kyu} คิว`;
+  const now = dan ? danNow(dan) : null;
+  const highest = dan ? (now ? `1 ดั้ง · ปัจจุบัน ${now} ดั้ง` : danExamLabel(dan)) : `${steps[steps.length - 1].kyu} คิว`;
   return (
     <section aria-labelledby="exam-passes-h" className="overflow-hidden rounded-2xl border-[2.5px] border-[#d4a634] bg-white shadow-[0_3px_0_#e5d4aa]">
       <div className="flex items-center gap-3 bg-gradient-to-r from-[#0b3d91] to-[#1768bd] px-4 py-3 text-white">
@@ -80,6 +81,10 @@ export default function ExamPasses({ steps, dan = null }: { steps: ExamStep[]; d
           );
         })}
         {dan && <DanStep d={dan} only={count === 1} />}
+        {now && <li className="list-none"><div className={`flex items-center gap-3 ${box(false)}`}>
+          <span className={ring(false)}><b className="text-xl">{now}</b><span className="mt-0.5 text-xs font-bold">ดั้ง</span></span>
+          <span className="min-w-0 flex-1 text-[#173f73]"><b className="block text-base text-[#0f3570]">ระดับปัจจุบัน {now} ดั้ง</b><span className="block text-sm">ตามทำเนียบดั้งสมาคม · ไม่มีรายละเอียดการสอบเลื่อนดั้งในประกาศ</span></span>
+        </div></li>}
       </ol>
       <p className="border-t border-[#ecdcae] px-4 py-2.5 text-sm text-[#4f6683]">ข้อมูลจาก{steps.length ? "ทำเนียบคิว" : ""}{steps.length && dan ? "และ" : ""}{dan ? "ประกาศรายชื่อดั้งของ" : ""}สมาคม · แสดงเฉพาะขั้นที่มีข้อมูล · รุ่นที่ลงแข่งไม่นับเป็นการสอบผ่าน</p>
     </section>

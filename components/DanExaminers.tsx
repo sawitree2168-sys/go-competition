@@ -6,15 +6,16 @@ const FACE = "/avatars/go-approved-square.svg";
 
 /** Who examined a new dan: three rounds, as announced by the association. Opens under the card on the home page. */
 export default function DanExaminers({ name, date, exam, onClose }: { name: string; date: string; exam: NewsExam; onClose: () => void }) {
-  // The announcement names no grade, so a higher grade in the directory is not claimed as the one passed.
-  const passed = exam.level === "1" ? "สอบผ่าน 1 ดั้ง" : "สอบผ่านระดับดั้ง";
+  // The announcement is the first dan; a higher grade in the directory came later (see lib/dan-exam.ts).
+  const passed = "สอบผ่าน 1 ดั้ง";
+  const now = Number(exam.level) > 1 ? exam.level : null;
   const n = exam.examiners.length;
   return (
     <section aria-label={`ผู้สอบของ ${name}`} className="overflow-hidden rounded-xl border-2 border-[#d4a634] bg-white text-left text-[#102c5d]">
       <div className="flex items-start gap-2 bg-[#0b3d91] py-2 pl-3 pr-2 text-white">
         <div className="min-w-0 flex-1">
           <p className="break-words text-base font-bold leading-snug">{name}</p>
-          <p className="text-sm leading-snug"><b className="text-[#ffe08a]">✓ {passed}{n === 3 ? " ครบ 3 รอบ" : ""}</b><span className="block">{exam.dan ? `เลขดั้ง ${exam.dan} · ` : ""}ประกาศ {date}</span></p>
+          <p className="text-sm leading-snug"><b className="text-[#ffe08a]">✓ {passed}{n === 3 ? " ครบ 3 รอบ" : ""}</b><span className="block">{exam.dan ? `เลขดั้ง ${exam.dan} · ` : ""}ประกาศ {date}{now ? ` · ปัจจุบัน ${now} ดั้ง` : ""}</span></p>
         </div>
         <button type="button" aria-label="ปิดรายชื่อผู้สอบ" onClick={onClose} className="shrink-0" style={{ width: 44, padding: 0 }}>✕</button>
       </div>
