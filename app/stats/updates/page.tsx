@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import PublicPage from "@/components/PublicPage";
 import { loadStatsUpdates } from "@/lib/stats-updates";
 import StatsUpdates from "./StatsUpdates";
+import Link from "next/link";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 type Review = { event: string; divisions: string[]; status: string; reason: string };
 
@@ -29,13 +30,15 @@ export default async function Page() {
           <h2 className="m-0 text-[16px] font-bold leading-snug sm:text-lg">ผลการตรวจสอบข้อมูล</h2>
           <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold">{reviews.length} รายการ</span>
         </div>
-        <p className="mb-3 text-[12px] leading-relaxed text-slate-600 sm:text-sm">รายการที่ข้อมูลไม่ครบ กรุณาส่งตารางวอลล์ลิสต์ครบทั้งรุ่นเพิ่มเติม</p>
+        <p className="mb-3 text-[12px] leading-relaxed text-slate-600 sm:text-sm">ตรวจสอบแล้ว แต่ยังนำเข้าประวัตินักกีฬาไม่ได้ กรุณาส่งภาพตารางผลการแข่งขันที่เห็นรายชื่อและผลครบทุกรอบ ไม่ใช้ภาพรับรางวัลหรือใบประกาศแทน</p>
         {reviewResult?.error ? <p className="text-sm">ไม่สามารถโหลดสถานะได้ กรุณาลองใหม่</p> : <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{reviews.map((r, i) => <article key={i} className="min-w-0 rounded-lg border border-slate-200 p-2.5">
           <h3 className="m-0 break-words text-[14px] font-bold leading-snug sm:text-[15px]">{r.event}</h3>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
             <p className="m-0 text-[12px] leading-snug text-slate-600">รุ่น: {r.divisions.join(", ") || "ยังไม่ระบุ"}</p>
             <span className="rounded bg-amber-50 px-2 py-1 text-[11px] font-semibold leading-tight text-amber-900">{r.status}</span>
           </div>
+          <p className="mt-2 mb-1 text-[12px] leading-snug text-slate-700">{/Burapha|Rayong/i.test(r.event) ? "ได้รับภาพรางวัลหรือใบประกาศ แต่ไม่มีตารางผลการแข่งขัน" : /ZEER GO KYU WAR/i.test(r.event) ? "ภาพตารางเห็นเพียงบางอันดับและบางรอบ" : "ตารางผลการแข่งขันไม่ครบทุกรอบหรือไม่เห็นคะแนน"}</p>
+          <Link href={`/results/submit?title=${encodeURIComponent(r.event)}&unit=${encodeURIComponent(r.divisions.length === 1 ? r.divisions[0] : "")}`} className="inline-flex min-h-[44px] items-center text-[13px] font-bold text-[#0b3f86] underline">ส่งข้อมูลใหม่ →</Link>
         </article>)}</div>}
       </section>
       <StatsUpdates data={data} />
