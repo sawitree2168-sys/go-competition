@@ -8,6 +8,7 @@ import { markInAppNav } from "./BackLink";
 import CompetitionPanel from "./CompetitionPanel";
 import AthleteAvatar from "./AthleteAvatar";
 import MenuIcon from "./MenuIcon";
+import { SingleLineName } from "@/app/dan/RankTable";
 import "./AthleteCards.css";
 
 export type DirectoryAthlete = {
@@ -39,7 +40,7 @@ function AthleteCards({ rows }: { rows: DirectoryAthlete[] }) {
             <AthleteAvatar src={athlete.photo} name={athlete.full_name} variant="portrait" zoom />
           </div>
           <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} className="ath-name">
-            <h3>{athlete.full_name}</h3>
+            <h3><SingleLineName name={athlete.full_name} /></h3>
           </Link>
           <p className="ath-id">{athlete.go_id}</p>
           {athlete.institution && <p className="ath-school">{athlete.institution}</p>}
@@ -73,7 +74,7 @@ function AthleteTable({ rows }: { rows: DirectoryAthlete[] }) {
                 <div className="portrait-table-person">
                   <AthleteAvatar src={athlete.photo} name={athlete.full_name} variant="portrait" zoom />
                   <div>
-                    <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav}><strong>{athlete.full_name}</strong></Link>
+                    <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav}><SingleLineName name={athlete.full_name} /></Link>
                     <small className="portrait-go-id">{athlete.go_id}</small>
                     {athlete.institution && <small>{athlete.institution}</small>}
                   </div>
