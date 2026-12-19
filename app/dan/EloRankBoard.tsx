@@ -137,6 +137,7 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
           <div className="rank-pages" data-export-ignore="true"><label>แสดงต่อหน้า <select value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(1); }}>{[30, 50, 100].map((n) => <option key={n} value={n}>{n} คน</option>)}</select></label><span>{found.length ? (cur - 1) * per + 1 : 0}–{Math.min(cur * per, found.length)} จาก {found.length} คน</span></div>
         </div>
       </CompetitionPanel>
+      <p className="mt-6 text-center text-sm text-[var(--gt-muted)]">แตะรูปเพื่อดูภาพใหญ่ · ยังไม่มีรูปของตัวเอง? <Link href="/account/photo" className="font-semibold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบเพื่อใส่รูป</Link></p>
 
       {detail && <dialog ref={(el) => { if (el && !el.open) el.showModal(); }} onCancel={() => setOpen(null)} className="rank-info" aria-label={detail.name}>
         <button type="button" aria-label="ปิด" onClick={() => setOpen(null)}>✕</button>
