@@ -212,3 +212,11 @@ Fixed during acceptance:
 - New dan (`/dan?tab=new`): the month filter ran off the screen on narrow phones.
 - Directory cards on phones (two per row): text 12px or larger, 44px buttons, star beside the main button.
 - Submit results: all text inputs stay at 16px (smaller makes iPhones zoom in on focus); collapsed sections have 44px headers.
+
+## Athlete directory cards — 19 December 2026 (evening)
+
+- The owner found two per row too few and liked the card layout on thailandgo-superseries.ai.studio. `AthleteCards` (`components/AthleteDirectory.tsx`, `components/AthleteCards.css`): level and wins on top, 4:5 photo, name, GO ID, losses and events, then links. 3 per row on phones, 4 from 600px, 5 from 1000px, 6 from 1440px. Do not go back to two.
+- Name and surname stay on one line in cards and table (`SingleLineName` shrinks long names); the GO ID is on its own line. Four per row on a phone would shrink names to about 8px.
+- ELO ranking cards are four per row again, as in `docs/KYU_LEVEL_AND_EXAMS.md`.
+
+- The directory table shows every column on a phone without sideways sliding (`.ath-table`): photo with name and GO ID, level, wins, losses, links. Athletes without results show "–", not 0.

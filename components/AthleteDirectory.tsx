@@ -7,6 +7,9 @@ import { athleteGradeLabel, type AthleteRankFamily } from "@/lib/athlete-directo
 import { markInAppNav } from "./BackLink";
 import CompetitionPanel from "./CompetitionPanel";
 import AthleteAvatar from "./AthleteAvatar";
+import MenuIcon from "./MenuIcon";
+import { SingleLineName } from "@/app/dan/RankTable";
+import "./AthleteCards.css";
 
 export type DirectoryAthlete = {
   go_id: string;
@@ -26,34 +29,31 @@ export type DirectoryAthlete = {
 
 function AthleteCards({ rows }: { rows: DirectoryAthlete[] }) {
   return (
-    <div className="portrait-athlete-grid">
+    <div className="ath-grid">
       {rows.map(athlete => (
-        <article className="portrait-athlete-card" key={athlete.go_id}>
-          <div className="portrait-card-image">
+        <article className="ath-card" key={athlete.go_id}>
+          <p className="ath-top">
+            <span className="ath-rank">{athlete.rank || "ไม่ระบุ"}</span>
+            {!!athlete.events && <span className="ath-win">ชนะ {athlete.wins}</span>}
+          </p>
+          <div className="ath-photo">
             <AthleteAvatar src={athlete.photo} name={athlete.full_name} variant="portrait" zoom />
           </div>
-          <div className="portrait-card-body">
-            <span className="portrait-rank">{athlete.rank || "ยังไม่ระบุระดับ"}</span>
-            <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} className="portrait-name">
-              <h3>{athlete.full_name}</h3>
-            </Link>
-            <p className="portrait-go-id">{athlete.go_id}</p>
-            {athlete.institution && <p className="portrait-school">{athlete.institution}</p>}
-            <div className="portrait-record">
-              {athlete.events ? (
-                <>
-                  <span>ชนะ <b>{athlete.wins}</b></span>
-                  <span>แพ้ <b>{athlete.losses}</b></span>
-                  <small>{athlete.events} รายการ</small>
-                </>
-              ) : <small>รอข้อมูลผลแข่งขันที่ตรวจสอบแล้ว</small>}
-            </div>
-            <div className="portrait-card-actions">
-              <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} className="portrait-results-link">ดูผลงาน →</Link>
-              <Link href={`/go-fan?search=${encodeURIComponent(athlete.full_name)}`} aria-label={`ติดตาม ${athlete.full_name}`} className="portrait-follow-link">☆</Link>
-            </div>
-            <Link href={`/head-to-head?a=${athlete.go_id}`} className="portrait-profile-link">สถิติการพบกัน →</Link>
-            {athlete.athlete_id && <Link href={`/athletes/${athlete.athlete_id}`} className="portrait-profile-link">ดูโปรไฟล์นักกีฬา</Link>}
+          <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} className="ath-name">
+            <h3><SingleLineName name={athlete.full_name} /></h3>
+          </Link>
+          <p className="ath-id">{athlete.go_id}</p>
+          {athlete.institution && <p className="ath-school">{athlete.institution}</p>}
+          <p className="ath-record">
+            {athlete.events
+              ? <><span>แพ้ <b>{athlete.losses}</b></span><span>{athlete.events} รายการ</span></>
+              : <span>รอข้อมูลผลแข่ง</span>}
+          </p>
+          <div className="ath-links">
+            <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} className="ath-main">ดูผลงาน</Link>
+            <Link href={`/go-fan?search=${encodeURIComponent(athlete.full_name)}`} aria-label={`ติดตาม ${athlete.full_name}`} title="ติดตาม">☆</Link>
+            <Link href={`/head-to-head?a=${athlete.go_id}`} aria-label={`สถิติการพบกัน ${athlete.full_name}`} title="สถิติการพบกัน"><MenuIcon name="stats" className="size-5" /></Link>
+            {athlete.athlete_id && <Link href={`/athletes/${athlete.athlete_id}`} className="ath-main ath-profile">ดูโปรไฟล์</Link>}
           </div>
         </article>
       ))}
@@ -64,8 +64,9 @@ function AthleteCards({ rows }: { rows: DirectoryAthlete[] }) {
 function AthleteTable({ rows }: { rows: DirectoryAthlete[] }) {
   return (
     <div className="portrait-table-wrap">
-      <table className="portrait-directory-table">
-        <thead><tr><th>นักกีฬา / สถาบัน</th><th>ระดับ</th><th>ชนะ</th><th>แพ้</th><th>ผลงาน</th></tr></thead>
+      <table className="portrait-directory-table ath-table">
+        <colgroup><col /><col className="c-rank" /><col className="c-num" /><col className="c-num" /><col className="c-links" /></colgroup>
+        <thead><tr><th>นักกีฬา</th><th>ระดับ</th><th>ชนะ</th><th>แพ้</th><th>ดูเพิ่ม</th></tr></thead>
         <tbody>
           {rows.map(athlete => (
             <tr key={athlete.go_id}>
@@ -73,18 +74,18 @@ function AthleteTable({ rows }: { rows: DirectoryAthlete[] }) {
                 <div className="portrait-table-person">
                   <AthleteAvatar src={athlete.photo} name={athlete.full_name} variant="portrait" zoom />
                   <div>
-                    <strong>{athlete.full_name}</strong>
-                    <small className={athlete.institution ? undefined : "portrait-go-id"}>{athlete.institution || athlete.go_id}</small>
+                    <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav}><SingleLineName name={athlete.full_name} /></Link>
+                    <small className="portrait-go-id">{athlete.go_id}</small>
+                    {athlete.institution && <small>{athlete.institution}</small>}
                   </div>
                 </div>
               </td>
-              <td>{athlete.rank || "–"}</td>
-              <td>{athlete.wins}</td>
-              <td>{athlete.losses}</td>
-              <td>
-                <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav}>ดูผลงาน →</Link>
-                <br />
-                <Link href={`/head-to-head?a=${athlete.go_id}`}>สถิติการพบกัน →</Link>
+              <td className="t-rank">{athlete.rank || "–"}</td>
+              <td className="t-win">{athlete.events ? athlete.wins : "–"}</td>
+              <td className="t-loss">{athlete.events ? athlete.losses : "–"}</td>
+              <td className="t-links">
+                <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} aria-label={`ดูผลงาน ${athlete.full_name}`}><span className="wide">ดู</span>ผลงาน</Link>
+                <Link href={`/head-to-head?a=${athlete.go_id}`} aria-label={`สถิติการพบกัน ${athlete.full_name}`}><span className="wide">สถิติการ</span>พบกัน</Link>
               </td>
             </tr>
           ))}

@@ -1,0 +1,70 @@
+/* ทำเนียบนักกีฬา: การ์ดหลายคนต่อแถว — ระดับ/ชนะอยู่บน รูปตั้ง ชื่อ แล้วปุ่มล่าง (ครูเลือกแนวนี้ 19 ธ.ค. 2569)
+   3 per row on phones (with 4, one-line names shrink to about 8px), 4 from 600px, 5 from 1000px, 6 from 1440px. */
+.ath-grid{display:grid;grid-template-columns:repeat(var(--ath-cols,3),minmax(0,1fr));gap:6px}
+.ath-card{display:flex;flex-direction:column;min-width:0;padding:4px;border:1.5px solid #a9c6ea;border-radius:12px;background:#fff;color:#102e55}
+.ath-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 1px;margin:0 0 4px;font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap}
+.ath-rank{padding:2px 3px;border-radius:5px;background:#124980;color:#fff}
+.ath-win{padding:2px 3px;border-radius:5px;background:#dcf5e3;color:#17643a}
+.ath-photo{aspect-ratio:4/5;overflow:hidden;border-radius:8px;background:#edf3fc}
+.gt-hide-photos .ath-photo{display:none}
+.ath-name{min-width:0;margin-top:4px}
+/* name and surname always on one line: SingleLineName shrinks long ones */
+.gt .ath-name h3{margin:0;font-size:13px;font-weight:700;line-height:1.35;color:#102e55}
+.ath-id{margin:1px 0 0;font-size:11.5px;color:#7a5200}
+.ath-school{margin:2px 0 0;font-size:11px;line-height:1.35;color:#4a5f7d;overflow-wrap:anywhere}
+.ath-record{display:flex;flex-wrap:wrap;gap:0 6px;margin:4px 0 5px;padding-top:4px;border-top:1px solid #d6e3f3;font-size:11px;line-height:1.45;white-space:nowrap;color:#4a5f7d}
+.ath-record b{color:#a2283f}
+.ath-links{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:auto}
+.ath-links a{display:flex;align-items:center;justify-content:center;min-height:36px;border:1.5px solid #a9c6ea;border-radius:8px;background:#f3f8ff;color:#124980;font-size:17px;line-height:1}
+.ath-links .ath-main{grid-column:1/-1;border-color:#124980;background:#124980;color:#fff;font-size:12px;font-weight:700}
+.ath-links .ath-profile{background:#fff;color:#124980}
+@media(min-width:600px){
+ .ath-grid{--ath-cols:4;gap:12px}
+ .ath-card{padding:10px;border-radius:14px}
+ .ath-top{margin-bottom:8px;font-size:13px}
+ .ath-top span{padding:3px 8px}
+ .ath-name{margin-top:8px}
+ .gt .ath-name h3{font-size:15px}
+ .ath-id,.ath-school,.ath-record{font-size:13px;letter-spacing:0}
+ .ath-record{justify-content:space-between;margin:8px 0}
+ .ath-links a{min-height:44px}
+ .ath-links .ath-main{font-size:14px}
+}
+@media(min-width:1000px){
+ .ath-grid{--ath-cols:5}
+ .ath-links{grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px}
+ .ath-links .ath-main{grid-column:auto}
+ .ath-links .ath-profile{grid-column:1/-1}
+}
+@media(min-width:1440px){.ath-grid{--ath-cols:6}}
+
+/* ตารางทำเนียบ: เห็นครบทุกช่องในจอเดียว ไม่ต้องเลื่อนข้าง (ครู 19 ธ.ค. 2569) */
+.gt .ath-table{table-layout:fixed;width:100%;min-width:0;border-left:1px solid #b9cfe7}
+.ath-table .c-rank{width:90px}.ath-table .c-num{width:80px}.ath-table .c-links{width:250px}
+.ath-table .portrait-table-person{width:100%}.ath-table .portrait-table-person>div{flex:1;min-width:0}
+.gt .ath-table .portrait-table-person a{display:block;color:#102e55;font-size:16px}
+.ath-table .t-rank{font-weight:700;color:#124980}
+.ath-table .t-win{font-weight:700;color:#17643a}
+.ath-table .t-loss{font-weight:700;color:#a2283f}
+.ath-table .t-links a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:2px;padding:0 10px;border:1.5px solid #124980;border-radius:8px;background:#fff;color:#124980;font-size:13px;font-weight:700}
+.ath-table .t-links a:first-child{background:#124980;color:#fff}
+@media(max-width:767px){
+ .ath-table .c-rank{width:42px}.ath-table .c-num{width:31px}.ath-table .c-links{width:54px}
+ .gt .ath-table th{padding:8px 1px;font-size:12px;white-space:nowrap}
+ .gt .ath-table td{padding:5px 2px;font-size:15px}
+ .gt .ath-table td:first-child,.gt .ath-table th:first-child{width:auto;padding-left:5px}
+ .gt .ath-table .t-rank{font-size:12.5px}
+ .ath-table .portrait-table-person{gap:6px}
+ .ath-table .portrait-table-person>.gt-athlete-portrait-frame{width:42px;height:54px}
+ .gt .ath-table .portrait-table-person a{font-size:14px}
+ .ath-table .portrait-table-person small{margin-top:1px;font-size:11px;line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}
+ .ath-table .t-links a{display:flex;min-height:34px;margin:0;padding:0;font-size:12px}
+ .ath-table .t-links a+a{margin-top:4px}
+ .ath-table .wide{display:none}
+}
+@media(max-width:354px){
+ .ath-table .portrait-table-person{gap:4px}
+ .ath-table .portrait-table-person>.gt-athlete-portrait-frame{width:32px;height:40px}
+ .ath-table .portrait-table-person small{font-size:10px;letter-spacing:-.04em}
+ .ath-table .c-rank{width:39px}.ath-table .c-num{width:29px}.ath-table .c-links{width:50px}
+}
