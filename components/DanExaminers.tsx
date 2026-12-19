@@ -26,7 +26,7 @@ export default function DanExaminers({ name, date, exam, onClose }: { name: stri
             <span className="min-w-0 leading-snug">
               <span className="block text-sm text-[#41556f]"><b className="text-[#17643a]">✓ รอบที่ {i + 1}</b> ({e.role})</span>
               <b className="block break-words text-base">{e.name}</b>
-              {(e.level || e.dan) && <span className="block text-sm text-[#41556f]">{[e.level && `${e.level} ดั้ง`, e.dan && `เลขดั้ง ${e.dan}`].filter(Boolean).join(" · ")}</span>}
+              <span className="block text-sm text-[#41556f]">{[e.level && `${e.level} ดั้ง`, e.dan && `เลขดั้ง ${e.dan}`].filter(Boolean).join(" · ") || (/[ก-๙]/.test(e.name) ? "ไม่พบเลขดั้งตามชื่อในประกาศ" : "เหล่าซือ (โปร)")}</span>
             </span>
           </li>
         ))}

@@ -13,6 +13,7 @@ import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { unstable_cache } from "next/cache";
 import DanBoard, { type Board } from "./DanBoard";
 import type { Ranking } from "./RankTable";
+import NewDanBoard from "./NewDanBoard";
 import EloRankBoard, { type EloRow } from "./EloRankBoard";
 
 export const metadata: Metadata = { title: "ทำเนียบนักกีฬาหมากล้อมไทย · GO TOURNAMENT" };
@@ -81,7 +82,7 @@ export default async function DanPage({ searchParams }: {
             </nav>}
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
               : kyuRank ? <EloRankBoard rows={elo} />
-              : board ? <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} hideTabs={tab === 'new'} />
+              : board ? (tab === 'new' ? <NewDanBoard board={board} /> : <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} />)
               : <p role="alert" className="gt-card p-6">ยังโหลดข้อมูลสมาคมไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
           </main>
           <SiteFooter />

@@ -875,3 +875,39 @@
 @media(min-width:960px){.elo-board.compact-rank{max-width:none}}
 /* the panel behind the ranking stays white in dark mode, so the pager text must stay dark */
 .rank-panel .dan-pagination,.rank-panel .rank-pages{color:#102e54}
+/* ประกาศดั้งใหม่: 3 cards per row (6 on desktop), one photo size, examiners under the row (19 ธ.ค. 2569) */
+.rank-strip .new-dan-source{margin:2px 0 3px;font-size:13px;color:#dbe8fa}
+.new-dans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px;margin:0;padding:4px 0;list-style:none}
+.new-dan{display:flex;flex-direction:column;min-width:0;overflow:hidden;border:1.5px solid #a9c6ea;border-radius:14px;background:#fff;color:#102c5d}
+.new-dan-photo{flex:none;aspect-ratio:4/5;overflow:hidden;background:#edf3fc}
+.new-dan-photo :is(.gt-athlete-portrait-frame,button,img){width:100%!important;height:100%!important;border-radius:0!important}
+.gt .new-dan-photo img[data-athlete-photo="true"]{border-radius:0!important}
+.gt-hide-photos .new-dan-photo{display:none}
+.new-dan>button{display:flex;flex:1;flex-direction:column;align-items:center;gap:3px;width:100%;padding:9px 6px 8px;text-align:center;cursor:pointer}
+.new-dan-name{font-size:clamp(13.5px,3.7vw,16px);font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.new-dans:not(.is-list) .new-dan-name>span{display:block}
+.new-dan-no{font-size:13px;font-weight:600;color:#0b4aa8}
+.new-dan-date{font-size:12.5px;color:#4a5f7d}
+.new-dan-now{font-size:12px;font-weight:700;color:#7a5200}
+.new-dan-more{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-height:36px;margin-top:auto;border-radius:9px;background:#e8f1fd;color:#0b3d91;font-size:13.5px;font-weight:700}
+.new-dan-more i{font-style:normal;transition:transform .15s}
+.new-dan.is-open{border-color:#d4a634;box-shadow:0 0 0 1px #d4a634}
+.new-dan.is-open .new-dan-more{background:#ffda55;color:#102c5d}
+.new-dan.is-open .new-dan-more i{transform:rotate(180deg)}
+.new-dan>button:focus-visible{outline:3px solid #d8ad36;outline-offset:-3px}
+.new-dan-panel{position:relative;grid-column:1/-1;min-width:0;scroll-margin:72px 0 96px}
+.new-dan-panel::before{content:"";position:absolute;top:-7px;left:var(--at);width:14px;height:14px;margin-left:-7px;background:#0b3d91;border:2px solid #d4a634;border-right:0;border-bottom:0;transform:rotate(45deg)}
+.new-dan-panel section>div:first-child button{min-height:44px;border:1px solid #c3d4ed;border-radius:9px;background:#fff;color:#163664}
+.new-dans.is-list{grid-template-columns:minmax(0,1fr);gap:8px}
+.is-list .new-dan{flex-direction:row;align-items:stretch}
+.is-list .new-dan-photo{width:72px;aspect-ratio:auto;min-height:88px}
+.is-list .new-dan>button{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-content:center;align-items:center;gap:2px 10px;padding:8px 10px;text-align:left}
+.is-list .new-dan-name{grid-column:1/4;font-size:16px}
+.is-list :is(.new-dan-no,.new-dan-date,.new-dan-now){grid-row:2}
+.is-list .new-dan-now{grid-column:1/4;grid-row:3}
+.is-list .new-dan-more{grid-column:4;grid-row:1/4;width:auto;margin:0;padding:0 12px}
+.is-list .new-dan-panel::before{display:none}
+@media(min-width:960px){.new-dans:not(.is-list){grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px}}
+.rank-panel .new-dans{padding:4px 6px}
+.compact-rank .gt-dan-tools>.elo-level:has(option[value^="20"]){width:clamp(118px,36vw,220px)!important}
+.is-list .new-dan-now:has(>[role=img]:only-child){grid-column:3;grid-row:2}

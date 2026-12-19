@@ -1,6 +1,5 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
@@ -16,10 +15,9 @@ export type DirEntry = { dan: number; name: string; level: string | null; diamon
 /** reserved: dan numbers sold at the association auction whose buyer has not passed the exam yet (numbers only). */
 export type Board = { synced_at: string | null; source_url: string; announcements: Announcement[]; directory: DirEntry[]; reserved?: number[] };
 
-type Tab = "new" | "rank" | "diamond" | "all" | "kyu";
+type Tab = "rank" | "diamond" | "all" | "kyu";
 const TABS: { id: Tab; label: string }[] = [
   { id: "rank", label: "อันดับคะแนน" },
-  { id: "new", label: "ดั้งใหม่" },
   { id: "diamond", label: "ดั้งเพชร" },
   { id: "all", label: "ทำเนียบดั้งทั้งหมด" },
   { id: "kyu", label: "ทำเนียบคิว" },
@@ -30,7 +28,6 @@ const key = (s: string) => s.replace(/[\s​-‍﻿]+/g, "").toLowerCase();
 const num = (n: number) => n.toLocaleString("en-US");
 const thaiDate = (iso: string, month: "short" | "long" = "short") =>
   new Intl.DateTimeFormat("th-TH", { day: "numeric", month, year: "numeric", timeZone: "UTC" }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
-const beYear = (iso: string) => Number(iso.slice(0, 4)) + 543;
 const danLabel = (level: string | null) => `${level ?? 1} Dan`;
 
 function matches(q: string, name: string, dan: number | null) {
@@ -48,12 +45,6 @@ function Diamond({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-function Name({ p, className = "" }: { p: { name: string; profile_id?: string | null }; className?: string }) {
-  return p.profile_id
-    ? <Link href={`/athletes/${p.profile_id}`} className={`${className} hover:underline`}>{p.name}</Link>
-    : <span className={className}>{p.name}</span>;
-}
-
 const PeopleIcon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 shrink-0" aria-hidden="true"><circle cx="9" cy="8" r="3.2" /><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14c2.6 0 4.4 1.5 5 4" /></svg>;
 const CalendarIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="dan-fact-icon" aria-hidden="true">
@@ -62,50 +53,6 @@ const CalendarIcon = () => (
   </svg>
 );
 const Chevron = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
-
-/** One newly announced dan in the approved athlete-card layout (avatar band, rank pill, outlined action). */
-function NewDanCard({ a }: { a: Announcement }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <li className="gt-card gt-athlete-card flex min-w-0 flex-col gap-0 overflow-hidden p-0">
-      <div className="dan-card-picture">
-        <AthleteAvatar src={a.photo} name={a.name} zoom variant="portrait" />
-      </div>
-      <div className="dan-card-body flex min-w-0 flex-1 flex-col items-center gap-2 text-center">
-        <div className="flex flex-wrap items-center justify-center gap-1">
-          <span className="dan-card-position bg-[var(--gt-gold-soft)] text-[var(--gt-gold-ink)]">ดั้งใหม่</span>
-          {a.diamond && <span title="ดั้งเพชร"><Diamond /></span>}
-        </div>
-        <Name p={a} className="dan-card-name block font-semibold leading-snug" />
-        <p className="flex flex-wrap items-center justify-center gap-1.5">
-          <span className="rounded-full bg-[var(--gt-surface-2)] px-2.5 py-0.5 text-sm font-bold text-[var(--gt-brand)]">{danLabel(a.level)}</span>
-          <span className="gt-num text-sm font-semibold">เลขดั้ง {a.dan ? num(a.dan) : "-"}</span>
-        </p>
-        <p className="text-xs text-[var(--gt-muted)] sm:text-sm">ประกาศเมื่อ {thaiDate(a.announced_on)}</p>
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
-          className="mt-auto flex min-h-10 w-full items-center justify-center gap-1 rounded-lg border border-[var(--gt-line)] bg-[var(--gt-surface-2)] px-1 text-xs font-semibold text-[var(--gt-brand)] sm:px-2 sm:text-sm">
-          <PeopleIcon /><span>{open ? "ซ่อนผู้สอบ" : "ดูผู้สอบ"}</span>
-        </button>
-        {open && (
-          <ul className="w-full space-y-2 pt-1 text-left">
-            {a.examiners.map((e) => (
-              <li key={e.role} className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
-                <AthleteAvatar src={e.photo} name={e.name} zoom className="h-9 w-9" />
-                <span className="w-full min-w-0 flex-1">
-                  <span className="block text-[11px] text-[var(--gt-muted)] sm:text-xs">{e.role}</span>
-                  <span className="block break-words text-xs font-semibold leading-snug sm:text-sm">
-                    <Name p={e} />{e.diamond && <span className="ml-1 inline-flex translate-y-0.5"><Diamond className="h-3.5 w-3.5" /></span>}
-                  </span>
-                  <span className="gt-num block text-[11px] text-[var(--gt-muted)] sm:text-xs">{e.dan ? `${danLabel(e.level)} · เลขดั้ง ${num(e.dan)}` : /[ก-๙]/.test(e.name) ? "ไม่พบเลขดั้งตามชื่อในประกาศ" : "เหล่าซือ (โปร)"}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </li>
-  );
-}
 
 /** Dan list in the approved table / list layout. */
 function DanTable({ rows }: { rows: DirEntry[] }) {
@@ -153,9 +100,8 @@ export function Pager({ page, pages, go }: { page: number; pages: number; go: (p
 }
 
 export default function DanBoard({ board, ranking, initialTab, hideTabs = false }: { board: Board; ranking: Ranking | null; initialTab?: Tab; hideTabs?: boolean }) {
-  const [tab, setTab] = useState<Tab>(initialTab ?? (ranking ? "rank" : "new"));
-  const query = useSearchParams();
-  const [q, setQ] = useState(initialTab === "new" ? (query?.get("q") ?? "") : "");
+  const [tab, setTab] = useState<Tab>(initialTab ?? (ranking ? "rank" : "all"));
+  const [q, setQ] = useState("");
   const [year, setYear] = useState("all");
   const [level, setLevel] = useState("all");
   const [page, setPage] = useState(1);
@@ -187,17 +133,14 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
   const kyuReady = kyuRes?.key === kyuKey && !kyuRes.error;
   const kyuLabel = kyuLevel === "all" ? "ทุกระดับคิว" : kyuLevel === "0" ? "ยังไม่ทราบระดับ" : `${kyuLevel} คิว`;
 
-  const latest = board.announcements[0]?.announced_on ?? null;
   const diamondCount = board.directory.filter((d) => d.diamond).length;
 
   const years = useMemo(() => {
-    const ys = tab === "new" ? board.announcements.map((a) => beYear(a.announced_on)) : board.directory.map((d) => d.year).filter((y): y is number => !!y);
+    const ys = board.directory.map((d) => d.year).filter((y): y is number => !!y);
     return [...new Set(ys)].sort((a, b) => b - a);
-  }, [tab, board]);
+  }, [board]);
   const levels = useMemo(() => [...new Set(board.directory.map((d) => d.level).filter((l): l is string => !!l))].sort(), [board]);
 
-  const news = useMemo(() => board.announcements.filter((a) =>
-    matches(q, a.name, a.dan) && (year === "all" || beYear(a.announced_on) === Number(year)) && (level === "all" || a.level === level)), [board, q, year, level]);
   const dir = useMemo(() => {
     const list = board.directory.filter((d) =>
       (tab !== "diamond" || d.diamond) && matches(q, d.name, d.dan) && (year === "all" || d.year === Number(year)) && (level === "all" || d.level === level));
@@ -246,7 +189,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
     .filter((r) => r.score !== null && (scope === "all" || r.active === (scope === "active")) && matches(q, r.name, r.dan) && (level === "all" || r.level === level))
     .sort((a, b) => sort === "dan" ? a.dan - b.dan : (b.score! - a.score!) || (Number(b.active) - Number(a.active)) || a.dan - b.dan), [ranking, scope, q, level, sort]);
 
-  const total = tab === "kyu" ? (kyuReady ? kyu!.total : 0) : tab === "new" ? news.length : tab === "rank" ? ranked.length : dir.length;
+  const total = tab === "kyu" ? (kyuReady ? kyu!.total : 0) : tab === "rank" ? ranked.length : dir.length;
   const pages = Math.max(1, Math.ceil(total / per));
   const cur = Math.min(page, pages);
   const isRanking = tab === "rank";
@@ -262,17 +205,17 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
   const compact=isRanking && narrow;
   const go = (p: number) => { setPage(p); document.getElementById("dan-results")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
-  const newAsRows: DirEntry[] = news.map((a) => ({ dan: a.dan ?? 0, name: a.name, level: a.level, diamond: a.diamond, year: beYear(a.announced_on), go_id: a.go_id, photo: a.photo }));
   const select = "block min-h-12 w-full appearance-none rounded-full border border-[var(--gt-dash-panel-line)] bg-[var(--gt-dash-panel)] pl-5 pr-10 text-base font-semibold outline-none focus:border-[var(--gt-cta)]";
 
   const tabButtons = hideTabs ? null : (
           <div role="group" aria-label="ประเภทรายชื่อ" className="gt-directory-filters">
+            <Link href="/dan?tab=new" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--gt-dash-panel-line)] bg-[var(--gt-dash-panel)] px-4 text-sm font-semibold">ดั้งใหม่<span className="gt-num rounded-full bg-[var(--gt-surface-2)] px-2 text-xs">{num(board.announcements.length)}</span></Link>
             {TABS.filter((t) => t.id !== "rank" || ranking).map((t) => (
               <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => { setTab(t.id); setYear("all"); setPage(1); }}
                 className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold ${tab === t.id ? "border-transparent bg-[var(--gt-cta)] text-white" : "border-[var(--gt-dash-panel-line)] bg-[var(--gt-dash-panel)]"}`}>
                 {t.id === "diamond" && <Diamond />}{t.label}
                 <span className={`gt-num rounded-full px-2 text-xs ${tab === t.id ? "bg-white/20" : "bg-[var(--gt-surface-2)]"}`}>
-                  {t.id === "kyu" ? (kyu ? num(kyu.all) : "…") : num(t.id === "new" ? board.announcements.length : t.id === "rank" ? activeCount : t.id === "diamond" ? diamondCount : board.directory.length)}
+                  {t.id === "kyu" ? (kyu ? num(kyu.all) : "…") : num(t.id === "rank" ? activeCount : t.id === "diamond" ? diamondCount : board.directory.length)}
                 </span>
               </button>
             ))}
@@ -352,7 +295,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
           </label>
         ) : (
           <label className="gt-directory-year relative block">
-            <span className="sr-only">{tab === "new" ? "ปีที่ประกาศ" : "ปีที่ได้ดั้ง"}</span>
+            <span className="sr-only">ปีที่ได้ดั้ง</span>
             <select value={year} onChange={(e) => { setYear(e.target.value); setPage(1); }} className={select}>
               <option value="all" className="text-black">ทุกปี</option>
               {years.map((y) => <option key={y} value={String(y)} className="text-black">ปี {y}</option>)}
@@ -389,13 +332,12 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
           <>
             <div className="gt-directory-results">
               <div className="gt-directory-results-heading">
-                <h2>{tab === "kyu" ? `ทำเนียบคิว · ${kyuLabel}` : tab === "new" ? "รายชื่อผู้ได้รับการรับรองดั้งใหม่" : tab === "diamond" ? "ดั้งเพชร" : "ทำเนียบดั้งทั้งหมด"}</h2>
+                <h2>{tab === "kyu" ? `ทำเนียบคิว · ${kyuLabel}` : tab === "diamond" ? "ดั้งเพชร" : "ทำเนียบดั้งทั้งหมด"}</h2>
                 <p aria-live="polite">{num(tab === "all" ? dir.filter((d) => !d.reserved).length : total)} คน</p>
               </div>
 
             </div>
             <p className="dan-source-note">
-              {tab === "new" && latest && <>ประกาศล่าสุด {thaiDate(latest, "long")} · </>}
               {tab === "diamond" && <>ผู้ที่มีเครื่องหมายเพชรในทำเนียบดั้ง · </>}
               {tab === "all" && (board.reserved?.length ?? 0) > 0 && <>มีเลขดั้งที่ประมูลแล้วรอสอบ {num(board.reserved!.length)} เลข · </>}
               {tab === "kyu" ? <>ระดับจากรุ่นคิวที่แข่งล่าสุด ทำเนียบคิวสมาคม หรือนักกีฬาระบุเอง · ข้อมูลจาก </> : <>ข้อมูลจาก </>}<a href={board.source_url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--gt-cta)] hover:underline">สมาคมกีฬาหมากล้อมแห่งประเทศไทย</a>
@@ -431,10 +373,6 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
           </div>
         ) : tab === "kyu" ? (
           view === "cards" ? <KyuCards rows={kyu!.rows} /> : <KyuTable rows={kyu!.rows} />
-        ) : tab === "new" && view === "cards" ? (
-          <ul className="dan-directory-cards items-start">
-            {news.slice((cur - 1) * per, cur * per).map((a) => <NewDanCard key={a.dan ?? a.name} a={a} />)}
-          </ul>
         ) : tab === "rank" ? (
           compact ? <MobileRanking cards={view==="cards"} rows={ranked.slice((cur-1)*per,cur*per)} classRank={level==="all"?null:classRank}/> : view === "cards" ? <RankCards rows={ranked.slice((cur - 1) * per, cur * per)} classRank={level === "all" ? null : classRank} /> : <RankTable rows={ranked.slice((cur - 1) * per, cur * per)} classRank={level === "all" ? null : classRank} mobilePreview={mobilePreview} />
         ) : view === "cards" ? (
@@ -455,7 +393,7 @@ export default function DanBoard({ board, ranking, initialTab, hideTabs = false 
             ))}
           </ul>
         ) : (
-          <DanTable rows={(tab === "new" ? newAsRows : dir).slice((cur - 1) * per, cur * per)} />
+          <DanTable rows={dir.slice((cur - 1) * per, cur * per)} />
         )}
         <div className={mobilePreview ? "dan-preview-pager" : undefined}>
           <Pager page={cur} pages={pages} go={go} />
