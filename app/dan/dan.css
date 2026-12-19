@@ -836,11 +836,26 @@
 
 .tiles small{font-size:clamp(11px,1.6vw,14px)}
 .tiles .points{margin:0;justify-items:center;font-size:clamp(16px,2vw,21px)}
-.rank-info{margin:auto;background:var(--dan-row);color:var(--dan-ink);width:min(90vw,380px);padding:22px;border-radius:18px;line-height:2}
-.rank-info::backdrop{background:#06193899}
-.rank-info button{float:right;width:40px;height:40px}
-.rank-info h3,.rank-info a{display:block;font-weight:bold}
-.rank-info a{margin-top:8px;text-decoration:underline}
+/* Athlete details: one frame per fact, so nothing runs together (19 ธ.ค. 2569) */
+.rank-info{margin:auto;padding:0;overflow:auto;width:min(92vw,420px);border:3px solid #d4a634;border-radius:18px;background:#e9f0fa;color:#102e54;line-height:1.4}
+.rank-info::backdrop{background:#061938b3}
+.rank-info header{display:flex;align-items:flex-start;gap:8px;padding:14px 12px 12px 16px;background:#0b2e65;border-bottom:3px solid #d4a634;color:#fff}
+.rank-info header>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.rank-info h3{font-size:20px;font-weight:700;color:#fff}
+.rank-info header p{margin-top:2px;font-size:14px;color:#ffe08a}
+.rank-info header button{flex:none;width:44px;height:44px;border:2px solid #fff;border-radius:10px;font-size:18px;color:#fff}
+.rank-info dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0;padding:12px}
+.rank-info dl>div{min-width:0;overflow:hidden;border:2px solid #2f6fc4;border-radius:12px;background:#fff;text-align:center}
+.rank-info dl>.wide{grid-column:1/-1}
+.rank-info dt{padding:5px 6px;border-bottom:2px solid #2f6fc4;background:#d9e8fc;font-size:14px;font-weight:700}
+.rank-info dd{margin:0;padding:8px 6px;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.rank-info .key dd{font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.rank-info dd small{display:block;font-size:14px;font-weight:600;color:#41556f}
+.rank-info dl>.gold{border-color:#d4a634}
+.rank-info .gold dt{border-color:#d4a634;background:#ffeebf;color:#5c430c}
+.rank-info footer{display:grid;gap:8px;padding:0 12px 12px}
+.rank-info footer a{display:flex;align-items:center;justify-content:center;min-height:48px;border:2px solid #0b2e65;border-radius:12px;background:#1550ad;color:#fff;font-weight:700}
+.rank-info footer a+a{background:#fff;color:#1550ad}
 @media(min-width:800px){.compact-rank{max-width:1080px;margin:auto}.score-items:not(.tiles) li>button{padding-right:24px}.tiles .score-photo{max-width:200px}}
 
 .dan-board .rank-wide .cd-export-context{padding:10px 16px 6px!important}
@@ -925,7 +940,7 @@
 @media(max-width:767px){
  .dan-page-content .directory-search-area .portrait-athlete-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;}
  .dan-page-content .directory-search-area .portrait-athlete-card {padding:6px!important;}
- .dan-page-content .directory-search-area .portrait-card-body {padding:6px 3px!important;}
+ .dan-page-content .directory-search-area .portrait-card-body {padding:6px 3px 0!important;}
  .dan-page-content .directory-search-area .portrait-name h3 {font-size:14px!important;line-height:1.4;}
  .dan-page-content .directory-search-area form :is(label,button) {min-height:44px!important;}
  .dan-page-content .directory-filters [aria-label="ระดับฝีมือนักกีฬา"] {padding-right:0;}
@@ -943,6 +958,11 @@
  .dan-page-content .directory-search-area .portrait-results-link {flex:1 1 0;min-width:0;min-height:44px;font-size:13px;}
  .dan-page-content .directory-search-area .portrait-record small {flex-basis:auto;}
  .dan-page-content .directory-search-area .portrait-follow-link {min-width:44px;min-height:44px;margin-inline:0;}
- .dan-page-content .directory-search-area .portrait-profile-link {min-height:40px;font-size:12px;}
+ .dan-page-content .directory-search-area .portrait-profile-link {display:flex;align-items:center;justify-content:center;min-height:40px;margin-top:2px;font-size:12px;}
  .dan-page-content .elo-board .elo-level select {min-height:46px;padding-left:8px;font-size:13px;}
 }
+
+/* ซ่อนรูป: the photo's space goes too; every other detail stays (19 ธ.ค. 2569) */
+.gt-hide-photos :is(.portrait-card-image,.score-photo,.dan-rank-photo,.portrait-table-person>.gt-athlete-portrait-frame){display:none!important}
+.compact-rank .gt-hide-photos .score-items:not(.tiles) li>button{padding-left:8px}
+.compact-rank .gt-hide-photos .score-items:not(.tiles) .position{position:static;width:28px;height:28px;margin-right:4px;font-size:13px}

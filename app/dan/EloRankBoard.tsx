@@ -140,13 +140,15 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
       <p className="mt-6 text-center text-sm text-[var(--gt-muted)]">แตะรูปเพื่อดูภาพใหญ่ · ยังไม่มีรูปของตัวเอง? <Link href="/account/photo" className="font-semibold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบเพื่อใส่รูป</Link></p>
 
       {detail && <dialog ref={(el) => { if (el && !el.open) el.showModal(); }} onCancel={() => setOpen(null)} className="rank-info" aria-label={detail.name}>
-        <button type="button" aria-label="ปิด" onClick={() => setOpen(null)}>✕</button>
-        <h3>{detail.name}</h3>
-        <p>ระดับฝีมือ {levelLabel(detail.kyu)} · {detail.go}</p>
-        <p>อันดับ {detail.rank} ของระดับคิว · {fmtScore(detail.score)} คะแนน</p>
-        {detail.kyu !== null && <p>อันดับ {detail.levelRank} ใน {levelLabel(detail.kyu)} · เกณฑ์คะแนน {band(detail.kyu)}</p>}
-        {detail.date && <p>รายการล่าสุด {thaiDate(detail.date)}{detail.event ? ` · ${detail.event}` : ""}</p>}
-        <Link href={profile(detail.go)}>ดูโปรไฟล์และกราฟคะแนน →</Link>
+        <header><div><h3>{detail.name}</h3><p>ระดับฝีมือ {levelLabel(detail.kyu)} · {detail.go}</p></div><button type="button" aria-label="ปิด" onClick={() => setOpen(null)}>✕</button></header>
+        <dl>
+          <div className="key"><dt>อันดับระดับคิว</dt><dd>{detail.rank}</dd></div>
+          <div className="key"><dt>คะแนน ELO</dt><dd>{fmtScore(detail.score)}</dd></div>
+          {detail.kyu !== null && <><div><dt>อันดับใน {levelLabel(detail.kyu)}</dt><dd>{detail.levelRank}</dd></div>
+            <div className="gold"><dt>เกณฑ์คะแนน {levelLabel(detail.kyu)}</dt><dd>{band(detail.kyu)}</dd></div></>}
+          {detail.date && <div className="wide"><dt>รายการล่าสุด</dt><dd>{thaiDate(detail.date)}{detail.event && <small>{detail.event}</small>}</dd></div>}
+        </dl>
+        <footer><Link href={profile(detail.go)}>ดูโปรไฟล์และกราฟคะแนน →</Link></footer>
       </dialog>}
     </div>
   );

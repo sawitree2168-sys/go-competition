@@ -183,14 +183,17 @@ export function MobileRanking({rows,classRank,cards}:Props & {cards:boolean}) {
       })}
     </ol>
     {current && <dialog ref={el=>{if(el && !el.open)el.showModal()}} onCancel={()=>setOpen(null)} className="rank-info" aria-label={current.name}>
-      <button type="button" aria-label="ปิด" onClick={()=>setOpen(null)}>✕</button>
-      <h3>{current.name}</h3>
-      <p>ระดับฝีมือ {current.level ? current.level+" ดั้ง":"ไม่ระบุ"} · เลขดั้ง {current.dan}</p>
-      <p>อันดับประเทศ {current.rank??"–"} · {num(current.score??0)} คะแนน</p>
-      {current.last_played && <p>แข่งล่าสุด {shortDate(current.last_played)}</p>}
-      <Status row={current}/> {current.next_level && <NextLevelBadge level={current.level}/>}
-      {current.profile_id && <Link href={`/athletes/${current.profile_id}`}>ดูโปรไฟล์ →</Link>}
-      {current.go_id && <Link href={`/athletes/history/${current.go_id}`}>ประวัติการแข่งขัน →</Link>}
+      <header><div><h3>{current.name}</h3><p>ระดับฝีมือ {current.level ? current.level+" ดั้ง":"ไม่ระบุ"} · เลขดั้ง {current.dan}</p></div><button type="button" aria-label="ปิด" onClick={()=>setOpen(null)}>✕</button></header>
+      <dl>
+        <div className="key"><dt>อันดับประเทศ</dt><dd>{current.rank??"–"}</dd></div>
+        <div className="key"><dt>GAT POINT</dt><dd>{num(current.score??0)}</dd></div>
+        {current.last_played && <div className="wide"><dt>แข่งล่าสุด</dt><dd>{shortDate(current.last_played)}</dd></div>}
+        <div className="wide"><dt>สถานะ</dt><dd><Status row={current}/> {current.next_level && <NextLevelBadge level={current.level}/>}</dd></div>
+      </dl>
+      <footer>
+        {current.go_id && <Link href={`/athletes/history/${current.go_id}`}>ประวัติการแข่งขัน →</Link>}
+        {current.profile_id && <Link href={`/athletes/${current.profile_id}`}>ดูโปรไฟล์ →</Link>}
+      </footer>
     </dialog>}
   </>;
 }
