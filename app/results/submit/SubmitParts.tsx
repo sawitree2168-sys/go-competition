@@ -21,8 +21,8 @@ function Check({ tone }: { tone: "green" | "blue" | "amber" }) {
 }
 
 export function StepTitle({ n, children }: { n: number; children: React.ReactNode }) {
-  return <h3 className="flex items-center gap-2 text-lg font-bold text-[#0b3a8c]">
-    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0b3a8c] text-base text-[#ffd84d]">{n}</span>{children}
+  return <h3 className="flex items-center gap-2 text-base sm:text-lg font-bold text-[#0b3a8c]">
+    <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0b3a8c] text-base text-[#ffd84d]">{n}</span>{children}
   </h3>;
 }
 
@@ -39,12 +39,12 @@ export function EventPicker({ value, picked, onType, onPick, search }: {
   }, [value, picked, search]);
   const shown = picked || value.trim().length < 2 ? [] : rows;
   return <div className="relative">
-    <input className="mt-1 block min-h-12 w-full rounded-lg border-2 border-[var(--gt-line)] bg-white px-3 text-base" maxLength={200} value={value}
+    <input className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-white px-3 text-base" maxLength={200} value={value}
       placeholder="พิมพ์ชื่อรายการ เช่น Kyu War, ธรรมศาสตร์ โอเพ่น" aria-label="ชื่อรายการแข่งขัน" onChange={e => onType(e.target.value)} />
     {picked?.history_id && <p className="mt-1 text-sm text-green-800">✓ พบรายการนี้ในระบบแล้ว{picked.date ? ` • แข่งวันที่ ${thaiDate(picked.date)}` : ""}</p>}
-    {shown.length > 0 && <ul className="mt-1 overflow-hidden rounded-xl border-2 border-blue-200 bg-white shadow-lg">
+    {shown.length > 0 && <ul className="mt-1 overflow-hidden rounded-xl border border-blue-200 bg-white shadow-lg">
       <li className="bg-blue-50 px-3 py-1 text-xs text-[var(--gt-muted)]">แตะเลือกรายการที่ตรง (ถ้าไม่มี พิมพ์ชื่อต่อได้เลย)</li>
-      {shown.map(r => <li key={r.title + (r.history_id ?? "")}><button type="button" className="block min-h-12 w-full border-t px-3 py-2 text-left hover:bg-blue-50" onClick={() => { onPick(r); setRows([]); }}>
+      {shown.map(r => <li key={r.title + (r.history_id ?? "")}><button type="button" className="block min-h-11 w-full border-t px-3 py-2 text-left hover:bg-blue-50" onClick={() => { onPick(r); setRows([]); }}>
         <b className="block break-words">{r.title}</b>
         <small className="text-[var(--gt-muted)]">{r.history_id ? `มีในระบบ${r.date ? " • " + thaiDate(r.date) : ""}` : "มีผู้ปกครองเริ่มส่งภาพแล้ว"}</small>
       </button></li>)}
@@ -56,7 +56,7 @@ export function ReceivedList({ coverage, loading, sending }: { coverage: Coverag
   const have = coverage?.divisions ?? [];
   const haveKeys = new Set(have.map(d => divisionKey(d.name)));
   const extra = sending.filter(s => s !== UNKNOWN_DIVISION && !haveKeys.has(divisionKey(s)));
-  return <div className="rounded-2xl border-2 border-[#0b3a8c] bg-[#f3f7ff] p-4">
+  return <div className="rounded-xl border border-[#0b3a8c] bg-[#f3f7ff] p-3">
     <p className="font-bold text-[#0b3a8c]">รุ่นที่มีผู้แจ้งข้อมูลแล้ว</p>
     {loading ? <p className="mt-2 text-sm">กำลังตรวจสอบ…</p> : <>
       {have.length === 0 && extra.length === 0 && <p className="mt-2 text-sm">ยังไม่พบรุ่นที่ได้รับข้อมูลในรายการนี้ หากทราบเฉพาะรุ่นของลูก ก็ส่งได้ค่ะ</p>}
@@ -66,7 +66,7 @@ export function ReceivedList({ coverage, loading, sending }: { coverage: Coverag
           <span className="min-w-0 break-words font-semibold">{d.name}</span>
           <small className="ml-auto shrink-0 text-[var(--gt-muted)]">{d.state === "in_system" ? "มีผลในระบบ" : "ได้รับภาพ · รอตรวจ"}</small>
         </li>)}
-        {extra.map(d => <li key={"s" + d} className="flex min-h-10 items-center gap-2 rounded-lg border-2 border-dashed border-amber-500 bg-amber-50 px-3 py-1">
+        {extra.map(d => <li key={"s" + d} className="flex min-h-10 items-center gap-2 rounded-lg border border-dashed border-amber-500 bg-amber-50 px-3 py-1">
           <Check tone="amber" /><span className="min-w-0 break-words font-semibold">{d}</span><small className="ml-auto shrink-0 text-amber-800">ส่งครั้งนี้</small>
         </li>)}
       </ul>
@@ -89,14 +89,14 @@ export function DivisionChips({ options, received, selected, onChange }: { optio
   const chip = (d: string) => {
     const on = sel.has(divisionKey(d));
     return <button type="button" key={d} aria-pressed={on} onClick={() => toggle(d)}
-      className={`min-h-11 rounded-full border-2 px-4 font-semibold ${on ? "border-[#0b3a8c] bg-[#0b3a8c] text-white" : "border-blue-200 bg-white text-[#0b3a8c]"}`}>
+      className={`min-h-11 min-w-0 break-words rounded-lg border px-2 py-1 text-sm font-semibold ${on ? "border-[#0b3a8c] bg-[#0b3a8c] text-white" : "border-blue-200 bg-white text-[#0b3a8c]"}`}>
       {on ? "✓ " : ""}{d}{received.has(divisionKey(d)) && !on ? <small className="ml-1 font-normal text-green-700">(มีผู้แจ้งแล้ว)</small> : null}
     </button>;
   };
   return <div className="space-y-3">
-    <div className="flex flex-wrap gap-2">{all.map(chip)}{chip(UNKNOWN_DIVISION)}</div>
+    <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">{all.map(chip)}{chip(UNKNOWN_DIVISION)}</div>
     <div className="flex gap-2">
-      <input className="min-h-11 min-w-0 flex-1 rounded-lg border-2 border-[var(--gt-line)] bg-white px-3" maxLength={80} value={custom} placeholder="รุ่นอื่น พิมพ์เพิ่มได้" aria-label="พิมพ์ชื่อรุ่นเพิ่ม"
+      <input className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--gt-line)] bg-white px-3" maxLength={80} value={custom} placeholder="รุ่นอื่น พิมพ์เพิ่มได้" aria-label="พิมพ์ชื่อรุ่นเพิ่ม"
         onChange={e => setCustom(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (custom.trim()) { toggle(custom.trim()); setCustom(""); } } }} />
       <button type="button" className="gt-outline-btn min-h-11 shrink-0 px-4" onClick={() => { if (custom.trim()) { toggle(custom.trim()); setCustom(""); } }}>+ เพิ่ม</button>
     </div>
@@ -113,7 +113,7 @@ export function WallExample() {
     ["5", "นักกีฬา จ", "3−", "4−", "6+", "1−", "1", "9"],
     ["6", "นักกีฬา ฉ", "2−", "3−", "5−", "4−", "0", "8"],
   ];
-  return <div className="rounded-2xl border-2 border-green-600 bg-white p-3">
+  return <div className="rounded-2xl border border-green-600 bg-white p-3">
     <p className="flex items-center gap-2 font-bold text-green-800"><Check tone="green" />แบบนี้ดีที่สุด: ตารางผลทั้งรุ่น (วอลล์ลิสต์)</p>
     <div className="mt-2 overflow-hidden rounded-lg border border-slate-300">
       <p className="bg-[#0b3a8c] px-2 py-1 text-center text-xs font-bold text-white">ตัวอย่าง • ผลการแข่งขัน รุ่น 7-8 คิว</p>
@@ -134,7 +134,7 @@ export function WallExample() {
 
 export function NotEnoughExample() {
   const items = [["🏅", "รูปรับเหรียญ / ถ้วย"], ["📄", "ใบประกาศอย่างเดียว"], ["✂️", "ครอปเฉพาะชื่อลูก"]];
-  return <div className="rounded-2xl border-2 border-red-300 bg-red-50 p-3">
+  return <div className="rounded-2xl border border-red-300 bg-red-50 p-3">
     <p className="font-bold text-red-800">✗ แบบนี้ยังไม่พอ (แนบประกอบได้ แต่ต้องมีตารางทั้งรุ่นด้วย)</p>
     <div className="mt-2 grid grid-cols-3 gap-2">{items.map(([icon, t]) => <div key={t} className="rounded-lg bg-white p-2 text-center text-xs">
       <span className="block text-2xl" aria-hidden="true">{icon}</span>{t}</div>)}</div>
@@ -150,12 +150,12 @@ export function MoreQuestion({ value, note, onChange, onNote }: { value: More; n
   return <fieldset className="space-y-2">
     <legend className="sr-only">ทราบชื่อรุ่นอื่นในงานนี้ไหม</legend>
     <div className="grid grid-cols-2 gap-2">{opts.map(([v, t, sub]) => <label key={v}
-      className={`flex min-h-16 cursor-pointer flex-col items-center justify-center rounded-xl border-2 p-2 text-center ${value === v ? "border-[#0b3a8c] bg-[#0b3a8c] text-white" : "border-blue-200 bg-white"}`}>
+      className={`flex min-h-16 cursor-pointer flex-col items-center justify-center rounded-xl border p-2 text-center ${value === v ? "border-[#0b3a8c] bg-[#0b3a8c] text-white" : "border-blue-200 bg-white"}`}>
       <input type="radio" className="sr-only" name="more" checked={value === v} onChange={() => onChange(v)} />
       <b className="text-base">{t}</b><small className={value === v ? "text-blue-100" : "text-[var(--gt-muted)]"}>{sub}</small>
     </label>)}</div>
     {value === "yes" && <label className="block text-sm font-semibold">ชื่อรุ่นอื่นที่ทราบ (ไม่จำเป็นต้องมีภาพ)
-      <input className="mt-1 block min-h-11 w-full rounded-lg border-2 border-[var(--gt-line)] bg-white px-3" maxLength={300} value={note} placeholder="เช่น 1-2 คิว, ดั้ง" onChange={e => onNote(e.target.value)} />
+      <input className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-white px-3" maxLength={300} value={note} placeholder="เช่น 1-2 คิว, ดั้ง" onChange={e => onNote(e.target.value)} />
     </label>}
   </fieldset>;
 }
