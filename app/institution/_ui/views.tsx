@@ -11,6 +11,7 @@ import { OUTCOME, achievements, amountDue, baht, moveUpHint, portalError, rankSt
 import ShareSave from "./ShareSave";
 import StudentPanel, { useOpenStudent } from "./StudentPanel";
 import OpenEvents from "./OpenEvents";
+import { CertificateNotice } from "./CertificateCenter";
 import { Avatar, Chip, Empty, ICONS, SectionTitle, StudentName, inputCls, selectCls, type Application, type Overview, type Rec, type Student, type Track, type TrackRound, type View } from "./bits";
 
 type F = { filters: React.ReactNode };
@@ -51,6 +52,7 @@ export function Home({ ov, records, track, apps, filters, go }: { ov: Overview; 
         <Tile icon={ICONS.stats} n={t.wins} unit="เกมที่ชนะ" />
         <Tile icon={ICONS.reports} n={t.losses} unit="เกมที่แพ้" />
       </div>
+      {ov.access!=="pending"&&<CertificateNotice academyId={ov.academy.id} onOpen={()=>go("certificates")}/>}
       <div className="inst-overview-columns">
       <OverviewRoster students={ov.students} onSelect={s=>setOpenStudent(s.id)} onViewAll={()=>go("students")}/>
       <section className="gt-card overflow-hidden p-3 sm:p-5" aria-label="กิจกรรมการสมัครล่าสุด">
@@ -457,7 +459,7 @@ function RoundList({ rounds }: { rounds: TrackRound[] }) {
   );
 }
 
-export function Awards({ ov, records, filters }: { ov: Overview; records: Rec[] } & F) {
+export function Awards({ ov, records, filters, go }: { ov: Overview; records: Rec[]; go: (v: View) => void } & F) {
   const [mode,setMode] = useInstitutionDisplayMode("awards");
   const list = achievements(records, ov.students);
   const medal = (p: number) => (p === 1 ? "🥇" : p === 2 ? "🥈" : p === 3 ? "🥉" : "");
@@ -479,7 +481,7 @@ export function Awards({ ov, records, filters }: { ov: Overview; records: Rec[] 
           ))}
         </ul>
       ) : <Empty>ยังไม่มีอันดับในช่วงที่เลือก (อันดับขึ้นเมื่อมีผลการแข่งขันที่ยืนยันแล้ว)</Empty>}
-      <p className="text-xs text-[var(--gt-muted)]">ใบประกาศดาวน์โหลดได้จากหน้าผลการแข่งขันของแต่ละรายการเมื่อผู้จัดออกใบประกาศแล้ว</p>
+      <button type="button" onClick={() => go("certificates")} className="gt-outline-btn min-h-11 px-4 text-sm font-semibold">📜 ดูใบประกาศของนักเรียนทุกคน →</button>
     </div>
   );
 }

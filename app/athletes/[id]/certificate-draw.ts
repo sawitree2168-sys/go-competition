@@ -206,12 +206,12 @@ const save = (blob: Blob, name: string) => saveFile(blob, name);
 const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((ok, bad) => canvas.toBlob((b) => (b ? ok(b) : bad(new Error("canvas"))), type, q));
 
-export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png", athleteId: string | null = null) {
+export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png", athleteId: string | null = null, by: "institution" | null = null) {
   const canvas = document.createElement("canvas");
   await drawCertificate(canvas, c, personName, verifyUrl, 1);
   const name = fileName(c.name || personName, c.title);
   // Counted for the organizer (award vs participation); 7th+ placings use the participation design.
-  track("cert_download", { tournament: c.tournament_id, athlete: athleteId, detail: { grp: awardOf(c).template === "award" ? "award" : "participation", format: kind } });
+  track("cert_download", { tournament: c.tournament_id, athlete: athleteId, detail: { grp: awardOf(c).template === "award" ? "award" : "participation", format: kind, div: c.division_id, ...(by ? { by } : {}) } });
   if (kind === "png") return save(await toBlob(canvas, "image/png"), `${name}.png`);
   const jpeg = new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.92)).arrayBuffer());
   save(new Blob([jpegToPdf(jpeg, canvas.width, canvas.height) as BlobPart], { type: "application/pdf" }), `${name}.pdf`);

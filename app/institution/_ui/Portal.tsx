@@ -21,6 +21,7 @@ import InstituteLogin from "./InstituteLogin";
 import { AcademyStaff } from "./AcademyPeople";
 import AcademyTeam from "./AcademyTeam";
 import LiveBoard from "./LiveBoard";
+import CertificateCenter from "./CertificateCenter";
 import LogoEditor,{LogoDisplay,type Branding} from "./LogoEditor";
 import {DEFAULT_THEME,institutionAssetUrl,type InstituteTheme} from "./ThemeEditor";
 import MenuIcon from "@/components/MenuIcon";
@@ -28,7 +29,7 @@ import { INSTITUTION_RETURN_KEY } from "@/components/InstitutionReturn";
 
 type Mine = { id: string; name: string; role: "manager" | "teacher"; status: "active" | "pending" };
 type State = { mode:"loading" | "out" | "none" | "ready"; mine:Mine[]; email:string; admin:boolean };
-const VIEWS:View[] = ["home","results","tracking","live","students","teachers","awards","stats","reports","apply","settings"];
+const VIEWS:View[] = ["home","results","tracking","live","students","teachers","awards","certificates","stats","reports","apply","settings"];
 const initialView=():View=>{
   if(typeof window==="undefined") return "home";
   const value=new URLSearchParams(location.search).get("v") as View;
@@ -98,7 +99,10 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{setView(initialView());const onPop=()=>setView(initialView());addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop);},[]);
   useEffect(()=>{if(view!=="tracking"&&view!=="live")return;const id=setInterval(()=>{void load();},30000);return()=>clearInterval(id);},[view,load]);
-  const go=(next:View)=>{setView(next);history.pushState(null,"",next==="home"?"/institution":`/institution?v=${next}`);window.scrollTo({top:0,behavior:"smooth"});};
+  const go=(next:View)=>{setView(next);history.pushState(null,"",next==="home"?"/institution":`/institution?v=${next}`);
+    // On a phone the cover and menu fill the first screen, so go straight to what was opened.
+    if(next!=="home"&&window.matchMedia("(max-width: 1023px)").matches)setTimeout(()=>document.querySelector(".inst-workspace-main")?.scrollIntoView({behavior:"smooth",block:"start"}),60);
+    else window.scrollTo({top:0,behavior:"smooth"});};
   // Remember where to come back to (shown as "กลับหน้าสถาบัน" on the profile and other pages).
   useEffect(()=>{try{localStorage.setItem(INSTITUTION_RETURN_KEY,JSON.stringify({href:`${location.pathname}${location.search}`,name:selected.name}));}catch{}},[view,selected.name]);
   const records=useMemo(()=>ov?.records??[],[ov]);
@@ -168,7 +172,8 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
       {view==="teachers"&&<AcademyTeam academyId={academyId}/>}
       {view==="teachers"&&<AcademyStaff academyId={academyId} students={ov.students.filter(a=>!a.history_only).map(a=>({id:a.id,name:a.name}))}/>}
       {view==="students"&&<Students ov={ov} canEdit={access} reload={load} workspaceType={workspaceType}/>}
-      {view==="awards"&&<Awards ov={ov} records={filtered} filters={filters}/>}
+      {view==="awards"&&<Awards ov={ov} records={filtered} filters={filters} go={go}/>}
+      {view==="certificates"&&<CertificateCenter key={academyId} academyId={academyId} academyName={ov.academy.name}/>}
       {view==="stats"&&<Stats ov={ov} records={filtered} filters={filters}/>}
       {view==="reports"&&<Reports ov={ov} records={filtered} filters={filters}/>}
       {view==="apply"&&<Apply ov={ov} apps={apps} canEdit={access} reload={load}/>}

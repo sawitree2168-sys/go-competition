@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { OUTCOME, placeLabel } from "@/lib/institution-portal.mjs";
 import { Avatar, Chip, Empty, SectionTitle, selectCls, type Overview, type Track } from "./bits";
 import ShareSave from "./ShareSave";
-import EventCertificates from "./EventCertificates";
 
 const thDate = (iso: string | null) => iso ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(`${iso}T00:00:00+07:00`)) : "";
 const pts = (n: number | null | undefined) => n == null ? "—" : n % 1 ? `${Math.floor(n) || ""}½` : String(n);
@@ -134,7 +133,6 @@ export default function LiveBoard({ ov }: { ov: Overview }) {
           text={`${ov.academy.name} · ${current.title}\nนักเรียน ${new Set(recs.map((r) => r.athlete_id)).size} คน ชนะ ${wins} เกม${podium.length ? `\n${podium.map((r) => `${medal(r.pos)} ${who.get(r.athlete_id)?.name ?? ""} ${r.division}`).join("\n")}` : ""}`}
           url={`/tournaments/${current.id}`} />
       </section>
-      <EventCertificates tournamentId={current.id} students={[...new Set(recs.map((r) => r.athlete_id))].map((id) => ({ id, name: who.get(id)?.name ?? "นักเรียน" }))} />
     </div>
   );
 }
