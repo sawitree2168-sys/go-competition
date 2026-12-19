@@ -27,7 +27,7 @@ const statusLabels: Record<string, string> = {
   approved: "อนุมัติผลแล้ว",
   rejected: "ผู้ดูแลไม่อนุมัติ",
 };
-const control = "mt-1 block min-h-12 w-full rounded-lg border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3";
+const control = "mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3";
 const UUID = /^[a-f0-9-]{36}$/;
 
 function db(token?: string) {
@@ -286,21 +286,21 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
       </div>}
       <p className="text-sm text-[var(--gt-muted)]">เก็บลิงก์หน้านี้ไว้เพื่อตรวจสถานะ ลิงก์มีรหัสส่วนตัวสำหรับใบรับเรื่องนี้</p>
       <div className="flex flex-wrap justify-center gap-3">
-        <button className="gt-outline-btn min-h-12 px-5" onClick={async () => {
+        <button className="gt-outline-btn min-h-11 px-5" onClick={async () => {
           const data = await fetchReceipt(receipt.id, receipt.token);
           if (data) {
             setReceipt({ ...receipt, status: data.status, data });
           }
         }}>ตรวจสถานะ</button>
         {!context && event.trim().length >= 3 ? <>
-          <button className="gt-cta-btn min-h-12 px-5" onClick={() => {
+          <button className="gt-cta-btn min-h-11 px-5" onClick={() => {
             const previous = [...divisions]; const previousId = receipt.id;
             resetForNext(true); setDivisions(previous); setMultipleDivisions(previous.length > 1);
             setNote(`ส่งภาพต่อของรุ่นเดิม จากรหัส ${previousId}`);
           }}>ส่งภาพต่อของรุ่นเดิม</button>
-          <button className="gt-outline-btn min-h-12 px-5" onClick={() => resetForNext(true)}>ส่งอีกรุ่นของงานนี้</button>
-          <button className="gt-outline-btn min-h-12 px-5" onClick={() => resetForNext(false)}>ส่งรายการอื่น</button>
-        </> : <button className="gt-cta-btn min-h-12 px-5" onClick={() => {
+          <button className="gt-outline-btn min-h-11 px-5" onClick={() => resetForNext(true)}>ส่งอีกรุ่นของงานนี้</button>
+          <button className="gt-outline-btn min-h-11 px-5" onClick={() => resetForNext(false)}>ส่งรายการอื่น</button>
+        </> : <button className="gt-cta-btn min-h-11 px-5" onClick={() => {
           resetForNext(true);
           setNote(`ส่งภาพเพิ่มเติมจากรหัส ${receipt.id}`);
         }}>ส่งภาพเพิ่มเติม</button>}
@@ -310,11 +310,11 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
 
   const uploadBox = (
     <>
-          <div className="space-y-3 rounded-xl border-2 border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-4 text-center">
+          <div className="space-y-2 rounded-xl border border-dashed border-blue-400 bg-[var(--gt-surface-2)] p-3 text-center">
             <p>ถ่ายรูปหรือแคปหน้าจอตารางผลทั้งรุ่น ให้เห็นรายชื่อและผลทุกรอบ</p>
             <div className="flex flex-wrap justify-center gap-2">
-              <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-12 px-4">ถ่ายรูป</button>
-              <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-12 px-4">เลือกรูปจากเครื่อง</button>
+              <button type="button" onClick={() => camera.current?.click()} className="gt-cta-btn min-h-11 px-4">ถ่ายรูป</button>
+              <button type="button" onClick={() => picker.current?.click()} className="gt-outline-btn min-h-11 px-4">เลือกรูปจากเครื่อง</button>
             </div>
             <p className="text-xs text-[var(--gt-muted)]">แนบเพิ่มหรือถ่ายเพิ่มได้เรื่อย ๆ • รอบละ 12 ภาพ ภาพละไม่เกิน 10 MB • JPG / PNG / WebP</p>
           </div>
@@ -335,12 +335,12 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
           </label>
   );
   const creditBox = (
-    <div className="space-y-3 rounded-2xl border-[3px] border-[#d4a634] bg-white p-4">
+    <div className="space-y-3 rounded-2xl border border-[#d4a634] bg-white p-4">
       <p className="text-sm text-[var(--gt-muted)]">เมื่อผลเข้าสถิติแล้ว หน้า <Link href="/stats/updates" className="underline">ข่าวอัปเดตสถิติ</Link> จะขึ้นว่า “ขอบคุณข้อมูลจาก …” (ไม่บังคับ)</p>
       <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-1 text-sm font-semibold">ผู้ส่งเป็น</legend>
         {([["parent", "ผู้ปกครอง"], ["teacher", "คุณครู"]] as const).map(([v, t]) => (
-          <label key={v} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 px-3 text-sm font-semibold ${credit.kind === v ? "border-[#0b3f86] bg-[#eef3fb]" : "border-[var(--gt-line)] bg-white"}`}>
+          <label key={v} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-semibold ${credit.kind === v ? "border-[#0b3f86] bg-[#eef3fb]" : "border-[var(--gt-line)] bg-white"}`}>
             <input type="radio" name="credit-kind" checked={credit.kind === v} onChange={() => { pending.current = null; setCredit({ ...credit, kind: v }); }} />{t}</label>
         ))}
       </fieldset>
@@ -351,23 +351,23 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
       {!credit.hidden && <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs text-[var(--gt-muted)]">แตะเพื่อเติม:</span>
         {(credit.kind === "teacher" ? ["ครู", "คุณครู"] : ["คุณแม่น้อง", "คุณพ่อน้อง", "คุณ"]).map(x => (
-          <button key={x} type="button" onClick={() => { pending.current = null; setCredit({ ...credit, name: x }); }} className="min-h-9 rounded-full border-2 border-[var(--gt-line)] bg-[var(--gt-surface-2)] px-3 text-sm font-semibold">{x}…</button>
+          <button key={x} type="button" onClick={() => { pending.current = null; setCredit({ ...credit, name: x }); }} className="min-h-9 rounded-full border border-[var(--gt-line)] bg-[var(--gt-surface-2)] px-3 text-sm font-semibold">{x}…</button>
         ))}
       </div>}
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
         <input type="checkbox" className="h-5 w-5" checked={credit.hidden} onChange={e => { pending.current = null; setCredit({ ...credit, hidden: e.target.checked }); }} />
         ไม่ประสงค์ออกนาม (ขึ้นว่า “{credit.kind === "teacher" ? "คุณครูท่านหนึ่ง" : "ผู้ปกครองท่านหนึ่ง"}”)
       </label>
-      <p className="rounded-xl border-2 border-dashed border-[#e7b93e] bg-[#fffaf0] px-3 py-2 text-sm font-bold">♥ ขอบคุณข้อมูลจาก {credit.hidden || !credit.name.trim() ? (credit.kind === "teacher" ? "คุณครูท่านหนึ่ง" : "ผู้ปกครองท่านหนึ่ง") : credit.name.trim()}</p>
+      <p className="rounded-xl border border-dashed border-[#e7b93e] bg-[#fffaf0] px-3 py-2 text-sm font-bold">♥ ขอบคุณข้อมูลจาก {credit.hidden || !credit.name.trim() ? (credit.kind === "teacher" ? "คุณครูท่านหนึ่ง" : "ผู้ปกครองท่านหนึ่ง") : credit.name.trim()}</p>
       <p className="text-xs text-[var(--gt-muted)]">ขึ้นแค่ชื่อที่พิมพ์ ไม่แสดงเบอร์โทรหรือบัญชีผู้ใช้ · แอดมินแก้คำสะกดก่อนเผยแพร่ได้</p>
     </div>
   );
   const sendBlock = (
     <>
-      {!context && event.trim().length >= 3 && divisions.length > 0 && files.length > 0 && <div className="rounded-xl border-2 border-[#d4a634] bg-[#fffaf0] p-4 text-sm" aria-label="ตรวจข้อมูลก่อนส่ง"><b>ตรวจข้อมูลก่อนส่ง</b><p className="break-words">{event} · {divisions.join(" / ")}</p><p>{files.length} ภาพ · ส่งเฉพาะรุ่นที่เลือก ไม่ใช่การยืนยันว่าครบทั้งงาน</p></div>}
+      {!context && event.trim().length >= 3 && divisions.length > 0 && files.length > 0 && <div className="rounded-xl border border-[#d4a634] bg-[#fffaf0] p-4 text-sm" aria-label="ตรวจข้อมูลก่อนส่ง"><b>ตรวจข้อมูลก่อนส่ง</b><p className="break-words">{event} · {divisions.join(" / ")}</p><p>{files.length} ภาพ · ส่งเฉพาะรุ่นที่เลือก ไม่ใช่การยืนยันว่าครบทั้งงาน</p></div>}
       {error && <p role="alert" className="text-red-700">{error}</p>}
       {!context && missing.length > 0 && !error && <p className="text-sm text-[var(--gt-muted)]">ยังขาด: {missing.join(" • ")}</p>}
-      <button disabled={busy || !files.length || (!context && missing.length > 0)} className="gt-cta-btn min-h-14 w-full text-xl disabled:opacity-50">{busy ? progress || "กำลังส่ง…" : "ส่งข้อมูล"}</button>
+      <button disabled={busy || !files.length || (!context && missing.length > 0)} className="gt-cta-btn min-h-11 w-full text-base disabled:opacity-50">{busy ? progress || "กำลังส่ง…" : "ส่งข้อมูล"}</button>
     </>
   );
   const aside = (
@@ -385,19 +385,18 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
   );
 
   if (!context) return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-      <div className="min-w-0 space-y-6">
+    <div className="mx-auto grid w-full max-w-[1200px] gap-4 text-sm lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="min-w-0 space-y-3">
       <StatsUpdatesLink />
-      <section className="gt-card overflow-hidden p-2 sm:p-3" aria-label="ประชาสัมพันธ์ร่วมส่งผลการแข่งขัน">
+      <details className="gt-card overflow-hidden p-3" aria-label="ประชาสัมพันธ์ร่วมส่งผลการแข่งขัน"><summary className="cursor-pointer font-semibold">ดูภาพประชาสัมพันธ์ร่วมส่งผลการแข่งขัน</summary>
         <a href="/design/result-submit-poster.webp" target="_blank" rel="noopener" aria-label="เปิดภาพประชาสัมพันธ์ขนาดใหญ่">
           <img src="/design/result-submit-poster.webp" alt="ร่วมด้วยช่วยกัน เติมสถิติการแข่งขันของลูก ๆ ส่งภาพวอลล์ลิสต์ที่อ่านชัด พร้อมชื่อรายการ วันที่ และรุ่นแข่งขัน" width={1122} height={1402} className="mx-auto block h-auto w-full max-w-xl rounded-xl" />
         </a>
-        <a href="#submit-form" className="gt-cta-btn mt-3 flex min-h-12 items-center justify-center text-lg">กรอกฟอร์มส่งตารางผล ↓</a>
-      </section>
-      <div className="rounded-2xl border-2 border-[#d4a634] bg-[#fffaf0] p-4 text-[#0b2a5c]">
+        </details>
+      <div className="rounded-xl border border-[#d4a634] bg-[#fffaf0] p-3 text-[#0b2a5c]">
         <p className="font-bold">ส่งรุ่นของลูกก็ได้ หรือช่วยส่งของเพื่อนด้วยก็ได้ค่ะ</p>
         <p className="mt-1 text-sm">ขอภาพตารางผลทั้งรุ่นที่เห็นรายชื่อและผลทุกรอบ ไม่ใช้ใบประกาศหรือภาพรับรางวัลแทนตารางผล</p>
-        <a href="#submit-form" className="gt-cta-btn mt-3 flex min-h-12 items-center justify-center">เริ่มส่งตารางผล ↓</a>
+        <a href="#submit-form" className="gt-cta-btn mt-3 flex min-h-11 items-center justify-center">เริ่มส่งตารางผล ↓</a>
       </div>
       <MyReceipts items={mine} onOpen={r => {
         const key = receiptStoreKeys().find(k => k.id === r.id)?.key;
@@ -406,9 +405,9 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
         history.replaceState(null, "", `#receipt=${r.id}&key=${key}`);
         window.scrollTo({ top: 0 });
       }} />
-      <form id="submit-form" onSubmit={send} className="gt-card scroll-mt-4 space-y-6 p-5">
+      <form id="submit-form" onSubmit={send} className="gt-card scroll-mt-20 space-y-4 p-3 sm:p-4 lg:p-5">
         <SectionHeading icon="upload">ส่งตารางผลการแข่งขัน</SectionHeading>
-        <fieldset disabled={busy} className="min-w-0 space-y-7">
+        <fieldset disabled={busy} className="min-w-0 space-y-4">
           <section className="space-y-3">
             <StepTitle n={1}>รายการแข่งขัน</StepTitle>
             <EventPicker value={event} picked={picked} search={searchEvents}
@@ -422,7 +421,7 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
           <section className="space-y-3">
             <StepTitle n={2}>ส่งข้อมูลรุ่นไหน</StepTitle>
             <p className="text-sm text-[var(--gt-muted)]">ส่งรุ่นของลูกเพียงรุ่นเดียวได้ ไม่จำเป็นต้องรู้ทุกรุ่นของงานค่ะ</p>
-            <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="sr-only">จำนวนรุ่นที่ต้องการส่ง</legend>{[[false,"ส่งรุ่นเดียว เช่น รุ่นของลูก"],[true,"มีหลายรุ่น ช่วยส่งของเพื่อนด้วย"]].map(([value,label]) => <label key={String(value)} className={`flex min-h-12 items-center gap-2 rounded-xl border-2 p-3 ${multipleDivisions === value ? "border-blue-700 bg-blue-50" : "border-slate-200"}`}><input type="radio" name="division-count" checked={multipleDivisions === value} onChange={() => { pending.current = null; setMultipleDivisions(Boolean(value)); if (!value) setDivisions(divisions.slice(0,1)); }}/>{label}</label>)}</fieldset>
+            <fieldset className="grid gap-2 sm:grid-cols-2"><legend className="sr-only">จำนวนรุ่นที่ต้องการส่ง</legend>{[[false,"ส่งรุ่นเดียว เช่น รุ่นของลูก"],[true,"มีหลายรุ่น ช่วยส่งของเพื่อนด้วย"]].map(([value,label]) => <label key={String(value)} className={`flex min-h-11 items-center gap-2 rounded-xl border p-3 ${multipleDivisions === value ? "border-blue-700 bg-blue-50" : "border-slate-200"}`}><input type="radio" name="division-count" checked={multipleDivisions === value} onChange={() => { pending.current = null; setMultipleDivisions(Boolean(value)); if (!value) setDivisions(divisions.slice(0,1)); }}/>{label}</label>)}</fieldset>
             <p className="text-sm">{multipleDivisions ? "เลือกเฉพาะรุ่นที่มีภาพแนบ ถ้าแบ่งส่งทีละรุ่นได้ จะช่วยให้ตรวจง่ายขึ้นค่ะ" : "เลือกรุ่นตามหัวตาราง ถ้าไม่ทราบ กด ‘ไม่ทราบชื่อรุ่น’ ได้เลย"}</p>
             {!coverage?.divisions.length && <p className="text-xs text-slate-600">ตัวเลือกด้านล่างเป็นตัวอย่างชื่อรุ่น ไม่ใช่รายชื่อรุ่นทั้งหมดของงาน หากไม่ตรงกับภาพ ให้พิมพ์ชื่อรุ่นเพิ่มค่ะ</p>}
             <DivisionChips options={divisionOptions} received={receivedKeys} selected={divisions}
@@ -430,13 +429,11 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
           </section>
           <section className="space-y-3">
             <StepTitle n={3}>แนบภาพตารางผลทั้งรุ่น</StepTitle>
-            <WallExample />
-            <NotEnoughExample />
             {uploadBox}
+            <details className="rounded-lg border border-blue-200 p-3"><summary className="cursor-pointer font-semibold">ดูตัวอย่างตารางผลที่ถูกต้อง</summary><div className="mt-3 space-y-3"><WallExample /><NotEnoughExample /></div></details>
           </section>
-          <section className="space-y-3">
-            <StepTitle n={4}>ข้อมูลเพิ่มเติมและเครดิต</StepTitle>
-            <details className="rounded-xl border-2 border-blue-100 p-3"><summary className="cursor-pointer font-semibold">ทราบชื่อรุ่นอื่นในงานนี้? แจ้งเพิ่มได้ (ไม่บังคับ)</summary>
+          <details className="space-y-3 rounded-lg border border-blue-200 p-3"><summary className="cursor-pointer font-semibold">ข้อมูลเพิ่มเติมและเครดิต (ไม่บังคับ)</summary><section className="mt-3 space-y-3">
+            <details className="rounded-xl border border-blue-100 p-3"><summary className="cursor-pointer font-semibold">ทราบชื่อรุ่นอื่นในงานนี้? แจ้งเพิ่มได้ (ไม่บังคับ)</summary>
             <p className="my-2 text-sm">ไม่ต้องตอบแทนทั้งงานค่ะ ถ้าไม่ทราบ ข้ามส่วนนี้ได้เลย</p>
             <MoreQuestion value={more} note={moreNote} onChange={v => { pending.current = null; setMore(v); }} onNote={v => { pending.current = null; setMoreNote(v); }} />
             </details>
@@ -451,7 +448,7 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
           <section className="space-y-3">
             <h3 className="font-bold">ชื่อที่ให้ขึ้นเครดิตขอบคุณ (ไม่บังคับ)</h3>
             {creditBox}
-          </section>
+          </section></details>
         </fieldset>
         {sendBlock}
       </form>
