@@ -910,4 +910,4 @@
 @media(min-width:960px){.new-dans:not(.is-list){grid-template-columns:repeat(6,minmax(0,1fr));gap:18px 14px}}
 .rank-panel .new-dans{padding:4px 6px}
 .compact-rank .gt-dan-tools>.elo-level:has(option[value^="20"]){width:clamp(118px,36vw,220px)!important}
-.is-list .new-dan-now:has(>[role=img]:only-child){grid-column:3;grid-row:2}
+.is-list .new-dan-now.only-gem{grid-column:3;grid-row:2}

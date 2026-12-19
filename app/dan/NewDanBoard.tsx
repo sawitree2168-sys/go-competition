@@ -94,7 +94,7 @@ export default function NewDanBoard({ board }: { board: Board }) {
                         <span className="new-dan-name"><span>{first}</span> <span>{rest.join(" ")}</span></span>
                         <span className="new-dan-no gt-num">{a.dan ? `เลขดั้ง ${a.dan}` : "รอเลขดั้ง"}</span>
                         <span className="new-dan-date">{day(a.announced_on)}</span>
-                        {(Number(a.level) > 1 || a.diamond) && <span className="new-dan-now">{Number(a.level) > 1 && `ปัจจุบัน ${a.level} ดั้ง`}{a.diamond && <span role="img" aria-label="ดั้งเพชร"> 💎</span>}</span>}
+                        {(Number(a.level) > 1 || a.diamond) && <span className={Number(a.level) > 1 ? "new-dan-now" : "new-dan-now only-gem"}>{Number(a.level) > 1 && `ปัจจุบัน ${a.level} ดั้ง`}{a.diamond && <span role="img" aria-label="ดั้งเพชร"> 💎</span>}</span>}
                         {a.examiners.length > 0 && <span className="new-dan-more" data-export-ignore="true">ผู้สอบ <i aria-hidden="true">▾</i></span>}
                       </button>
                     </li>
