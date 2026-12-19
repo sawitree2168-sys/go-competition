@@ -96,7 +96,7 @@ export function DivisionChips({ options, received, selected, onChange }: { optio
   return <div className="space-y-3">
     <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">{all.map(chip)}{chip(UNKNOWN_DIVISION)}</div>
     <div className="flex gap-2">
-      <input className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--gt-line)] bg-white px-3" maxLength={80} value={custom} placeholder="รุ่นอื่น พิมพ์เพิ่มได้" aria-label="พิมพ์ชื่อรุ่นเพิ่ม"
+      <input className="min-h-11 min-w-0 flex-1 rounded-lg border border-[var(--gt-line)] bg-white px-3 text-base" maxLength={80} value={custom} placeholder="รุ่นอื่น พิมพ์เพิ่มได้" aria-label="พิมพ์ชื่อรุ่นเพิ่ม"
         onChange={e => setCustom(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (custom.trim()) { toggle(custom.trim()); setCustom(""); } } }} />
       <button type="button" className="gt-outline-btn min-h-11 shrink-0 px-4" onClick={() => { if (custom.trim()) { toggle(custom.trim()); setCustom(""); } }}>+ เพิ่ม</button>
     </div>
@@ -155,7 +155,7 @@ export function MoreQuestion({ value, note, onChange, onNote }: { value: More; n
       <b className="text-base">{t}</b><small className={value === v ? "text-blue-100" : "text-[var(--gt-muted)]"}>{sub}</small>
     </label>)}</div>
     {value === "yes" && <label className="block text-sm font-semibold">ชื่อรุ่นอื่นที่ทราบ (ไม่จำเป็นต้องมีภาพ)
-      <input className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-white px-3" maxLength={300} value={note} placeholder="เช่น 1-2 คิว, ดั้ง" onChange={e => onNote(e.target.value)} />
+      <input className="mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-white px-3 text-base" maxLength={300} value={note} placeholder="เช่น 1-2 คิว, ดั้ง" onChange={e => onNote(e.target.value)} />
     </label>}
   </fieldset>;
 }

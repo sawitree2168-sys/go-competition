@@ -27,7 +27,7 @@ const statusLabels: Record<string, string> = {
   approved: "อนุมัติผลแล้ว",
   rejected: "ผู้ดูแลไม่อนุมัติ",
 };
-const control = "mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3";
+const control = "mt-1 block min-h-11 w-full rounded-lg border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base";
 const UUID = /^[a-f0-9-]{36}$/;
 
 function db(token?: string) {
@@ -385,12 +385,12 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
   );
 
   if (!context) return (
-    <div className="mx-auto grid w-full max-w-[1200px] gap-4 text-sm lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid w-full gap-4 text-sm lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <div className="min-w-0 space-y-3">
       <StatsUpdatesLink />
-      <details className="gt-card overflow-hidden p-3" aria-label="ประชาสัมพันธ์ร่วมส่งผลการแข่งขัน"><summary className="cursor-pointer font-semibold">ดูภาพประชาสัมพันธ์ร่วมส่งผลการแข่งขัน</summary>
+      <details className="gt-card overflow-hidden px-3" aria-label="ประชาสัมพันธ์ร่วมส่งผลการแข่งขัน"><summary className="cursor-pointer py-3 font-semibold">ดูภาพประชาสัมพันธ์ร่วมส่งผลการแข่งขัน</summary>
         <a href="/design/result-submit-poster.webp" target="_blank" rel="noopener" aria-label="เปิดภาพประชาสัมพันธ์ขนาดใหญ่">
-          <img src="/design/result-submit-poster.webp" alt="ร่วมด้วยช่วยกัน เติมสถิติการแข่งขันของลูก ๆ ส่งภาพวอลล์ลิสต์ที่อ่านชัด พร้อมชื่อรายการ วันที่ และรุ่นแข่งขัน" width={1122} height={1402} className="mx-auto block h-auto w-full max-w-xl rounded-xl" />
+          <img src="/design/result-submit-poster.webp" alt="ร่วมด้วยช่วยกัน เติมสถิติการแข่งขันของลูก ๆ ส่งภาพวอลล์ลิสต์ที่อ่านชัด พร้อมชื่อรายการ วันที่ และรุ่นแข่งขัน" width={1122} height={1402} className="mx-auto mb-3 block h-auto w-full max-w-xl rounded-xl" />
         </a>
         </details>
       <div className="rounded-xl border border-[#d4a634] bg-[#fffaf0] p-3 text-[#0b2a5c]">
@@ -430,10 +430,10 @@ export default function ResultSubmit({ context, initialAthlete, initialTitle = "
           <section className="space-y-3">
             <StepTitle n={3}>แนบภาพตารางผลทั้งรุ่น</StepTitle>
             {uploadBox}
-            <details className="rounded-lg border border-blue-200 p-3"><summary className="cursor-pointer font-semibold">ดูตัวอย่างตารางผลที่ถูกต้อง</summary><div className="mt-3 space-y-3"><WallExample /><NotEnoughExample /></div></details>
+            <details className="rounded-lg border border-blue-200 px-3"><summary className="cursor-pointer py-3 font-semibold">ดูตัวอย่างตารางผลที่ถูกต้อง</summary><div className="space-y-3 pb-3"><WallExample /><NotEnoughExample /></div></details>
           </section>
-          <details className="space-y-3 rounded-lg border border-blue-200 p-3"><summary className="cursor-pointer font-semibold">ข้อมูลเพิ่มเติมและเครดิต (ไม่บังคับ)</summary><section className="mt-3 space-y-3">
-            <details className="rounded-xl border border-blue-100 p-3"><summary className="cursor-pointer font-semibold">ทราบชื่อรุ่นอื่นในงานนี้? แจ้งเพิ่มได้ (ไม่บังคับ)</summary>
+          <details className="rounded-lg border border-blue-200 px-3"><summary className="cursor-pointer py-3 font-semibold">ข้อมูลเพิ่มเติมและเครดิต (ไม่บังคับ)</summary><section className="space-y-3 pb-3">
+            <details className="rounded-xl border border-blue-100 px-3 pb-1"><summary className="cursor-pointer py-3 font-semibold">ทราบชื่อรุ่นอื่นในงานนี้? แจ้งเพิ่มได้ (ไม่บังคับ)</summary>
             <p className="my-2 text-sm">ไม่ต้องตอบแทนทั้งงานค่ะ ถ้าไม่ทราบ ข้ามส่วนนี้ได้เลย</p>
             <MoreQuestion value={more} note={moreNote} onChange={v => { pending.current = null; setMore(v); }} onNote={v => { pending.current = null; setMoreNote(v); }} />
             </details>
