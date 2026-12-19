@@ -45,3 +45,34 @@
  .ath-links .ath-profile{grid-column:1/-1}
 }
 @media(min-width:1440px){.ath-grid{--ath-cols:6}}
+
+/* ตารางทำเนียบ: เห็นครบทุกช่องในจอเดียว ไม่ต้องเลื่อนข้าง (ครู 19 ธ.ค. 2569) */
+.gt .ath-table{table-layout:fixed;width:100%;min-width:0;border-left:1px solid #b9cfe7}
+.ath-table .c-rank{width:90px}.ath-table .c-num{width:80px}.ath-table .c-links{width:250px}
+.ath-table strong{color:#102e55;overflow-wrap:anywhere}
+.ath-table .t-rank{font-weight:700;color:#124980}
+.ath-table .t-win{font-weight:700;color:#17643a}
+.ath-table .t-loss{font-weight:700;color:#a2283f}
+.ath-table .t-links a{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:2px;padding:0 10px;border:1.5px solid #124980;border-radius:8px;background:#fff;color:#124980;font-size:13px;font-weight:700}
+.ath-table .t-links a:first-child{background:#124980;color:#fff}
+@media(max-width:767px){
+ .ath-table .c-rank{width:44px}.ath-table .c-num{width:36px}.ath-table .c-links{width:58px}
+ .gt .ath-table th{padding:8px 1px;font-size:12px;white-space:nowrap}
+ .gt .ath-table td{padding:5px 2px;font-size:15px}
+ .gt .ath-table td:first-child,.gt .ath-table th:first-child{width:auto;padding-left:5px}
+ .gt .ath-table .t-rank{font-size:12.5px}
+ .ath-table .portrait-table-person{gap:6px}
+ .ath-table .portrait-table-person>.gt-athlete-portrait-frame{width:44px;height:55px}
+ .ath-table .portrait-table-person>div{min-width:0}
+ .ath-table .portrait-table-person strong{display:block;font-size:13px;line-height:1.35}
+ .ath-table .portrait-table-person small{margin-top:1px;font-size:11px;line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}
+ .ath-table .t-links a{display:flex;min-height:34px;margin:0;padding:0;font-size:12px}
+ .ath-table .t-links a+a{margin-top:4px}
+ .ath-table .wide{display:none}
+}
+@media(max-width:354px){
+ .ath-table .portrait-table-person{gap:4px}
+ .ath-table .portrait-table-person>.gt-athlete-portrait-frame{width:32px;height:40px}
+ .ath-table .portrait-table-person small{font-size:10px;letter-spacing:-.04em}
+ .ath-table .c-rank{width:40px}.ath-table .c-num{width:32px}.ath-table .c-links{width:52px}
+}

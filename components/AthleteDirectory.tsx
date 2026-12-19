@@ -63,8 +63,9 @@ function AthleteCards({ rows }: { rows: DirectoryAthlete[] }) {
 function AthleteTable({ rows }: { rows: DirectoryAthlete[] }) {
   return (
     <div className="portrait-table-wrap">
-      <table className="portrait-directory-table">
-        <thead><tr><th>นักกีฬา / สถาบัน</th><th>ระดับ</th><th>ชนะ</th><th>แพ้</th><th>ผลงาน</th></tr></thead>
+      <table className="portrait-directory-table ath-table">
+        <colgroup><col /><col className="c-rank" /><col className="c-num" /><col className="c-num" /><col className="c-links" /></colgroup>
+        <thead><tr><th>นักกีฬา</th><th>ระดับ</th><th>ชนะ</th><th>แพ้</th><th>ดูเพิ่ม</th></tr></thead>
         <tbody>
           {rows.map(athlete => (
             <tr key={athlete.go_id}>
@@ -72,18 +73,18 @@ function AthleteTable({ rows }: { rows: DirectoryAthlete[] }) {
                 <div className="portrait-table-person">
                   <AthleteAvatar src={athlete.photo} name={athlete.full_name} variant="portrait" zoom />
                   <div>
-                    <strong>{athlete.full_name}</strong>
-                    <small className={athlete.institution ? undefined : "portrait-go-id"}>{athlete.institution || athlete.go_id}</small>
+                    <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav}><strong>{athlete.full_name}</strong></Link>
+                    <small className="portrait-go-id">{athlete.go_id}</small>
+                    {athlete.institution && <small>{athlete.institution}</small>}
                   </div>
                 </div>
               </td>
-              <td>{athlete.rank || "–"}</td>
-              <td>{athlete.wins}</td>
-              <td>{athlete.losses}</td>
-              <td>
-                <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav}>ดูผลงาน →</Link>
-                <br />
-                <Link href={`/head-to-head?a=${athlete.go_id}`}>สถิติการพบกัน →</Link>
+              <td className="t-rank">{athlete.rank || "–"}</td>
+              <td className="t-win">{athlete.events ? athlete.wins : "–"}</td>
+              <td className="t-loss">{athlete.events ? athlete.losses : "–"}</td>
+              <td className="t-links">
+                <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} aria-label={`ดูผลงาน ${athlete.full_name}`}><span className="wide">ดู</span>ผลงาน</Link>
+                <Link href={`/head-to-head?a=${athlete.go_id}`} aria-label={`สถิติการพบกัน ${athlete.full_name}`}><span className="wide">สถิติการ</span>พบกัน</Link>
               </td>
             </tr>
           ))}

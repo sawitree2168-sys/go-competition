@@ -217,3 +217,5 @@ Fixed during acceptance:
 
 - The owner found two per row too few and liked the card layout on thailandgo-superseries.ai.studio. `AthleteCards` (`components/AthleteDirectory.tsx`, `components/AthleteCards.css`): level and wins on top, 4:5 photo, name, GO ID, losses and events, then links. 4 per row on phones and tablets (3 below 355px), 5 from 1000px, 6 from 1440px. Do not go back to two.
 - ELO ranking cards are four per row again, as in `docs/KYU_LEVEL_AND_EXAMS.md`.
+
+- The directory table shows every column on a phone without sideways sliding (`.ath-table`): photo with name and GO ID, level, wins, losses, links. Athletes without results show "–", not 0.
