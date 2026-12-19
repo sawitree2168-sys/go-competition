@@ -7,3 +7,16 @@ Owner rule: same first and last name is not enough (siblings, twins, namesakes).
 - Undo: `/organizer/platform#identity-merges` → "แยกกลับ" (`gt_admin_identity_merge_undo_v1`). Results added after the merge stay with the kept ID.
 - Old profile links redirect through `gt_merged_go_id_v1`.
 - Do not merge IDs by editing matches directly; that cannot be undone.
+
+## ถามเจ้าของบัญชี (19 ธ.ค. 2569)
+
+Design approved by the owner. When results under the same name *may* belong to an athlete who has an account, do not merge: ask.
+
+- Add a question: `select gt_private.identity_ask_v1(keep_go_id, other_go_id, review_only)`. `review_only = true` when both IDs have accounts.
+- The card shows on `/account` (`app/account/IdentityAsk.tsx`), one event per screen. RPCs: `gt_my_identity_question_v1`, `gt_answer_identity_question_v1`.
+- All "ใช่" → merged at once through `identity_merge_v1` (reversible). All "ไม่เคยไป" → kept apart, never asked again. Mixed or unsure, or a merge the database refuses → the owner decides at `/organizer/platform#identity-answers` (`gt_admin_identity_decide_v1`).
+- Changing an answer after a merge splits the IDs again. Every answer is logged in `gt_private.identity_answer_log_v1`.
+- Keep the wording gentle: no blame, "ไม่แน่ใจ" always allowed, never ask for a password or money.
+- SQL: `supabase-migrations/gt_identity_questions_v1.sql`.
+
+เลขดั้งประมูล: the number sits on a separate “(ชื่อ)” GO ID until the buyer passes. After the association announces the pass, merge it into the athlete’s own GO ID with `identity_merge_v1(own, bracketed, evidence)`; the dan number moves too and comes back on undo. SQL: `supabase-migrations/gt_dan_exam_v1.sql`.

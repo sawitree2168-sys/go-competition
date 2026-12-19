@@ -10,6 +10,7 @@ import CrewCertificates from "./CrewCertificates";
 import HistoryProfileMobile from "@/components/HistoryProfileMobile";
 import KyuPlacings, { type KyuPlacingsData } from "@/components/KyuPlacings";
 import { loadHistoryProfile } from "@/lib/central-history";
+import { loadDanExam } from "@/lib/dan-exam";
 import { loadEloLevel, kyuLevelLabel } from "@/lib/profile-level";
 import { mergeWebIntoHistory } from "@/lib/profile-merge";
 import { loadSiteAthlete as load, historyGoId } from "@/lib/athlete-site-profile";
@@ -33,7 +34,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
     if (goId) redirect(`/athletes/history/${encodeURIComponent(goId)}`);
     notFound();
   }
-  const [hist, kyu, eloLevel] = goId ? await Promise.all([loadHistoryProfile(goId, false).catch(() => null), publicDb()?.rpc("gt_kyu_placings_by_go_v1", { p_go_id: goId }).then((r) => (r.error ? null : (r.data as KyuPlacingsData)), () => null) ?? null, loadEloLevel(goId)]) : [null, null, null];
+  const [hist, kyu, eloLevel, danExam] = goId ? await Promise.all([loadHistoryProfile(goId, false).catch(() => null), publicDb()?.rpc("gt_kyu_placings_by_go_v1", { p_go_id: goId }).then((r) => (r.error ? null : (r.data as KyuPlacingsData)), () => null) ?? null, loadEloLevel(goId), loadDanExam(publicDb(), goId)]) : [null, null, null, null];
   const profile = mergeWebIntoHistory(hist, { name: data.athlete.full_name, photo: data.athlete.photo, goId, rows: data.rows, athleteId: data.athlete.id });
   return (
     <div className="min-h-screen">
@@ -41,7 +42,7 @@ export default async function AthletePage({ params }: { params: Promise<{ id: st
         <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/athletes" /></div>
         <AthleteHomeBanner compact/>
         <div className="site-profile gt-light-zone px-4 pt-4 sm:px-8">
-          <HistoryProfileMobile profile={profile} kyu={kyu} kyuLevel={kyuLevelLabel(eloLevel, profile.games)} />
+          <HistoryProfileMobile profile={profile} danExam={danExam} kyu={kyu} kyuLevel={kyuLevelLabel(eloLevel, profile.games)} />
           <div className="mx-auto max-w-2xl">
             <KyuPlacings data={kyu ?? null} />
             <div id="athlete-certificates" className="scroll-mt-24">

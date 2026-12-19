@@ -15,6 +15,9 @@ import { RefereePayCards } from "./RefereePayCards";
 import { PrizeMoneyCards } from "./PrizeMoneyCards";
 import { MyCrewCertificates } from "./MyCrewCertificates";
 import NameEditor from "./NameEditor";
+import IdentityAsk, { type IdentityQuestion } from "./IdentityAsk";
+import { examPasses } from "@/lib/kyu-exams.mjs";
+import { examBadge, loadDanExam } from "@/lib/dan-exam";
 import MyNotifications from "./MyNotifications";
 import type { HistoryStats } from "@/lib/central-history";
 import { modesFromAccess } from "@/lib/modes.mjs";
@@ -22,7 +25,7 @@ import { modesFromAccess } from "@/lib/modes.mjs";
 type Easy = { kind: string; name: string; using_default: boolean; has_recovery: boolean } | null;
 type Athlete = { id: string; go_id: string; name: string; rank: string | null; has_profile: boolean };
 type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null; multi: boolean };
-type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null; school: string | null; academies: string[] };
+type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null; school: string | null; academies: string[]; exam: string | null };
 type Summary = { stats: HistoryStats | null; level: string | null; rank: string | null; division_kyu: number | null; institution: string | null };
 type DisplayLevel = { dan: boolean; dan_rank: string | null; kyu: number | null };
 
@@ -30,6 +33,7 @@ type DisplayLevel = { dan: boolean; dan_rank: string | null; kyu: number | null 
 export default function AccountView() {
   const [me, setMe] = useState<Me | null | "out" | "error">(null);
   const [details, setDetails] = useState<AthleteDetails | null>(null);
+  const [question, setQuestion] = useState<IdentityQuestion | null>(null);
 
   useEffect(() => {
     const db = staffDb();
@@ -54,13 +58,17 @@ export default function AccountView() {
         multi: modesFromAccess(access).length > 1,
       });
       if (!athlete) return;
-      const [photo, level, history, summary, academies] = await Promise.all([
+      // Results under the same name that may be theirs; asked first, and never blocks the page.
+      void Promise.resolve(db.rpc("gt_my_identity_question_v1")).then(({ data: ask, error: failed }) => { if (active && !failed && ask?.events?.length) setQuestion(ask as IdentityQuestion); }).catch(() => {});
+      const [photo, level, history, summary, academies, kyu, danExam] = await Promise.all([
         db.rpc("gt_my_photo_v1"),
         db.rpc("gt_my_level_v1"),
         db.rpc("gt_history_stats_v1", { p_go_ids: [athlete.go_id], p_year: null }),
         // Same numbers as the public profile page (central history + this site's results).
         fetch(`/api/athletes/summary?id=${athlete.id}`).then((r) => (r.ok ? r.json() as Promise<Summary> : null)).catch(() => null),
         db.rpc("gt_my_student_academies_v1"),
+        db.rpc("gt_kyu_placings_by_go_v1", { p_go_id: athlete.go_id }),
+        loadDanExam(db, athlete.go_id),
       ]);
       const lv = level.data as DisplayLevel | null;
       const central = (history.data?.[athlete.go_id] ?? null) as HistoryStats | null;
@@ -75,6 +83,7 @@ export default function AccountView() {
         history: stats && stats.games > 0 ? stats : central,
         school: summary?.institution ?? null,
         academies: !academies.error && academies.data?.ok ? (academies.data.mine as {name:string}[]).map(a=>a.name) : [],
+        exam: examBadge(danExam, kyu.error ? null : examPasses(kyu.data?.results).at(-1)?.kyu),
       });
     });
     return () => { active = false; };
@@ -126,6 +135,7 @@ export default function AccountView() {
 
   return (
     <div className="space-y-4">
+      {question?.status === "open" && <div className="pb-5"><IdentityAsk question={question} /></div>}
       {me.athlete ? (
         <MyAthleteProfile athlete={me.athlete} details={details?.athleteId === me.athlete.id ? details : null}
           roles={["นักกีฬา",
@@ -144,6 +154,7 @@ export default function AccountView() {
         {displayEmail && <p className="mt-2 text-sm text-[var(--gt-muted)]">{displayEmail}</p>}
       </section>}
       <MyNotifications />
+      {question && question.status !== "open" && <IdentityAsk question={question} />}
       {me.athlete && <NameEditor onSaved={(name) => setMe((m) => (m && typeof m === "object" && m.athlete ? { ...m, name, athlete: { ...m.athlete, name } } : m))} />}
       {needsAthleteHelp && <AthleteProfileHelp signedIn />}
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}

@@ -13,6 +13,8 @@ import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { unstable_cache } from "next/cache";
 import DanBoard, { type Board } from "./DanBoard";
 import type { Ranking } from "./RankTable";
+import NewDanBoard from "./NewDanBoard";
+import EloRankBoard, { type EloRow } from "./EloRankBoard";
 
 export const metadata: Metadata = { title: "ทำเนียบนักกีฬาหมากล้อมไทย · GO TOURNAMENT" };
 
@@ -26,6 +28,17 @@ const loadPresentation = unstable_cache(async () => {
   return result?.data?.config ?? null;
 }, ["dan-presentation-v1"], { revalidate: 60 });
 
+// Kyu ranking: approved ELO scores only. Dan holders are ranked by the association's GAT POINT instead.
+const loadElo = unstable_cache(async (): Promise<EloRow[]> => {
+  const r = await publicDb()?.rpc("gt_public_elo_ranking_v1");
+  if (!r || r.error || !Array.isArray(r.data)) throw new Error("elo ranking unavailable"); // errors are not cached
+  type Raw = { go_id: string; name: string | null; score_q: number; published_at: string; is_dan: boolean; level: { label?: string; kyu?: number | null; source?: string } | null; photo: string | null; delta_q: number | null; last_event: string | null; last_date: string | null };
+  return (r.data as Raw[]).filter((x) => !x.is_dan).map((x) => ({
+    go: x.go_id, name: x.name || x.go_id, score: x.score_q / 4, delta: x.delta_q === null || x.delta_q === undefined ? null : x.delta_q / 4,
+    kyu: x.level?.kyu ?? null, source: x.level?.source ?? null, photo: x.photo ?? null, event: x.last_event ?? null, date: x.last_date ?? null, published: x.published_at,
+  }));
+}, ["elo-kyu-ranking-v1"], { revalidate: 60 });
+
 async function loadFresh(): Promise<[Board | null, Ranking | null]> {
   const db = publicDb();
   if (!db) return [null, null];
@@ -35,10 +48,12 @@ async function loadFresh(): Promise<[Board | null, Ranking | null]> {
 }
 
 export default async function DanPage({ searchParams }: {
-  searchParams: Promise<{ tab?: string; q?: string; page?: string; view?: string; size?: string; level?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string; page?: string; view?: string; size?: string; level?: string; board?: string }>;
 }) {
   const params = await searchParams;
   const tab = params.tab === 'rank' || params.tab === 'new' ? params.tab : 'athletes';
+  const kyuRank = tab === 'rank' && params.board === 'kyu';
+  const elo = kyuRank ? await loadElo().catch(() => null) : null;
   const [board, ranking] = await load().catch(() => [null, null] as [Board | null, Ranking | null]);
   const config = await loadPresentation().catch(() => null);
   const presentation = config ? normalizePresentation(config) : defaultPresentation;
@@ -61,9 +76,13 @@ export default async function DanPage({ searchParams }: {
                   className={tab === id ? "gt-cta-btn" : "gt-outline-btn"}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
               ))}
             </nav>
-            <div className="my-3 flex flex-wrap justify-end gap-2"><Link href="/elo-rating/ranking" className="gt-outline-btn inline-flex min-h-11 items-center gap-2 px-4 py-2"><MenuIcon name="trophy" className="size-5"/> อันดับ ELO ระดับคิว</Link><Link href="/elo-rating" className="gt-outline-btn inline-flex min-h-11 items-center gap-2 px-4 py-2"><MenuIcon name="stats" className="size-5"/> คะแนน ELO Rating คืออะไร? ทดลองคำนวณ</Link></div>
+            {tab === 'rank' && <nav aria-label="ประเภทอันดับคะแนน" className="rank-switch">
+              <Link href="/dan?tab=rank" scroll={false} aria-current={kyuRank ? undefined : "page"}><b>ระดับดั้ง</b><span>GAT POINT</span></Link>
+              <Link href="/dan?tab=rank&board=kyu" scroll={false} aria-current={kyuRank ? "page" : undefined}><b>ระดับคิว</b><span>คะแนน ELO</span></Link>
+            </nav>}
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
-              : board ? <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} hideTabs={tab === 'new'} />
+              : kyuRank ? <EloRankBoard rows={elo} />
+              : board ? (tab === 'new' ? <NewDanBoard board={board} /> : <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} />)
               : <p role="alert" className="gt-card p-6">ยังโหลดข้อมูลสมาคมไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
           </main>
           <SiteFooter />

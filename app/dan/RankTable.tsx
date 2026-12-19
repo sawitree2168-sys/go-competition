@@ -35,7 +35,7 @@ function Status({ row }: { row: RankRow }) {
   );
 }
 
-function Delta({ value }: { value: number | null }) {
+export function Delta({ value }: { value: number | null }) {
   if (value === null || value === 0) {
     return <span className="dan-rank-change"><span className="sr-only">การเปลี่ยนแปลง </span>–</span>;
   }
@@ -143,7 +143,7 @@ export function RankCards({ rows, classRank }: { rows: RankRow[]; classRank: Map
   );
 }
 
-function SingleLineName({name}:{name:string}) {
+export function SingleLineName({name}:{name:string}) {
   const ref=useRef<HTMLSpanElement>(null);
   useLayoutEffect(()=>{
     const box=ref.current;

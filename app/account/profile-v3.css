@@ -135,3 +135,9 @@ a.v3-tile:hover{transform:translateY(-2px);box-shadow:0 8px 16px #0b2d631f}
 
 /* Approved brighter artwork; keep the existing live profile logic and vector UI. */
 .v3-top{background-position:center center;background-size:cover}.v3-title{letter-spacing:.15em;margin-bottom:12px}.v3-under{padding-top:22px}.v3-name{text-shadow:0 2px 5px #06204e}.v3-photo{box-shadow:0 0 0 1px #fff3c855,0 0 9px #f5cf6a88,0 4px 12px #00122e55}@media(min-width:900px){.v3-top{background-position:center center}.v3-under{padding-top:0}.v3-title{margin-bottom:0}}
+
+/* Level exam passed (19 ธ.ค. 2569): a gold plate that opens the exam history. */
+.v3-exam{position:relative;z-index:2;display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;margin:16px auto 0;padding:8px 22px 8px 12px;border-radius:18px;text-decoration:none;color:#3d2c00;background:linear-gradient(180deg,#fff6d2,#f6d676 55%,#e0ab3c);border:2px solid #fff3c4;box-shadow:0 4px 0 #8a5c10,0 8px 18px #00122e66}
+.v3-exam-medal{width:42px;height:48px}
+.v3-exam b{display:block;font-size:clamp(20px,5.6vw,28px);line-height:1.2;font-weight:800}
+.v3-exam small{display:block;font-size:14px;font-weight:600;line-height:1.3}
