@@ -3,7 +3,6 @@ import PublicPage from "@/components/PublicPage";
 import { loadStatsUpdates } from "@/lib/stats-updates";
 import StatsUpdates from "./StatsUpdates";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
-import Link from "next/link";
 type Review = { event: string; divisions: string[]; status: string; reason: string };
 
 export const metadata: Metadata = { title: "อัปเดตสถิติจากผู้ปกครองและคุณครู | GO TOURNAMENT" };
@@ -25,9 +24,19 @@ export default async function Page() {
   );
   return (
     <PublicPage icon="stats" title="อัปเดตสถิติจากผู้ปกครองและคุณครู" current="/stats" hero={hero}>
-      <section className="mx-auto mb-5 max-w-[1240px] rounded-2xl border-2 border-amber-300 bg-white p-4 text-[#0b2a5c]">
-        <h2 className="text-xl font-bold">ผลการตรวจสอบข้อมูลที่ส่งเข้ามา</h2>
-        {reviewResult?.error ? <p>ไม่สามารถโหลดสถานะได้ กรุณาลองใหม่</p> : reviews.map((r, i) => <article key={i} className="border-b border-slate-200 py-3"><h3 className="font-bold">{r.event}</h3><p>รุ่น: {r.divisions.join(", ") || "ยังไม่ระบุ"}</p><p className="font-semibold text-amber-800">{r.status}</p><p>{r.reason}</p><Link href="/results/submit" className="underline">ส่งข้อมูลเพิ่มเติม</Link></article>)}
+      <section className="mx-auto mb-3 w-full max-w-[1240px] rounded-xl border border-amber-300 bg-white p-3 text-[#0b2a5c] sm:p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-[16px] font-bold leading-snug sm:text-lg">ผลการตรวจสอบข้อมูล</h2>
+          <span className="rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold">{reviews.length} รายการ</span>
+        </div>
+        <p className="mb-3 text-[12px] leading-relaxed text-slate-600 sm:text-sm">รายการที่ข้อมูลไม่ครบ กรุณาส่งตารางวอลล์ลิสต์ครบทั้งรุ่นเพิ่มเติม</p>
+        {reviewResult?.error ? <p className="text-sm">ไม่สามารถโหลดสถานะได้ กรุณาลองใหม่</p> : <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">{reviews.map((r, i) => <article key={i} className="min-w-0 rounded-lg border border-slate-200 p-2.5">
+          <h3 className="m-0 break-words text-[14px] font-bold leading-snug sm:text-[15px]">{r.event}</h3>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+            <p className="m-0 text-[12px] leading-snug text-slate-600">รุ่น: {r.divisions.join(", ") || "ยังไม่ระบุ"}</p>
+            <span className="rounded bg-amber-50 px-2 py-1 text-[11px] font-semibold leading-tight text-amber-900">{r.status}</span>
+          </div>
+        </article>)}</div>}
       </section>
       <StatsUpdates data={data} />
     </PublicPage>
