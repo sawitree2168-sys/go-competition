@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { fetchPublishedSponsors, isShowing, SAMPLE_LABEL, trackSponsor, type Sponsor } from '@/lib/sponsors';
+import { fetchPublishedSponsors, isShowing, trackSponsor, type Sponsor } from '@/lib/sponsors';
 import { SponsorLogo } from './SponsorLogo';
 import { SponsorModal } from './SponsorModal';
 
@@ -27,12 +27,11 @@ export default function SponsorStrip() {
 }
 
 /** The band itself (also used by the admin preview with preview=true: no counting). */
-export function SponsorBand({ items, preview = false, title = 'ผู้สนับสนุนอย่างเป็นทางการ' }: { items: Sponsor[]; preview?: boolean; title?: string }) {
+export function SponsorBand({ items, preview = false, title = 'สปอนเซอร์อย่างเป็นทางการ' }: { items: Sponsor[]; preview?: boolean; title?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Sponsor | null>(null);
   const hover = useRef(false);          // mouse over the band (desktop only)
   const holdUntil = useRef(0);          // after a touch / arrow press, wait before moving again
-  const sample = items.some(s => s.sample);
 
   // Auto slide: one logo every 4 s, on phones and computers. Pauses only while a mouse is over the band,
   // for a few seconds after the visitor swipes or presses an arrow, while a popup is open, or when the tab is hidden.
@@ -66,7 +65,6 @@ export function SponsorBand({ items, preview = false, title = 'ผู้สน�
         <div className="sp-band-head">
           <h2 id={preview ? undefined : 'sp-band-title'}><span className="sp-star" aria-hidden>★</span>{title}</h2>
           <div className="sp-band-actions">
-            {sample && <span className="sp-chip">{SAMPLE_LABEL}</span>}
             <Link href="/sponsors" className="sp-link">ดูทั้งหมด →</Link>
           </div>
         </div>

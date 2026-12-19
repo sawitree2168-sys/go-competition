@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { isShowing, SAMPLE_LABEL, trackSponsor, type Sponsor } from '@/lib/sponsors';
+import { isShowing, trackSponsor, type Sponsor } from '@/lib/sponsors';
 import { SponsorLogo } from './SponsorLogo';
 import { SponsorModal } from './SponsorModal';
 
@@ -15,7 +15,6 @@ export function SponsorDirectory({ items, preview = false }: { items: Sponsor[];
     [now, preview]);
   if (!showing.length) return <p className="sp-empty">ยังไม่มีผู้สนับสนุนที่แสดงในช่วงเวลานี้</p>;
   return <>
-    {showing.some(s => s.sample) && <p className="sp-note"><span className="sp-chip">{SAMPLE_LABEL}</span> รายชื่อและโลโก้ชุดแรกนำมาจากชีต TGS 2026 - Sponsors และไฟล์โลโก้ต้นฉบับใน Google Drive ของ TGS</p>}
     <ul className="sp-grid">
       {showing.map(s => <li key={s.id}>
         <button type="button" className="sp-tile" onClick={() => setOpen(s)} aria-label={`ดูรายละเอียด ${s.name}`}>

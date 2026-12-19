@@ -8,7 +8,7 @@ import { fetchPublishedSponsors } from '@/lib/sponsors';
 
 export const metadata: Metadata = {
   title: 'ผู้สนับสนุน · GO TOURNAMENT',
-  description: 'รวมผู้สนับสนุนอย่างเป็นทางการของ GO TOURNAMENT — กดโลโก้เพื่อดูรายละเอียดบริษัท สินค้า บริการ วิดีโอ และเว็บไซต์',
+  description: 'รวมสปอนเซอร์อย่างเป็นทางการของ GO TOURNAMENT — กดโลโก้เพื่อดูรายละเอียดบริษัท สินค้า บริการ วิดีโอ และเว็บไซต์',
 };
 
 // Public page, no login. The list is refreshed at most once a minute.
@@ -24,7 +24,7 @@ export default async function SponsorsPage() {
           <main className="sp-page">
             <header className="sp-hero">
               <p className="sp-eyebrow">GO TOURNAMENT</p>
-              <h1>ผู้สนับสนุนอย่างเป็นทางการ</h1>
+              <h1>สปอนเซอร์อย่างเป็นทางการ</h1>
               <p>ขอบคุณผู้สนับสนุนทุกท่านที่ร่วมพัฒนาวงการหมากล้อมไทย · กดโลโก้เพื่อดูรายละเอียด</p>
             </header>
             <SponsorDirectory items={items} />

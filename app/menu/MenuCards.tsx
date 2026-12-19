@@ -24,7 +24,7 @@ const groups:{title:string;items:Item[]}[]=[
  {label:'ข่าวสาร',href:'/news',icon:'news',desc:'ข่าวประกาศและกิจกรรมล่าสุด'},
  {label:'อัลบั้มภาพการแข่งขัน',href:'/gallery',icon:'gallery',desc:'ดูและดาวน์โหลดรูปจากการแข่งขัน'},
  {label:'เอกสารดาวน์โหลด',href:'/documents',icon:'documents',desc:'ดาวน์โหลดเอกสารและแบบฟอร์ม'},
- {label:'ผู้สนับสนุน',href:'/sponsors',icon:'heart',desc:'ผู้สนับสนุนอย่างเป็นทางการ สินค้า บริการ และเว็บไซต์'},
+ {label:'ผู้สนับสนุน',href:'/sponsors',icon:'heart',desc:'สปอนเซอร์อย่างเป็นทางการ สินค้า บริการ และเว็บไซต์'},
  {label:'หน้าสถาบัน',href:'/institution',icon:'school',desc:'ดูแลนักเรียนและติดตามการแข่งขัน'}]}
 ];
 const quick:Item[]=[{label:'เข้าสู่ระบบ',href:'/login',icon:'athlete',desc:'บัญชีนักกีฬา ครู และผู้จัด'},{label:'ส่งผลการแข่งขัน',href:'/results/submit',icon:'upload',desc:'ส่งผลเพื่อเก็บประวัตินักกีฬา'},{label:'เกี่ยวกับและติดต่อ',href:'/about',icon:'faq',desc:'รู้จักเว็บไซต์และติดต่อทีมงาน'},{label:'คำถามที่พบบ่อย',href:'/faq',icon:'faq',desc:'คำแนะนำการใช้งาน'},{label:'หน้าแรก',href:'/',icon:'home',desc:'ภาพรวม GO TOURNAMENT'}];

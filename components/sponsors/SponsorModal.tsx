@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { SAMPLE_LABEL, trackSponsor, videoEmbed, type Sponsor } from '@/lib/sponsors';
+import { trackSponsor, videoEmbed, type Sponsor } from '@/lib/sponsors';
 import { SponsorLogo } from './SponsorLogo';
 
 /** One tap on a logo opens this: company, products, services, video and the official website. */
@@ -23,9 +23,8 @@ export function SponsorModal({ sponsor, onClose, preview = false }: { sponsor: S
         <div className="sp-modal-head">
           <div className="sp-modal-logo"><SponsorLogo src={sponsor.logo} fallback={sponsor.fallback} name={sponsor.name} /></div>
           <div>
-            <p className="sp-eyebrow">ผู้สนับสนุนอย่างเป็นทางการ</p>
+            <p className="sp-eyebrow">สปอนเซอร์อย่างเป็นทางการ</p>
             <h2 id="sp-modal-title">{sponsor.name}</h2>
-            {sponsor.sample && <span className="sp-chip">{SAMPLE_LABEL}</span>}
           </div>
         </div>
         <div className="sp-modal-body">
