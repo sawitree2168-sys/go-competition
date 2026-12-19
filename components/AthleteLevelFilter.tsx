@@ -12,7 +12,8 @@ const LEVELS = [
 type Props = { selected: string; q: string; size: number; view: 'cards' | 'table' };
 
 // ปุ่มเลือกระดับ: ใช้ลิงก์ฝั่งเว็บ (ไม่โหลดหน้าใหม่ทั้งหน้าเหมือนส่งฟอร์ม)
-// + โหลดข้อมูลทุกตัวเลือกไว้ล่วงหน้า (prefetch) กดแล้วเปลี่ยนรายชื่อได้ทันที
+// + ปุ่มหลัก 3 ปุ่มโหลดไว้ล่วงหน้า · ปุ่มย่อย (ดั้ง/คิวรายระดับ) โหลดเมื่อนิ้วหรือเมาส์แตะปุ่มนั้น
+//   ห้ามโหลดล่วงหน้าทุกระดับพร้อมกัน: 15 คำขอพร้อมกันเคยทำให้ฐานข้อมูลตอบไม่ทัน (ธ.ค. 2569)
 // + ไฮไลต์ปุ่มที่กดทันที แม้ข้อมูลยังมาไม่ถึง
 export default function AthleteLevelFilter({ selected, q, size, view }: Props) {
   const [picked, setPicked] = useState(selected);
@@ -37,7 +38,7 @@ export default function AthleteLevelFilter({ selected, q, size, view }: Props) {
     <div className="space-y-3">
       <div role="group" aria-label="ระดับฝีมือนักกีฬา" className="flex flex-wrap gap-2">
         {LEVELS.map(l => (
-          <Btn key={l.value} href={href(l.value)} onPick={() => setPicked(l.value)} label={l.label} wide
+          <Btn key={l.value} href={href(l.value)} onPick={() => setPicked(l.value)} label={l.label} wide eager
             active={l.value === 'all' ? family === null : family === l.value} />
         ))}
       </div>
@@ -53,9 +54,10 @@ export default function AthleteLevelFilter({ selected, q, size, view }: Props) {
   );
 }
 
-function Btn({ href, onPick, label, active, wide }: { href: string; onPick: () => void; label: string; active: boolean; wide?: boolean }) {
+function Btn({ href, onPick, label, active, wide, eager }: { href: string; onPick: () => void; label: string; active: boolean; wide?: boolean; eager?: boolean }) {
+  const [near, setNear] = useState(false);
   return (
-    <Link href={href} prefetch scroll={false} aria-pressed={active} onClick={onPick}
+    <Link href={href} prefetch={eager || near} onPointerEnter={() => setNear(true)} onFocus={() => setNear(true)} scroll={false} aria-pressed={active} onClick={onPick}
       className={`${active ? 'gt-cta-btn' : 'gt-outline-btn'} inline-flex min-h-11 items-center justify-center ${wide ? 'px-4' : 'px-3'} text-sm`}>
       {label}<Pending />
     </Link>
