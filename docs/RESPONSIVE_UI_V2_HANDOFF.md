@@ -200,3 +200,15 @@ Branch `fix/athlete-profile-v2`, on top of `d97a0b2`. Presentation only; no data
 - Profile banner is 240px high on wide screens (`AthleteHomeBanner compact`); other pages unchanged.
 - `/account`: statistics say "ทุกปี"; history opens the rounds tab (`#rounds`); Portfolio is shown as "เร็ว ๆ นี้" until its page exists.
 - Checked in Chrome at 320 / 360 / 390 / 820 / 1440px, light and dark, with a snapshot of real data. Safari and LINE on real phones not checked.
+
+## Acceptance of four follow-up branches by Claude — 19 December 2026
+
+Branches: `feat/homepage-responsive-audit-v2`, `feat/dan-responsive-audit-v2`, `feat/account-responsive-audit-v2`, `feat/submit-results-responsive-v2`. Merge and Production release authorized by the owner after acceptance. UI only; no database, ELO, GAT POINT or payment changes.
+
+Checked at 320 / 360 / 390 / 430 / 768 / 1024 / 1366 / 1920px in Chrome (Playwright), before and after, against a local mock server with a read-only snapshot of public data. `/account` used a mock account. Safari and LINE on real phones not checked.
+
+Fixed during acceptance:
+- Home: banner no longer shows navy slivers; banner and content share the same edges from 768px up; the stray arrow under the mobile shortcuts is hidden.
+- New dan (`/dan?tab=new`): the month filter ran off the screen on narrow phones.
+- Directory cards on phones (two per row): text 12px or larger, 44px buttons, star beside the main button.
+- Submit results: all text inputs stay at 16px (smaller makes iPhones zoom in on focus); collapsed sections have 44px headers.

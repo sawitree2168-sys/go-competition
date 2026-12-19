@@ -911,3 +911,38 @@
 .rank-panel .new-dans{padding:4px 6px}
 .compact-rank .gt-dan-tools>.elo-level:has(option[value^="20"]){width:clamp(118px,36vw,220px)!important}
 .is-list .new-dan-now.only-gem{grid-column:3;grid-row:2}
+
+/* Responsive audit: scoped to athlete directory, preserve ranking data and controls. */
+.dan-page-content {width:min(calc(100% - 24px),1440px);}
+.dan-page-content .presentation-banner {height:auto;aspect-ratio:2164/727;background-size:cover;}
+.dan-page-content .directory-nav a {min-height:44px;}
+.dan-page-content .rank-switch {border-width:1px;border-radius:12px;}
+.dan-page-content .rank-switch a {min-height:44px;}
+.dan-page-content .dan-rank-photo,.dan-page-content .dan-card-picture,.dan-page-content .new-dans:not(.is-list) .new-dan-photo {aspect-ratio:1;}
+.dan-page-content .elo-board .score-items .points {font-variant-numeric:tabular-nums;}
+.dan-page-content .elo-board .rank-strip button {min-height:44px;}
+.dan-page-content .elo-board .dan-rank-score {font-size:clamp(18px,1.7vw,26px);}
+@media(max-width:767px){
+ .dan-page-content .directory-search-area .portrait-athlete-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;}
+ .dan-page-content .directory-search-area .portrait-athlete-card {padding:6px!important;}
+ .dan-page-content .directory-search-area .portrait-card-body {padding:6px 3px!important;}
+ .dan-page-content .directory-search-area .portrait-name h3 {font-size:14px!important;line-height:1.4;}
+ .dan-page-content .directory-search-area form :is(label,button) {min-height:44px!important;}
+ .dan-page-content .directory-filters [aria-label="ระดับฝีมือนักกีฬา"] {padding-right:0;}
+ .dan-page-content .directory-filters summary {position:static;min-height:44px;}
+ .dan-page-content .directory-filters [role=group] a {min-height:44px!important;}
+ .dan-page-content .elo-board .score-items.tiles {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+ .dan-page-content .elo-board .tiles .identity {font-size:14px;}
+ .dan-page-content .elo-board .score-items .points {font-size:18px;}
+ .dan-page-content .elo-board .gt-dan-tools {grid-template-columns:minmax(0,1fr) minmax(100px,35%)!important;}
+ .dan-page-content .elo-board.compact-rank .gt-dan-tools>.elo-level:is(*,:has(option)) {width:auto!important;min-width:0;}
+ .dan-page-content .directory-search-area .portrait-rank {padding:2px 7px;font-size:12px;}
+ .dan-page-content .directory-search-area .portrait-go-id {font-size:12px;}
+ .dan-page-content .directory-search-area .portrait-record :is(span,small) {font-size:12px;}
+ .dan-page-content .directory-search-area .portrait-card-actions {flex-wrap:nowrap;align-items:center;}
+ .dan-page-content .directory-search-area .portrait-results-link {flex:1 1 0;min-width:0;min-height:44px;font-size:13px;}
+ .dan-page-content .directory-search-area .portrait-record small {flex-basis:auto;}
+ .dan-page-content .directory-search-area .portrait-follow-link {min-width:44px;min-height:44px;margin-inline:0;}
+ .dan-page-content .directory-search-area .portrait-profile-link {min-height:40px;font-size:12px;}
+ .dan-page-content .elo-board .elo-level select {min-height:46px;padding-left:8px;font-size:13px;}
+}

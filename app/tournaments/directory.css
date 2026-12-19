@@ -343,3 +343,25 @@
   .gt-directory .gt-schedule-block .gt-directory-filters button {min-width:0;white-space:normal;font-size:11px;padding:4px 2px;line-height:1.4}
   .gt-directory .gt-schedule-block .gt-event-title {font-size:18px!important}
 }
+
+
+/* Homepage-only responsive audit: preserve shared directory and approved three-column news. */
+.gt-dash.gt-directory-home .gt-directory-content { box-sizing:border-box; width:100%; max-width:1440px!important; padding-inline:clamp(12px,2vw,24px)!important; }
+.gt-dash.gt-directory-home .gt-directory-hero-home { width:100%; max-width:1440px!important; height:auto!important; aspect-ratio:2048 / 684!important; min-height:0!important; }
+.gt-dash.gt-directory-home .gt-directory-hero-home .gt-directory-art img { object-fit:cover!important; object-position:center!important; }
+.gt-dash.gt-directory-home .gt-sitebar-actions :is(a,button) { min-height:44px!important; }
+@media (max-width:767px) {
+ .gt-dash.gt-directory-home .gt-sitebar > div { min-height:56px!important; }
+ .gt-dash.gt-directory-home nav.site-shortcuts a { min-height:52px!important; padding:6px 3px!important; flex-direction:column; justify-content:center; gap:3px; }
+ .gt-dash.gt-directory-home nav.site-shortcuts strong { font-size:12px!important; text-align:center; overflow-wrap:anywhere; }
+ .gt-dash.gt-directory-home nav.site-shortcuts svg { width:20px!important; height:20px!important; }
+ .gt-dash.gt-directory-home nav.site-shortcuts a > span { display:none; }
+ .gt-dash.gt-directory-home .gt-bulletin .tiles :is(time,.news-cta) { font-size:11px; }
+ .gt-dash.gt-directory-home .gt-bulletin .tiles .headline { font-size:13px; overflow-wrap:anywhere; }
+ .gt-dash.gt-directory-home .gt-bulletin .types button { white-space:normal; font-size:11px; padding-inline:2px; }
+ .gt-dash.gt-directory-home .gt-schedule-block .gt-directory-filters button { font-size:12px; }
+}
+@media (min-width:768px) {
+ .gt-dash.gt-directory-home .gt-directory-hero-home { width:calc(100% - 48px)!important; margin-inline:auto!important; }
+ .gt-dash.gt-directory-home .gt-directory-content { width:calc(100% - 48px)!important; margin-inline:auto!important; padding-inline:0!important; }
+}
