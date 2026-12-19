@@ -14,3 +14,4 @@
 - Data: `gt_private.kyu_directory_v1.results` (ทำเนียบคิวสมาคม). One rule in two places, change both: `gt_private.kyu_exam_passes_v1` and `lib/kyu-exams.mjs` (tests beside it).
 - Level everywhere comes from `gt_private.kyu_levels_v1` (former rules: `kyu_levels_base_v1`) and `gt_private.elo_current_level_v1`; `source = 'exam'` means the exam set the level.
 - SQL: `supabase-migrations/gt_kyu_exam_passes_v1.sql`.
+- หน้าแรก “ดั้งใหม่”: กดชื่อ 1 ครั้ง เปิดรายชื่อผู้สอบ 3 รอบใต้แถวของการ์ด (`components/DanExaminers.tsx`, เปิดทีละคน) กดรูป = ดูรูปใหญ่. Photos of new dans come from the daily sync (`gt_dan_announce_photo_v1.sql`).

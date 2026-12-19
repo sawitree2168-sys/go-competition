@@ -77,7 +77,8 @@ async function homeNotices(): Promise<Notice[]> {
   for (const a of danEntries ?? []) {
     if (!a.announced_on) continue;
     rows.push({title:a.name+" · "+(a.level ? a.level+"\u00a0Dan" : "ดั้งใหม่"),date:a.announced_on,
-      href:"/dan?tab=new&q="+encodeURIComponent(String(a.dan??a.name)),image:a.photo||"/avatars/go-approved-square.svg",label:"ดั้งใหม่"});
+      href:"/dan?tab=new&q="+encodeURIComponent(String(a.dan??a.name)),image:a.photo||"/avatars/go-approved-square.svg",label:"ดั้งใหม่",
+      exam:{dan:a.dan,level:a.level,profile:a.go_id?"/athletes/history/"+a.go_id+"#exam":null,examiners:a.examiners.filter(e=>e.name).map(e=>({role:e.role,name:e.name,dan:e.dan,level:e.level,photo:e.photo}))}});
   }
   return rows;
 }

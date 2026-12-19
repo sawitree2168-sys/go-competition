@@ -96,7 +96,7 @@ function NewDanCard({ a }: { a: Announcement }) {
                   <span className="block break-words text-xs font-semibold leading-snug sm:text-sm">
                     <Name p={e} />{e.diamond && <span className="ml-1 inline-flex translate-y-0.5"><Diamond className="h-3.5 w-3.5" /></span>}
                   </span>
-                  <span className="gt-num block text-[11px] text-[var(--gt-muted)] sm:text-xs">{e.dan ? `${danLabel(e.level)} · เลขดั้ง ${num(e.dan)}` : "เหล่าซือ (โปร)"}</span>
+                  <span className="gt-num block text-[11px] text-[var(--gt-muted)] sm:text-xs">{e.dan ? `${danLabel(e.level)} · เลขดั้ง ${num(e.dan)}` : /[ก-๙]/.test(e.name) ? "ไม่พบเลขดั้งตามชื่อในประกาศ" : "เหล่าซือ (โปร)"}</span>
                 </span>
               </li>
             ))}
