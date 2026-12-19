@@ -20,3 +20,12 @@ Design approved by the owner. When results under the same name *may* belong to a
 - SQL: `supabase-migrations/gt_identity_questions_v1.sql`.
 
 เลขดั้งประมูล: the number sits on a separate “(ชื่อ)” GO ID until the buyer passes. After the association announces the pass, merge it into the athlete’s own GO ID with `identity_merge_v1(own, bracketed, evidence)`; the dan number moves too and comes back on undo. SQL: `supabase-migrations/gt_dan_exam_v1.sql`.
+
+## สะกดชื่อต่างกัน แต่ครูยืนยันว่าเป็นคนเดียวกัน (19 ธ.ค. 2569)
+
+`select set_config('gt.merge_owner_confirmed','yes',true)` in the same statement/transaction, then `identity_merge_v1`. Only after the owner says so. Keep the ID that has an account.
+
+- Both IDs with ELO: the games are replayed as one person in a new draft run (`moved.elo_run`); only this athlete's published score changes. Opponents move by a few points once the owner publishes that draft at the ELO admin page.
+- The dropped ID's kyu registry number (K…) is linked to the kept ID. Undo restores the IDs, both scores and the registry link.
+- Example: ภัทรดนัย จิระโชติตระกูล GO243260826 → จิรโชติตระกูล GO313260826 (merge 20).
+- SQL: `supabase-migrations/gt_dan_promotions_v1.sql`.
