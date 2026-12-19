@@ -8,6 +8,7 @@ import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
 import ExamPasses,{ExamMedal} from './ExamPasses';
 import {examPasses,levelWithExam} from '@/lib/kyu-exams.mjs';
+import {examBadge,showDanStep,type DanExam} from '@/lib/dan-exam';
 import EloProfileCard from './EloProfileCard';
 import type {AthleteHistoryProfile,Placing} from '@/lib/central-history';
 import {TONE,LABEL,Words} from '@/app/institution/_ui/RoundCard';
@@ -74,7 +75,7 @@ function Table({head,children,cols,compact=false}:{head:React.ReactNode[];childr
 }
 
 /** Phone-first athlete history: bold header card, development %, one tab at a time, card or table view. */
-export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null}:{profile:AthleteHistoryProfile;kyu?:KyuPlacingsData;kyuLevel?:string|null}){
+export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null,danExam=null}:{profile:AthleteHistoryProfile;danExam?:DanExam|null;kyu?:KyuPlacingsData;kyuLevel?:string|null}){
   const [currentPhoto,setCurrentPhoto]=useState<{goId:string;url:string|null}|null>(null);
   useEffect(()=>{
     let active=true;
@@ -93,8 +94,8 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
   const filteredGames=all.games.filter(g=>year==='all'||String(g.event_year)===year);
   const p=year==='all'?all:{...all,games:filteredGames,placings:all.placings?.filter(p=>selectedIds.has(p.event_id)),opponents:resultOpponents(filteredGames),level_history:all.level_history?{...all.level_history,items:all.level_history.items.filter(i=>String(i.event_year)===year)}:undefined};
   // Level exams are a history of their own: never mixed with competition results, and not filtered by year.
-  const exams=examPasses(kyu?.results);const topExam=exams.at(-1)??null;
-  const [tab,setTab]=useState<Tab>(exams.length>0&&!all.games.length&&!all.placings?.length?'exam':'events');
+  const exams=examPasses(kyu?.results);const topExam=exams.at(-1)??null;const danStep=showDanStep(danExam,exams.length)?danExam:null;const hasExam=exams.length>0||!!danStep;const badge=examBadge(danExam,topExam?.kyu);
+  const [tab,setTab]=useState<Tab>(hasExam&&!all.games.length&&!all.placings?.length?'exam':'events');
   // Links from /account open the matching tab (…#rounds); the hash is only known in the browser.
   useEffect(()=>{const open=()=>{const t=window.location.hash.slice(1);if(t==='events'||t==='exam'||t==='rounds'||t==='level'||t==='rivals')setTab(t);};queueMicrotask(open);window.addEventListener('hashchange',open);return()=>window.removeEventListener('hashchange',open);},[]);
   const [mode,setModeState]=useState<DisplayMode>(()=>{try{return typeof window!=='undefined'&&window.localStorage.getItem('gt-profile-view')==='cards'?'cards':'table';}catch{return 'cards';}});
@@ -119,7 +120,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
   const first=rated[0],last=rated.at(-1);
   const growth=rated.length>1&&first&&last?Math.round((last.rate-first.rate)*100)/100:null;
   const lv=p.level_history;const path=[...new Set((lv?.items??[]).map(i=>i.level_at_time).filter((x):x is string=>!!x))];
-  const tabs:[Tab,string][]=[['events','ผลงาน'],...(exams.length?[['exam','สอบผ่าน'] as [Tab,string]]:[]),['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
+  const tabs:[Tab,string][]=[['events','ผลงาน'],...(hasExam?[['exam','สอบผ่าน'] as [Tab,string]]:[]),['rounds','รายรอบ'],['level','พัฒนาการ'],['rivals','คู่แข่ง']];
   return <div className="mx-auto max-w-6xl space-y-3 lg:space-y-5">
     <nav aria-label="กลับไปโปรไฟล์" className="flex flex-wrap gap-2">
       <Link href="/account" prefetch={false} className="gt-cta-btn inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold">← โปรไฟล์ของฉัน</Link>
@@ -132,10 +133,10 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
         <div className="min-w-0">
           <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
           {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
-          {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</span>}
+          {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{badge===`สอบผ่าน ${lv.current.label}`&&lv.current.dan_number?`เลขดั้ง ${lv.current.dan_number}`:<>{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</>}</span>}
           {!lv?.current?.label&&level&&level!==`${topExam?.kyu} คิว`&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{level}</span>}
-          {topExam&&<a href="#exam" onClick={()=>{setTab('exam');document.getElementById('athlete-tabs')?.scrollIntoView({block:'start'});}} className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-2xl border-2 border-[#fff3c4] bg-gradient-to-b from-[#fff6d2] via-[#f6d676] to-[#e0ab3c] py-1.5 pl-2 pr-3.5 text-[#3d2c00] no-underline shadow-[0_3px_0_#8a5c10]">
-            <ExamMedal className="h-10 w-9 lg:h-12 lg:w-11"/><span className="min-w-0 leading-tight"><b className="block whitespace-nowrap text-[clamp(15px,4.9vw,20px)] leading-tight lg:text-2xl">สอบผ่าน {topExam.kyu} คิว</b><span className="block text-[12px] font-semibold lg:text-sm">ดูประวัติการสอบ ›</span></span></a>}
+          {badge&&<a href="#exam" onClick={()=>{setTab('exam');document.getElementById('athlete-tabs')?.scrollIntoView({block:'start'});}} className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-2xl border-2 border-[#fff3c4] bg-gradient-to-b from-[#fff6d2] via-[#f6d676] to-[#e0ab3c] py-1.5 pl-2 pr-3.5 text-[#3d2c00] no-underline shadow-[0_3px_0_#8a5c10]">
+            <ExamMedal className="h-10 w-9 lg:h-12 lg:w-11"/><span className="min-w-0 leading-tight"><b className="block whitespace-nowrap text-[clamp(14px,4.4vw,20px)] leading-tight lg:text-2xl">{badge}</b><span className="block text-[12px] font-semibold lg:text-sm">ดูประวัติการสอบ ›</span></span></a>}
         </div>
       </div>
       <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
@@ -162,7 +163,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
 
     {tab==='events'&&<AthleteEventResults profile={p} mode={mode}/>}
 
-    {tab==='exam'&&<ExamPasses steps={exams}/>}
+    {tab==='exam'&&<ExamPasses steps={exams} dan={danStep}/>}
 
     {tab==='rounds'&&(mode==='cards'
       ?<div className="grid items-start gap-3 lg:grid-cols-2">{events.map(e=><section key={`${e.id}|${e.division}`} className={`overflow-hidden ${frame}`}>

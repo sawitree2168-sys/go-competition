@@ -18,3 +18,5 @@ Design approved by the owner. When results under the same name *may* belong to a
 - Changing an answer after a merge splits the IDs again. Every answer is logged in `gt_private.identity_answer_log_v1`.
 - Keep the wording gentle: no blame, "ไม่แน่ใจ" always allowed, never ask for a password or money.
 - SQL: `supabase-migrations/gt_identity_questions_v1.sql`.
+
+เลขดั้งประมูล: the number sits on a separate “(ชื่อ)” GO ID until the buyer passes. After the association announces the pass, merge it into the athlete’s own GO ID with `identity_merge_v1(own, bracketed, evidence)`; the dan number moves too and comes back on undo. SQL: `supabase-migrations/gt_dan_exam_v1.sql`.

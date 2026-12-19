@@ -1,5 +1,6 @@
 // โหมด "สอบผ่าน": ผลสอบวัดระดับฝีมือเท่านั้น เรียงเป็นขั้น แยกจากผลแข่งขัน (แบบที่ครูเห็นชอบ 19 ธ.ค. 2569)
 import { thaiDate } from "@/lib/division-display";
+import { danExamLabel, type DanExam } from "@/lib/dan-exam";
 
 export type ExamStep = { kyu: number; date: string | null; event: string };
 
@@ -15,34 +16,62 @@ export function ExamMedal({ className = "h-7 w-7" }: { className?: string }) {
   );
 }
 
-export default function ExamPasses({ steps }: { steps: ExamStep[] }) {
-  if (!steps.length) return null;
-  const top = steps.length - 1;
+const ring = (last: boolean) => `flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full border-2 leading-none ${last ? "border-[#a8741a] bg-[#ffd34d] text-[#3d2c00]" : "border-[#2f6fc4] bg-white text-[#0f3570]"}`;
+const box = (last: boolean) => `rounded-xl border-2 p-2.5 ${last ? "border-[#d4a634] bg-[#fff8e1]" : "border-[#b9d0ee] bg-[#f3f8ff]"}`;
+const Latest = () => <span className="rounded-full bg-[#0b3d91] px-2.5 py-0.5 text-xs font-bold text-white">ล่าสุด</span>;
+
+/** 1 ดั้ง: three rounds (Qualifier 1, Qualifier 2, Verifier), each with its examiner, as announced by the association. */
+function DanStep({ d, only }: { d: DanExam; only: boolean }) {
+  const passed = d.rounds.length > 0;
+  return (
+    <li className="list-none">
+      <div className={box(true)}>
+        <div className="flex items-center gap-3">
+          <span className={ring(true)}>{d.level === 1 ? <><b className="text-xl">1</b><span className="mt-0.5 text-xs font-bold">ดั้ง</span></> : <b className="text-lg">ดั้ง</b>}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-base text-[#17643a]">✓ {passed ? `สอบผ่าน ${danExamLabel(d)}` : "ได้รับการรับรองระดับดั้ง"}</b>{!only && <Latest />}</span>
+            <span className="block text-sm font-semibold text-[#173f73]">เลขดั้ง {d.dan_number}{d.rounds.length === 3 ? " · ผ่านครบ 3 รอบ" : ""}</span>
+            <span className="block text-sm text-[#4f6683]">{d.announced_on ? `ประกาศ ${thaiDate(d.announced_on)}` : d.awarded_year ? `ปี ${d.awarded_year}` : "ไม่มีวันที่ในทะเบียน"}{!passed && " · ไม่มีรายละเอียดการสอบในประกาศ"}</span>
+          </span>
+        </div>
+        {passed && <ol aria-label="รอบการสอบ" className="m-0 mt-2.5 grid gap-1.5 p-0 lg:grid-cols-3">
+          {d.rounds.map((r, i) => <li key={r.role} className="flex list-none items-start gap-2 rounded-lg border border-[#e3c878] bg-white px-2.5 py-2">
+            <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#17643a] text-sm font-bold text-white">✓</span>
+            <span className="min-w-0 text-sm leading-snug text-[#173f73]">
+              <b className="block text-[#0f3570]">รอบที่ {i + 1} ผ่าน <span className="font-semibold text-[#4f6683]">({r.role})</span></b>
+              <span className="block break-words">ผู้สอบ: {r.name}</span>
+            </span>
+          </li>)}
+        </ol>}
+      </div>
+    </li>
+  );
+}
+
+export default function ExamPasses({ steps, dan = null }: { steps: ExamStep[]; dan?: DanExam | null }) {
+  const count = steps.length + (dan ? 1 : 0);
+  if (!count) return null;
+  const highest = dan ? (dan.level === 1 ? "1 ดั้ง" : "ระดับดั้ง") : `${steps[steps.length - 1].kyu} คิว`;
   return (
     <section aria-labelledby="exam-passes-h" className="overflow-hidden rounded-2xl border-[2.5px] border-[#d4a634] bg-white shadow-[0_3px_0_#e5d4aa]">
       <div className="flex items-center gap-3 bg-gradient-to-r from-[#0b3d91] to-[#1768bd] px-4 py-3 text-white">
         <ExamMedal className="h-12 w-11" />
         <div className="min-w-0">
           <h2 id="exam-passes-h" className="text-lg font-bold leading-snug text-[#ffe08a] lg:text-xl">สอบผ่านวัดระดับฝีมือ</h2>
-          <p className="text-sm">{steps.length > 1 ? `สอบผ่านแล้ว ${steps.length} ขั้น` : "สอบผ่านแล้ว"} · สูงสุด {steps[top].kyu} คิว</p>
+          <p className="text-sm">{count > 1 ? `ผ่านแล้ว ${count} ขั้น` : "ผ่านแล้ว"} · สูงสุด {highest}</p>
         </div>
       </div>
       <ol className="m-0 space-y-2.5 p-3.5 lg:p-5">
         {steps.map((s, i) => {
-          const last = i === top;
+          const last = !dan && i === steps.length - 1;
           // each step is a little wider than the one before it: a staircase that also fits a 320 px phone
-          const width = steps.length === 1 ? 100 : 78 + (22 * i) / top;
+          const width = count === 1 ? 100 : 78 + (22 * i) / (count - 1);
           return (
             <li key={s.kyu} className="list-none">
-              <div style={{ width: `${width}%` }} className={`flex items-center gap-3 rounded-xl border-2 p-2.5 ${last ? "border-[#d4a634] bg-[#fff8e1]" : "border-[#b9d0ee] bg-[#f3f8ff]"}`}>
-                <span className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-full border-2 leading-none ${last ? "border-[#a8741a] bg-[#ffd34d] text-[#3d2c00]" : "border-[#2f6fc4] bg-white text-[#0f3570]"}`}>
-                  <b className="text-xl tabular-nums">{s.kyu}</b><span className="mt-0.5 text-xs font-bold">คิว</span>
-                </span>
+              <div style={{ width: `${width}%` }} className={`flex items-center gap-3 ${box(last)}`}>
+                <span className={ring(last)}><b className="text-xl tabular-nums">{s.kyu}</b><span className="mt-0.5 text-xs font-bold">คิว</span></span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <b className="text-base text-[#17643a]">✓ สอบผ่าน</b>
-                    {last && steps.length > 1 && <span className="rounded-full bg-[#0b3d91] px-2.5 py-0.5 text-xs font-bold text-white">ล่าสุด</span>}
-                  </span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-base text-[#17643a]">✓ สอบผ่าน</b>{last && count > 1 && <Latest />}</span>
                   <span className="block break-words text-sm leading-snug text-[#173f73]">{s.event}</span>
                   <span className="block text-sm text-[#4f6683]">{s.date ? thaiDate(s.date) : "ไม่มีวันที่ในทะเบียน"}</span>
                 </span>
@@ -50,8 +79,9 @@ export default function ExamPasses({ steps }: { steps: ExamStep[] }) {
             </li>
           );
         })}
+        {dan && <DanStep d={dan} only={count === 1} />}
       </ol>
-      <p className="border-t border-[#ecdcae] px-4 py-2.5 text-sm text-[#4f6683]">ข้อมูลจากทำเนียบคิวสมาคม · แสดงเฉพาะขั้นที่มีผลสอบ · รุ่นที่ลงแข่งไม่นับเป็นการสอบผ่าน</p>
+      <p className="border-t border-[#ecdcae] px-4 py-2.5 text-sm text-[#4f6683]">ข้อมูลจาก{steps.length ? "ทำเนียบคิว" : ""}{steps.length && dan ? "และ" : ""}{dan ? "ประกาศรายชื่อดั้งของ" : ""}สมาคม · แสดงเฉพาะขั้นที่มีข้อมูล · รุ่นที่ลงแข่งไม่นับเป็นการสอบผ่าน</p>
     </section>
   );
 }

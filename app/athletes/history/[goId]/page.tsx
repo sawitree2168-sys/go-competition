@@ -10,6 +10,7 @@ import Certificates from '@/app/athletes/[id]/Certificates';
 import type {Cert} from '@/app/athletes/[id]/certificate-draw';
 import CrewCertificates from '@/app/athletes/[id]/CrewCertificates';
 import type {CrewCert} from '@/app/athletes/[id]/crew-certificate';
+import {loadDanExam} from '@/lib/dan-exam';
 import {loadEloLevel,kyuLevelLabel} from '@/lib/profile-level';
 import KyuPlacings, {type KyuPlacingsData} from '@/components/KyuPlacings';
 // Served from cache and rebuilt at most every 60 s (was rebuilt on every visit; parents reopen these pages a lot).
@@ -35,7 +36,7 @@ async function loadKyu(goId:string):Promise<KyuPlacingsData>{
 }
 export default async function HistoryPage({params}:{params:Promise<{goId:string}>}){
  const goId=decodeURIComponent((await params).goId);
- const [p,crew,kyu,eloLevel]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null),loadEloLevel(goId)]);if(!p){
+ const [p,crew,kyu,eloLevel,danExam]=await Promise.all([loadHistoryProfile(goId),loadCrew(goId).catch(()=>null),loadKyu(goId).catch(()=>null),loadEloLevel(goId),loadDanExam(publicDb(),goId)]);if(!p){
   // Old link of a GO ID that was merged into another one of the same person: open the one in use.
   const merged=/^GO[0-9-]{6,24}$/.test(goId)?await publicDb()?.rpc('gt_merged_go_id_v1',{p_go_id:goId}):null;
   if(typeof merged?.data==='string'&&merged.data)redirect(`/athletes/history/${encodeURIComponent(merged.data)}`);
@@ -46,7 +47,7 @@ export default async function HistoryPage({params}:{params:Promise<{goId:string}
  const certs=(certResult?.error?[]:certResult?.data??[]) as Cert[];
  return <PublicPage fullWidth lightContent icon="athlete" title="โปรไฟล์นักกีฬา" sub="ประวัติการแข่งขันและอันดับที่ได้รับทุกปี" current="/athletes" hero={<AthleteHomeBanner compact/>}>
   <BackLink className="text-blue-800 underline" href="/athletes" label="← ย้อนกลับ"/>
-  <div className="mt-3"><HistoryProfileMobile profile={p} kyu={kyu} kyuLevel={kyuLevelLabel(eloLevel,p.games)}/></div>
+  <div className="mt-3"><HistoryProfileMobile profile={p} danExam={danExam} kyu={kyu} kyuLevel={kyuLevelLabel(eloLevel,p.games)}/></div>
   <div className="mx-auto max-w-2xl"><KyuPlacings data={kyu}/></div>
   <div id="athlete-certificates" className="mx-auto mt-4 max-w-2xl scroll-mt-24">
     {athleteId&&certs.length>0&&<section className="rounded-2xl border-2 border-[#2f6fc4] bg-white p-4"><h2 className="mb-2 text-lg font-bold text-[#0f3570]">ใบประกาศการแข่งขัน</h2><Certificates certs={certs} name={p.full_name} athleteId={athleteId}/></section>}
