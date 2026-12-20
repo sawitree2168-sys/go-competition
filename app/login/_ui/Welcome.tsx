@@ -11,7 +11,7 @@ type Who = { role_label: string | null; name: string | null; has_recovery?: bool
  * Shown after signing in with a role's default password: change it now or skip.
  * Also asks (optional) for a phone + birth date so the person can reset a forgotten password alone, without an admin.
  */
-export default function Welcome({ who, onDone, inline }: { who: Who; onDone: () => void; inline?: boolean }) {
+export default function Welcome({ who, onDone, inline, onPassword }: { who: Who; onDone: () => void; inline?: boolean; onPassword?: () => void }) {
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [phone, setPhone] = useState("");
@@ -22,6 +22,7 @@ export default function Welcome({ who, onDone, inline }: { who: Who; onDone: () 
 
   const save = async () => {
     setError(""); setSaved("");
+    if (onPassword && !pw) return setError("กรอกรหัสผ่านใหม่ก่อน");
     if (pw && pw.length < 6) return setError("รหัสผ่านใหม่อย่างน้อย 6 ตัวอักษร");
     if (pw !== pw2) return setError("รหัสผ่านทั้งสองช่องไม่ตรงกัน");
     const digits = phone.replace(/\D/g, "");
@@ -37,6 +38,7 @@ export default function Welcome({ who, onDone, inline }: { who: Who; onDone: () 
     if (pw) {
       // The old session stays valid; refresh it so later calls carry the new password state.
       await staffDb()!.auth.refreshSession();
+      onPassword?.();
     }
     if (inline) { setSaved("บันทึกแล้ว"); setPw(""); setPw2(""); return; }
     onDone();
@@ -50,7 +52,7 @@ export default function Welcome({ who, onDone, inline }: { who: Who; onDone: () 
           <p className="text-base">เข้าระบบเป็น <b>{who.role_label ?? "สมาชิก"}</b> ด้วยรหัสเริ่มต้นแล้ว · จะเปลี่ยนรหัสผ่านตอนนี้ หรือข้ามไปก่อนก็ได้</p>
         </>
       )}
-      <PasswordField label="รหัสผ่านใหม่ (ไม่บังคับ)" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" hint="อย่างน้อย 6 ตัวอักษร · เว้นว่าง = ใช้รหัสเดิม" />
+      <PasswordField label={onPassword ? "รหัสผ่านใหม่" : "รหัสผ่านใหม่ (ไม่บังคับ)"} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" hint={onPassword ? "อย่างน้อย 6 ตัวอักษร" : "อย่างน้อย 6 ตัวอักษร · เว้นว่าง = ใช้รหัสเดิม"} />
       {pw && <PasswordField label="พิมพ์รหัสผ่านใหม่อีกครั้ง" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />}
       <div className="rounded-xl border border-[var(--gt-line)] p-3">
         <p className="text-sm font-semibold">ไว้ใช้ตอนลืมรหัสผ่าน (ไม่บังคับ แต่แนะนำ)</p>

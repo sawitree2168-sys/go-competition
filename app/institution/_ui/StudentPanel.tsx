@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { moveUpHint, placeLabel, studentGrowth, totals } from "@/lib/institution-portal.mjs";
 import { Avatar, Chip, Empty, type Rec, type Student } from "./bits";
+import { StudentCertificates } from "./CertificateCenter";
 import ShareSave from "./ShareSave";
 
 type Game = {
@@ -177,6 +178,7 @@ export default function StudentPanel({ academyId, academyName, student, records,
         </div>
         {hint && <p className="rounded-xl border-2 border-[#4caf7a] bg-[#f1fbf5] p-3 text-sm">⬆ <b>ควรพิจารณาขยับรุ่น</b> · {hint.reason} (รุ่น {hint.division}) <span className="block text-xs text-[var(--gt-muted)]">คำแนะนำจากผลแข่งรุ่นคิวเท่านั้น ครูเป็นผู้ตัดสินใจ · ระดับดั้งเปลี่ยนเมื่อสอบผ่านตามสมาคม</span></p>}
         {best && <p className="rounded-xl border border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] p-3 text-sm">🏆 ผลงานดีที่สุด: <b>{placeLabel(best.pos)}</b> · {best.title} · {best.division}</p>}
+        {!student.history_only && <StudentCertificates academyId={academyId} athleteId={student.id} />}
         <GrowthChart points={points} />
         {rivals.length > 0 && <div className="space-y-2">
           <h4 className="font-bold">คู่ปรับ · เจอกันบ่อยที่สุด</h4>

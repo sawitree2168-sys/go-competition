@@ -45,6 +45,30 @@ export function CertificateNotice({ academyId, onOpen }: { academyId: string; on
   </button>;
 }
 
+/** On one student's page: their certificates, newest first. Left out of the shared picture. */
+export function StudentCertificates({ academyId, athleteId }: { academyId: string; athleteId: string }) {
+  const { items } = useAcademyCertificates(academyId);
+  const [busy, setBusy] = useState("");
+  const [every, setEvery] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const mine = (items ?? []).filter((i) => i.athlete_id === athleteId && ready(i)).sort((a, b) => (b.cert.event_date ?? "").localeCompare(a.cert.event_date ?? ""));
+  if (!mine.length) return null;
+  async function get(i: CertItem) {
+    setBusy(key(i)); setFailed(false);
+    try { await downloadCertificate(i.cert, i.name, verify(i), "png", i.athlete_id, "institution"); } catch { setFailed(true); }
+    setBusy("");
+  }
+  return <section className={css.mine} aria-label="ใบประกาศของนักเรียน" data-export-ignore="true">
+    <h4>ใบประกาศ {mine.length} ใบ</h4>
+    <ul>{(every ? mine : mine.slice(0, 3)).map((i) => <li key={key(i)}>
+      <div><b>{awardOf(i.cert).type}</b><small>{i.cert.title} · {certDivision(i.cert)}</small></div>
+      <button type="button" disabled={!!busy} onClick={() => void get(i)} aria-label={`ดาวน์โหลดใบประกาศ ${i.cert.title}`}>{busy === key(i) ? "…" : "ดาวน์โหลด"}</button>
+    </li>)}</ul>
+    {failed && <p role="alert">สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง</p>}
+    {!every && mine.length > 3 && <button type="button" onClick={() => setEvery(true)}>ดูทั้งหมด</button>}
+  </section>;
+}
+
 export default function CertificateCenter({ academyId, academyName }: { academyId: string; academyName: string }) {
   const { items, error, load } = useAcademyCertificates(academyId);
   const [mode, setMode] = useInstitutionDisplayMode("certificates");

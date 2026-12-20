@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import Welcome from "@/app/login/_ui/Welcome";
 import { KIND_LABEL, callEasy } from "@/lib/easy-auth.mjs";
 
 type Person = { user_id: string; name: string; kind: string };
@@ -17,6 +18,13 @@ export default function ResetPeople() {
   const [done, setDone] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [own, setOwn] = useState<{ name: string; has_recovery: boolean } | null>(null);
+  const [ready, setReady] = useState("");
+
+  // A shared default password must be replaced before this account may reset anyone (also enforced in the database).
+  useEffect(() => {
+    void staffDb()?.rpc("gt_my_access_v1").then(({ data }) => { if (data?.easy?.using_default && !data.platform_role) setOwn(data.easy); });
+  }, []);
 
   useEffect(() => {
     const term = q.trim();
@@ -39,8 +47,20 @@ export default function ResetPeople() {
     setDone((d) => ({ ...d, [p.user_id]: `รีเซ็ตแล้ว · แจ้ง ${p.name} ให้เข้าด้วยรหัสเริ่มต้นของ${r.data.role_label}` }));
   };
 
+  if (own) return (
+    <div className="space-y-4">
+      <section className="gt-card space-y-3 p-5">
+        <h1 className="text-2xl font-bold">ตั้งรหัสผ่านของตัวเองก่อน</h1>
+        <p>บัญชีนี้ยังใช้รหัสเริ่มต้นที่คนอื่นก็ทราบ ตั้งรหัสใหม่ครั้งเดียว แล้วรีเซ็ตรหัสให้นักเรียนได้ทันที</p>
+        <Welcome inline who={{ role_label: null, name: own.name, has_recovery: own.has_recovery }} onDone={() => {}} onPassword={() => { setOwn(null); setReady("ตั้งรหัสผ่านของคุณแล้ว ใช้หน้านี้ได้เลย"); }} />
+      </section>
+      <p className="text-center"><Link href="/account" className="font-semibold text-[var(--gt-cta)] hover:underline">← บัญชีของฉัน</Link></p>
+    </div>
+  );
+
   return (
     <div className="space-y-4">
+      {ready && <p role="status" className="rounded-xl bg-[#e6f4ea] p-3 font-semibold text-[#155a33]">{ready}</p>}
       <section className="gt-card p-5">
         <h1 className="text-2xl font-bold">รีเซ็ตรหัสผ่านให้นักเรียน / ครู</h1>
         <p className="mt-1 text-sm text-[var(--gt-muted)]">ค้นชื่อ แล้วกด “รีเซ็ต” รหัสจะกลับเป็นรหัสเริ่มต้นของตำแหน่งนั้น · ครูรีเซ็ตได้เฉพาะคนในสถาบันตัวเอง ไม่เกิน 10 ครั้งต่อวัน · <b>ครูใหม่ใช้หน้านี้ได้เมื่อครบ 3 วัน หรือเมื่อได้รับอนุมัติก่อน</b> · กดผิดย้อนกลับได้ที่หน้าสถาบัน เมนู “เจ้าของและครู”</p>

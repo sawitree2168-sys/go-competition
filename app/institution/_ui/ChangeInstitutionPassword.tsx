@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import { callEasy } from "@/lib/easy-auth.mjs";
 
 export default function ChangeInstitutionPassword() {
   const [current, setCurrent] = useState("");
@@ -26,8 +27,15 @@ export default function ChangeInstitutionPassword() {
       if (!email) throw Error("ไม่พบบัญชีที่ยืนยันแล้ว");
       const { error: verifyError } = await db.auth.signInWithPassword({email, password: current});
       if (verifyError) throw Error("รหัสผ่านปัจจุบันไม่ถูกต้อง");
-      const { error: changeError } = await db.auth.updateUser({password: next});
-      if (changeError) throw Error("เปลี่ยนรหัสผ่านไม่ได้ กรุณาลองอีกครั้ง");
+      // Easy accounts go through the Edge Function: it also records that the default password is no longer used.
+      const { data: access } = await db.rpc("gt_my_access_v1");
+      let failed: boolean;
+      if (access?.easy) {
+        const { data: s } = await db.auth.getSession();
+        failed = !(await callEasy("profile", { new_password: next }, { accessToken: s.session?.access_token })).ok;
+        if (!failed) await db.auth.refreshSession();
+      } else failed = !!(await db.auth.updateUser({password: next})).error;
+      if (failed) throw Error("เปลี่ยนรหัสผ่านไม่ได้ กรุณาลองอีกครั้ง");
       setCurrent(""); setNext(""); setConfirm("");
       setResult("เปลี่ยนรหัสผ่านสำเร็จแล้ว ครั้งถัดไปใช้ชื่อผู้ใช้เดิมกับรหัสผ่านใหม่ได้เลย");
     } catch(err) {
