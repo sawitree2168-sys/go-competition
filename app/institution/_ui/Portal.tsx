@@ -99,9 +99,12 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{setView(initialView());const onPop=()=>setView(initialView());addEventListener("popstate",onPop);return()=>removeEventListener("popstate",onPop);},[]);
   useEffect(()=>{if(view!=="tracking"&&view!=="live")return;const id=setInterval(()=>{void load();},30000);return()=>clearInterval(id);},[view,load]);
+  // Opened from a link to one menu: show it, not the cover above it.
+  const ready=!!ov;
+  useEffect(()=>{if(ready&&initialView()!=="home"&&window.scrollY<80)document.querySelector(".inst-workspace-main")?.scrollIntoView({block:"start"});},[ready]);
   const go=(next:View)=>{setView(next);history.pushState(null,"",next==="home"?"/institution":`/institution?v=${next}`);
-    // On a phone the cover and menu fill the first screen, so go straight to what was opened.
-    if(next!=="home"&&window.matchMedia("(max-width: 1023px)").matches)setTimeout(()=>document.querySelector(".inst-workspace-main")?.scrollIntoView({behavior:"smooth",block:"start"}),60);
+    // The cover and menu fill the first screen, so go straight to what was opened.
+    if(next!=="home")setTimeout(()=>document.querySelector(".inst-workspace-main")?.scrollIntoView({behavior:"smooth",block:"start"}),60);
     else window.scrollTo({top:0,behavior:"smooth"});};
   // Remember where to come back to (shown as "กลับหน้าสถาบัน" on the profile and other pages).
   useEffect(()=>{try{localStorage.setItem(INSTITUTION_RETURN_KEY,JSON.stringify({href:`${location.pathname}${location.search}`,name:selected.name}));}catch{}},[view,selected.name]);

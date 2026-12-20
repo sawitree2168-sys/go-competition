@@ -57,7 +57,8 @@ export const MENU: { id: Exclude<View, "home">; title: string; sub: string; tone
 ];
 
 export function Avatar({ src, className = "h-10 w-10", name = "นักกีฬา", zoom = false }: { src: string | null; className?: string; name?: string; zoom?: boolean }) {
-  return <AthleteAvatar src={src} name={name} zoom={zoom} variant="portrait" className={`${className} ${src ? "border-2 border-white shadow-sm" : ""}`} />;
+  // The size goes on the box: a portrait always fills whatever box it is in.
+  return <span data-athlete-photo="true" className={`inline-block shrink-0 overflow-hidden rounded-lg align-middle ${src ? "border-2 border-white shadow-sm" : ""} ${className}`}><AthleteAvatar src={src} name={name} zoom={zoom} variant="portrait" className="h-full w-full" /></span>;
 }
 
 export function StudentName({ s, sub, small = false }: { s: Student; sub?: React.ReactNode; small?: boolean }) {

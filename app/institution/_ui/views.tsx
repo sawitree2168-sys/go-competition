@@ -268,7 +268,7 @@ export function Students({ ov, canEdit, reload, workspaceType="academy" }: { ov:
             <thead className="bg-[#e8f2ff] text-[#123a76]"><tr><th className="px-2 py-3 sm:px-4">นักเรียน</th><th className="hidden px-2 py-3 sm:table-cell">ระดับ</th><th className="px-1 py-3 text-center">รายการ</th><th className="px-1 py-3 text-center">ชนะ–แพ้</th><th className="px-1 py-3 text-center">%ชนะ</th></tr></thead>
             <tbody className="divide-y divide-[#d9e6f6]">{list.map((s) => { const r = stats.get(s.id); return (
               <tr key={s.id} onClick={() => setOpen(s.id)} className="cursor-pointer hover:bg-[#f2f7ff]">
-                <td className="px-2 py-2.5 sm:px-4"><div className="flex items-center gap-2"><span className="inst-table-photo"><Avatar src={s.photo} name={s.name} zoom className="h-11 w-11" /></span><button type="button" onClick={(e) => { e.stopPropagation(); setOpen(s.id); }} className="min-w-0 flex-1 text-left font-semibold text-[#123e7d] hover:underline">{s.name}<span className="block text-sm font-normal text-[#5b6c82]">{s.rank || "ยังไม่ระบุระดับ"}</span></button></div></td>
+                <td className="px-2 py-2.5 sm:px-4"><div className="flex items-center gap-2"><span className="inst-table-photo"><Avatar src={s.photo} name={s.name} zoom className="h-full w-full" /></span><button type="button" onClick={(e) => { e.stopPropagation(); setOpen(s.id); }} className="min-w-0 flex-1 text-left font-semibold text-[#123e7d] hover:underline">{s.name}<span className="block text-sm font-normal text-[#5b6c82]">{s.rank || "ยังไม่ระบุระดับ"}</span></button></div></td>
                 <td className="hidden px-2 sm:table-cell">{s.rank ?? "—"}</td>
                 <td className="gt-num px-1 text-center">{r?.events ?? 0}</td>
                 <td className="gt-num px-1 text-center"><span className="text-[var(--gt-win-ink)]">{r?.wins ?? 0}</span>–<span className="text-[var(--gt-loss-ink)]">{r?.losses ?? 0}</span></td>
@@ -281,7 +281,7 @@ export function Students({ ov, canEdit, reload, workspaceType="academy" }: { ov:
           {list.map((s) => { const r = stats.get(s.id); return (
             <li key={s.id}>
               <article className="inst-member-card">
-                <div className="inst-member-photo"><Avatar src={s.photo} name={s.name} zoom />{moveUpHint(ov.records, s.id) && <span className="inst-member-up" title="ควรพิจารณาขยับรุ่น">↑ รุ่น</span>}</div>
+                <div className="inst-member-photo"><Avatar src={s.photo} name={s.name} zoom className="h-full w-full" />{moveUpHint(ov.records, s.id) && <span className="inst-member-up" title="ควรพิจารณาขยับรุ่น">↑ รุ่น</span>}</div>
                 <button type="button" onClick={() => setOpen(s.id)} className="inst-member-name" title={s.name}><span>{s.name.split(/\s+/).filter(Boolean).map((w, i) => <span key={i} className="inst-member-word">{w}</span>)}</span></button>
                 <span className="inst-member-rank" title={s.rank ?? undefined}>{s.rank || "ยังไม่ระบุระดับ"}</span>
                 <div className="inst-member-score" aria-label={`ชนะ ${r?.wins ?? 0} แพ้ ${r?.losses ?? 0} อัตราชนะ ${r?.rate == null ? "ยังไม่มี" : `${r.rate}%`}`}><span className="inst-member-wl"><span className="inst-member-win">{r?.wins ?? 0}</span>–<span className="inst-member-loss">{r?.losses ?? 0}</span></span><b>{r?.rate == null ? "—" : `${r.rate}%`}</b></div>
@@ -459,6 +459,7 @@ function RoundList({ rounds }: { rounds: TrackRound[] }) {
   );
 }
 
+// Owner decision (20 Dec 2026): every division is listed by place here, friendship divisions too — not by the medal on the certificate.
 export function Awards({ ov, records, filters, go }: { ov: Overview; records: Rec[]; go: (v: View) => void } & F) {
   const [mode,setMode] = useInstitutionDisplayMode("awards");
   const list = achievements(records, ov.students);
@@ -467,13 +468,13 @@ export function Awards({ ov, records, filters, go }: { ov: Overview; records: Re
     <div className="space-y-4">
       <SectionTitle right={filters}>ผลงาน</SectionTitle>
       <div className="flex justify-end"><DisplayModeToggle mode={mode} onChange={setMode}/></div>
-      {list.length ? mode === "table" ? <div className="overflow-x-auto rounded-xl border-2 border-[#bcd1e9] bg-white"><table className="w-full min-w-[38rem] text-left text-sm"><thead className="bg-[#e8f2ff]"><tr><th className="px-4 py-3">อันดับ</th><th className="px-4 py-3">นักกีฬา</th><th className="px-4 py-3">รายการ / รุ่น</th><th className="px-4 py-3">ผล</th></tr></thead><tbody className="divide-y divide-[#d9e6f6]">{list.map(r=><tr key={`${r.athlete_id}-${r.division_id}`}><td className="px-4 py-3 font-bold">{medal(r.pos)||`#${r.pos}`}</td><td className="px-4 py-3"><StudentName s={r.student}/></td><td className="px-4 py-3">{r.title} · {r.division}</td><td className="px-4 py-3">{r.label} · ชนะ {r.wins}/{r.games}</td></tr>)}</tbody></table></div> : (
+      {list.length ? mode === "table" ? <div className="overflow-x-auto rounded-xl border-2 border-[#bcd1e9] bg-white"><table className="w-full text-left text-sm"><thead className="bg-[#e8f2ff]"><tr><th className="w-14 px-2 py-3 sm:px-4">อันดับ</th><th className="px-2 py-3 sm:px-4">นักกีฬา</th><th className="hidden px-4 py-3 sm:table-cell">รายการ / รุ่น</th><th className="px-4 py-3">ผล</th></tr></thead><tbody className="divide-y divide-[#d9e6f6]">{list.map(r=><tr key={`${r.athlete_id}-${r.division_id}`}><td className="px-2 py-3 text-center font-bold sm:px-4">{medal(r.pos) || `#${r.pos}`}</td><td className="px-2 py-3 sm:px-4"><StudentName s={r.student}/><span className="mt-1 block text-xs sm:hidden">{r.title} · {r.division}</span></td><td className="hidden px-4 py-3 sm:table-cell">{r.title} · {r.division}</td><td className="px-2 py-3 sm:px-4">{r.label} · ชนะ {r.wins}/{r.games}</td></tr>)}</tbody></table></div> : (
         <ul className="space-y-2.5">
           {list.map((r) => (
             <li key={`${r.athlete_id}-${r.division_id}`} className={`gt-card flex flex-wrap items-center gap-3 p-3 sm:flex-nowrap ${r.pos <= 3 ? "border-[var(--gt-gold)]" : ""}`}>
               <span className="grid w-12 shrink-0 place-items-center text-2xl" aria-hidden="true">{medal(r.pos) || <span className="text-base font-semibold text-[var(--gt-muted)]">#{r.pos}</span>}</span>
               <div className="min-w-0 flex-1"><StudentName s={r.student} sub={`${r.title} · ${r.division}`} /></div>
-              <div className="ml-auto text-right">
+              <div className="flex basis-full flex-wrap items-baseline justify-between gap-x-3 border-t border-[#e0eaf6] pt-2 sm:ml-auto sm:block sm:basis-auto sm:border-0 sm:pt-0 sm:text-right">
                 <p className={`font-semibold ${r.pos <= 3 ? "text-[var(--gt-gold-ink)]" : ""}`}>{r.label}</p>
                 <p className="text-xs text-[var(--gt-muted)]">จาก {r.field ?? "–"} คน · ชนะ {r.wins}/{r.games}</p>
               </div>
@@ -514,17 +515,18 @@ export function Stats({ ov, records, filters }: { ov: Overview; records: Rec[] }
       <div className="flex justify-end" data-export-ignore="true"><DisplayModeToggle mode={mode} onChange={setMode}/></div>
       {mode === "cards" ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map(r=><button type="button" onClick={()=>pick(r.student.id)} key={r.student.id} className="gt-card space-y-3 border-2 border-[#bcd1e9] p-4 text-left transition hover:border-[var(--gt-cta)] active:scale-[.99]"><div className="flex items-center gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--gt-cta-soft)] text-lg font-black text-[var(--gt-cta)]">{medal(r.rank)}</span><StudentRow s={r.student}/></div><div className="grid grid-cols-3 gap-2 text-center"><div className="rounded-lg bg-[#edf5ff] p-2"><strong className="gt-num block text-xl">{r.games}</strong><span className="text-xs">เกม</span></div><div className="rounded-lg bg-[#e6f7ec] p-2"><strong className="gt-num block text-xl text-[#176738]">{r.wins}</strong><span className="text-xs">ชนะ</span></div><div className="rounded-lg bg-[#fff0f1] p-2"><strong className="gt-num block text-xl text-[#a42841]">{r.losses}</strong><span className="text-xs">แพ้</span></div></div><div className="flex justify-between text-sm"><span>{r.events} รายการ</span><b>อัตราชนะ {r.rate == null ? "—" : `${r.rate}%`}</b></div><div className="h-2 overflow-hidden rounded-full bg-[#e8edf6]"><div className="h-full rounded-full bg-[#1770d5]" style={{width:`${r.rate??0}%`}}/></div></button>)}{!rows.length&&<Empty>ยังไม่มีนักเรียน</Empty>}</div> : <div className="gt-card min-w-0 overflow-hidden">
         <table className="w-full table-fixed text-left text-xs sm:text-sm">
-          <colgroup><col className="w-10 sm:w-14" /><col /><col className="w-10 sm:w-14" /><col className="w-10 sm:w-14" /><col className="w-10 sm:w-14" /><col className="w-[26%]" /></colgroup>
+          {/* phones: games = wins + losses, so that column makes room for the name */}
+          <colgroup><col className="w-9 sm:w-14" /><col /><col className="hidden sm:table-column sm:w-14" /><col className="w-9 sm:w-14" /><col className="w-9 sm:w-14" /><col className="w-14 sm:w-[26%]" /></colgroup>
           <thead className="bg-[var(--gt-cta-soft)]"><tr>
-            <th className="px-1 py-2.5 text-center font-medium">ที่</th><th className="px-2 py-2.5 font-medium">นักเรียน</th><th className="px-1 py-2.5 text-center font-medium">เกม</th>
-            <th className="px-1 py-2.5 text-center font-medium">ชนะ</th><th className="px-1 py-2.5 text-center font-medium">แพ้</th><th className="px-2 py-2.5 font-medium">อัตราชนะ</th>
+            <th className="px-1 py-2.5 text-center font-medium">ที่</th><th className="px-2 py-2.5 font-medium">นักเรียน</th><th className="hidden px-1 py-2.5 text-center font-medium sm:table-cell">เกม</th>
+            <th className="px-1 py-2.5 text-center font-medium">ชนะ</th><th className="px-1 py-2.5 text-center font-medium">แพ้</th><th className="px-1 py-2.5 font-medium sm:px-2">อัตรา<wbr />ชนะ</th>
           </tr></thead>
           <tbody className="divide-y divide-[var(--gt-line)]">
             {rows.map((r) => (
               <tr key={r.student.id} onClick={() => pick(r.student.id)} className="cursor-pointer hover:bg-[#f2f7ff]">
                 <td className="gt-num px-1 text-center text-base font-bold">{medal(r.rank)}</td>
                 <td className="px-2 py-2"><button type="button" onClick={(e) => { e.stopPropagation(); pick(r.student.id); }} className="w-full text-left"><StudentRow s={r.student} sub={`${r.events} รายการ`} /></button></td>
-                <td className="gt-num px-1 text-center">{r.games}</td>
+                <td className="gt-num hidden px-1 text-center sm:table-cell">{r.games}</td>
                 <td className="gt-num px-1 text-center text-[var(--gt-win-ink)]">{r.wins}</td><td className="gt-num px-1 text-center text-[var(--gt-loss-ink)]">{r.losses}</td>
                 <td className="px-2">
                   {r.rate == null ? <span className="text-[var(--gt-muted)]">—</span> : (
