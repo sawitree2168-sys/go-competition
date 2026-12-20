@@ -27,3 +27,7 @@ Before changing how a kyu level is worked out or shown, read `docs/KYU_LEVEL_AND
 # Public visit statistics
 
 Before changing the public view counts, or which pages are counted in them, read `docs/PUBLIC_VISITS.md`.
+
+# Admin by chat
+
+When the owner asks in chat to change an institution or a teacher, read `docs/ADMIN_BY_CHAT.md`. The signed-in admin page stays as the second way.

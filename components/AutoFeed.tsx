@@ -5,7 +5,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import css from "./AutoFeed.module.css";
 
 type Item = {
-  id: number; at: string; kind: string; academy: string | null; name: string | null; actor: string | null; auto: boolean;
+  id: number; at: string; kind: string; academy: string | null; name: string | null; actor: string | null; auto: boolean; via?: string | null;
   old: { role?: string; name?: string } | null; new: { role?: string; name?: string } | null; undone: boolean; can: boolean;
 };
 const when = (iso: string) => new Date(iso).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
@@ -15,7 +15,7 @@ const ERR: Record<string, string> = {
 };
 
 function say(i: Item): string {
-  const n = i.name ?? "บัญชีนี้", by = i.auto ? "ระบบ" : i.actor, pre = i.auto ? "ระบบ" : i.actor ? `${i.actor} ` : "";
+  const n = i.name ?? "บัญชีนี้", by = i.auto ? "ระบบ" : i.via ? "ผู้ดูแลสั่งผ่านแชท" : i.actor, pre = i.auto ? "ระบบ" : i.via ? "ผู้ดูแลสั่งผ่านแชท: " : i.actor ? `${i.actor} ` : "";
   switch (i.kind) {
     case "join": return `${n} เข้าร่วมเป็น${role(i.new?.role)}`;
     case "approve": return `${pre}อนุมัติ ${n}`;
