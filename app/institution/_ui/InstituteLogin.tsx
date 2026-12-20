@@ -81,7 +81,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
       <div className="rounded-xl border border-[#c3d5ec] bg-[#edf5ff] p-3 text-sm text-[#284d7b]">
         <p className="font-bold">สำหรับเจ้าของสถาบันและครู</p>
         <p className="mt-1">มีบัญชีแล้ว ใช้ชื่อผู้ใช้หรืออีเมลของตัวเองกับรหัสผ่านได้เลย ครูไม่ต้องใช้บัญชีของเจ้าของสถาบัน</p>
-        <p className="mt-1">ยังไม่มีบัญชี? เลือก “ยังไม่มีบัญชี” ด้านล่าง แล้วเลือกสถาบันที่สังกัดเพื่อส่งคำขอเข้าร่วม</p>
+        <p className="mt-1">ยังไม่มีบัญชี? กด “ยังไม่มีบัญชี” ด้านล่าง สมัครด้วยอีเมลของตัวเอง แล้วเลือกสถาบันที่สอน</p>
       </div>
       <div className="relative">
         <label htmlFor="institute-user" className="block text-base font-semibold">สถาบัน / ชื่อผู้ใช้</label>

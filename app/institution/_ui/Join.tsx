@@ -32,8 +32,17 @@ export default function Join({ onJoined, onCancel }: { admin: boolean; onJoined:
     },q?300:0);
     return()=>{active=false;clearTimeout(t);};
   },[q]);
+  // The institution given at sign-up (invite link) is already filled in.
+  useEffect(()=>{
+    let active=true;
+    void staffDb()?.auth.getSession().then(({data})=>{const name=String(data.session?.user.user_metadata?.institution??"").trim();if(active&&name&&!onCancel)setQ(v=>v||name);});
+    return()=>{active=false;};
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  },[]);
   const typed=q.trim().replace(/\s+/g," ");
   const existing=list?.find(a=>a.name.toLocaleLowerCase()===typed.toLocaleLowerCase());
+  const exact=existing?.academy_id?existing.name:"";
+  useEffect(()=>{if(exact)queueMicrotask(()=>setSelected(v=>v||exact));},[exact]);
   const knownName=Boolean(list?.some(a=>a.name===selected));
   const isExisting=Boolean(list?.find(a=>a.name===selected)?.academy_id);
   const join=async(e:React.FormEvent)=>{
@@ -74,7 +83,7 @@ export default function Join({ onJoined, onCancel }: { admin: boolean; onJoined:
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-[#c5d8f2] bg-white p-3">
             <p className="font-bold text-[#125ab0]">👩‍🏫 ฉันเป็นครูในสถาบัน</p>
-            <p className="mt-1 text-sm text-[#355473]">เลือกชื่อสถาบันที่สอนอยู่ แล้วกดส่งคำขอ เจ้าของสถาบันจะอนุมัติให้ครั้งเดียว ไม่ต้องใช้รหัสผ่านของเจ้าของ</p>
+            <p className="mt-1 text-sm text-[#355473]">เลือกชื่อสถาบันที่สอนอยู่ แล้วกดยืนยัน ใช้งานได้ทันที ไม่ต้องใช้รหัสผ่านของเจ้าของ</p>
           </div>
           <div className="rounded-xl border border-[#e6ce90] bg-white p-3">
             <p className="font-bold text-[#82570a]">🏫 ฉันเป็นเจ้าของสถาบัน</p>
@@ -100,8 +109,8 @@ export default function Join({ onJoined, onCancel }: { admin: boolean; onJoined:
         </>}
       </div>
       <p className="rounded-xl bg-[#edf5ff] p-3 text-sm text-[#345778]">{isExisting?
-        "สถาบันนี้มีบัญชีแล้ว หากคุณเป็นครู ระบบจะส่งคำขอให้เจ้าของสถาบันอนุมัติ ไม่ต้องใช้รหัสผ่านของเจ้าของ":
-        knownName ? "ชื่อนี้มีในผลการแข่งขันเดิมแล้ว หากยังไม่มีเจ้าของที่ยืนยันสิทธิ์ ระบบจะบันทึกคำขอไว้ก่อนเพื่อป้องกันการแอบอ้าง" :
+        "เลือกแล้วกดยืนยัน เข้าใช้งานในฐานะครูของสถาบันนี้ได้ทันที ไม่ต้องใช้รหัสผ่านของเจ้าของ":
+        knownName ? "ชื่อนี้มีในผลการแข่งขันเดิมแล้ว กดยืนยันเพื่อเข้าใช้งานในฐานะครู ผู้ดูแลระบบจะตั้งเจ้าของให้ภายหลัง" :
         "สถาบันใหม่: ระบบสร้างบัญชีเจ้าของให้ผู้สมัครที่ยืนยันบัญชีแล้วโดยอัตโนมัติ ไม่ต้องให้แอดมินออกบัญชี"}</p>
       {message&&<div role="status" aria-live="polite" className="rounded-xl border-2 border-[#81c5a5] bg-[#effaf4] p-4 text-[#1a6039]"><b>✓ บันทึกสำเร็จ</b><p className="mt-1 text-sm">{message}</p></div>}
       {error&&<p role="alert" className="rounded-xl border border-[#eeb0b0] bg-[#fff2f2] p-3 text-sm text-[#aa2222]">{error}</p>}

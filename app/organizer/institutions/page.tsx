@@ -1,0 +1,118 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Gate from "../_lib/Gate";
+import { ErrorNote, isPlatformAdmin, staffDb, useStaff } from "../_lib/staff";
+import { inviteMessage, inviteState, type InviteAcademy, type InviteState } from "@/lib/institution-invite";
+import css from "./invites.module.css";
+
+// เชิญสถาบัน (owner request, 20 Dec 2026) — platform admin only. The owner sends every message herself;
+// the page only prepares the text and remembers who was invited.
+
+const TABS: [InviteState, string][] = [["todo", "รอเชิญ"], ["invited", "เชิญแล้ว"], ["using", "มีครูแล้ว"], ["skip", "ไม่ต้องเชิญ"]];
+const day = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", timeZone: "Asia/Bangkok" });
+
+export default function InstitutionsPage() {
+  return <Gate><Institutions /></Gate>;
+}
+
+function Institutions() {
+  const allowed = isPlatformAdmin(useStaff());
+  const [rows, setRows] = useState<InviteAcademy[] | null>(null);
+  const [tab, setTab] = useState<InviteState>("todo");
+  const [every, setEvery] = useState(false);
+  const [q, setQ] = useState("");
+  const [preview, setPreview] = useState("");
+  const [error, setError] = useState("");
+  const [note, setNote] = useState<{ id: string; text: string } | null>(null);
+  const [busy, setBusy] = useState("");
+
+  const load = useCallback(async () => {
+    const { data, error: e } = await staffDb()!.rpc("gt_platform_academy_invites_v1");
+    if (e) { setError("โหลดรายชื่อสถาบันไม่สำเร็จ กรุณาลองใหม่"); return; }
+    setError(""); setRows(data as InviteAcademy[]);
+  }, []);
+  useEffect(() => { if (allowed) queueMicrotask(() => void load()); }, [allowed, load]);
+
+  const groups = useMemo(() => {
+    const g: Record<InviteState, InviteAcademy[]> = { todo: [], invited: [], using: [], skip: [] };
+    for (const r of rows ?? []) g[inviteState(r)].push(r);
+    return g;
+  }, [rows]);
+
+  if (!allowed) return <p className="gt-card mt-6 p-6 text-center">หน้านี้สำหรับเจ้าของระบบเท่านั้น</p>;
+
+  // To invite: institutions whose students have competed on this site come first; the rest are behind one button.
+  const term = q.trim().toLowerCase();
+  const found = groups[tab].filter((r) => r.name.toLowerCase().includes(term));
+  const active = tab === "todo" && !every && !term ? found.filter((r) => r.kids > 0 || r.signups.length > 0) : found;
+  const hidden = found.length - active.length;
+  const url = (r: InviteAcademy) => `${window.location.origin}/signup?type=institution&a=${r.id}`;
+  const text = (r: InviteAcademy) => inviteMessage(r, url(r), `${window.location.origin}/institution`);
+
+  async function mark(r: InviteAcademy, status: "invited" | "skip" | null) {
+    setBusy(r.id);
+    const { data, error: e } = await staffDb()!.rpc("gt_platform_mark_academy_invite_v1", { p_academy: r.id, p_status: status });
+    if (e || !data?.ok) setError("บันทึกสถานะไม่สำเร็จ กรุณาลองใหม่"); else await load();
+    setBusy("");
+  }
+  async function send(r: InviteAcademy) {
+    setNote(null);
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) await navigator.share({ text: text(r) });
+      else { await navigator.clipboard.writeText(text(r)); setNote({ id: r.id, text: "คัดลอกข้อความแล้ว นำไปวางในไลน์ได้เลย" }); }
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) setNote({ id: r.id, text: "ส่งข้อความไม่สำเร็จ ลองกดดูข้อความแล้วคัดลอกเอง" });
+      return;
+    }
+    await mark(r, "invited");
+  }
+  async function makeOwner(r: InviteAcademy, s: InviteAcademy["staff"][number]) {
+    if (!window.confirm(`ตั้ง ${s.name} เป็นเจ้าของ ${r.name}?\nเจ้าของเปลี่ยนรูปและชื่อสถาบัน รวมถึงเอาครูออกได้`)) return;
+    setBusy(r.id);
+    const { data, error: e } = await staffDb()!.rpc("gt_academy_set_staff_role_v1", { p_academy: r.id, p_user: s.user_id, p_role: "manager" });
+    if (e || !data?.ok) setError("ตั้งเจ้าของไม่สำเร็จ กรุณาลองใหม่"); else await load();
+    setBusy("");
+  }
+
+  return (
+    <div className={css.page}>
+      <header>
+        <Link href="/organizer/platform" className={css.back}>← ผู้ดูแลระบบ</Link>
+        <h1>เชิญสถาบันเข้าใช้งาน</h1>
+        <p>กดส่งข้อความเชิญแล้วเลือกไลน์ของครู ระบบจะจำให้ว่าเชิญใครไปแล้ว</p>
+      </header>
+      <ErrorNote text={error} />
+      {!rows ? <p role="status" className="gt-card p-6 text-center">กำลังโหลดรายชื่อสถาบัน…</p> : <>
+        <div className={css.tabs} role="group" aria-label="สถานะการเชิญ">{TABS.map(([k, label]) => {
+          const n = k === "todo" ? groups.todo.filter((r) => r.kids > 0 || r.signups.length > 0).length : groups[k].length;
+          return <button key={k} type="button" aria-pressed={tab === k} onClick={() => { setTab(k); setEvery(false); }}>{label}<b>{n}</b></button>;
+        })}</div>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อสถาบัน" aria-label="ค้นหาชื่อสถาบัน" className={css.search} />
+        {!active.length && <p className="gt-card p-6 text-center">{term ? "ไม่พบชื่อที่ค้นหา" : tab === "todo" ? "เชิญครบทุกสถาบันที่มีเด็กลงแข่งแล้ว" : "ยังไม่มีสถาบันในกลุ่มนี้"}</p>}
+        <ul className={css.list}>{active.map((r) => {
+          const owner = r.staff.some((s) => s.role === "manager");
+          return <li key={r.id} className={css.row}>
+            <div className={css.info}>
+              <h2>{r.name}</h2>
+              <p>{r.kids ? `${r.event} · เด็ก ${r.kids} คน` : "ยังไม่มีเด็กลงแข่งในเว็บนี้"}{r.certs_waiting > 0 && <span> · ใบประกาศยังไม่โหลด {r.certs_waiting} จาก {r.certs} ใบ</span>}</p>
+              {r.invite === "invited" && r.invite_at && <p className={css.sent}>เชิญแล้ว {day(r.invite_at)}{(r.invite_times ?? 1) > 1 ? ` · รวม ${r.invite_times} ครั้ง` : ""}</p>}
+              {r.signups.map((s) => <p key={s.email} className={css.stuck}><b>{s.name || s.email}</b> สมัครไว้ {day(s.at)} {s.confirmed ? "แต่ยังไม่ได้เลือกสถาบัน" : "แต่ยังไม่ได้กดยืนยันในอีเมล"} ({s.email})</p>)}
+              {r.staff.map((s) => <p key={s.user_id} className={css.staff}><span>{s.name} · {s.role === "manager" ? "เจ้าของ" : "ครู"}</span>{!owner && <button type="button" disabled={!!busy} onClick={() => void makeOwner(r, s)}>ตั้งเป็นเจ้าของ</button>}</p>)}
+            </div>
+            {tab !== "using" && <div className={css.actions}>
+              {tab !== "skip" && <button type="button" className={css.send} disabled={!!busy} onClick={() => void send(r)}>{tab === "invited" ? "ส่งอีกครั้ง" : "ส่งข้อความเชิญ"}</button>}
+              <button type="button" aria-expanded={preview === r.id} onClick={() => setPreview(preview === r.id ? "" : r.id)}>ดูข้อความ</button>
+              {tab === "todo" && <button type="button" disabled={!!busy} onClick={() => void mark(r, "skip")}>ไม่ต้องเชิญ</button>}
+              {tab !== "todo" && <button type="button" disabled={!!busy} onClick={() => void mark(r, null)}>ย้ายกลับไปรอเชิญ</button>}
+            </div>}
+            {note?.id === r.id && <p role="status" className={css.note}>{note.text}</p>}
+            {preview === r.id && <pre className={css.message}>{text(r)}</pre>}
+          </li>;
+        })}</ul>
+        {hidden > 0 && <button type="button" className={css.more} onClick={() => setEvery(true)}>ดูสถาบันที่ยังไม่มีเด็กลงแข่งอีก {hidden} แห่ง</button>}
+      </>}
+    </div>
+  );
+}

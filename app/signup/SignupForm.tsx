@@ -21,7 +21,7 @@ export default function SignupForm() {
             className={`min-h-11 rounded-xl px-2 text-[15px] font-semibold ${kind === k ? "bg-[var(--gt-cta)] text-white" : "text-[var(--gt-ink)]"}`}>{l}</button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "บัญชีครูหรือเจ้าของสถาบัน: ใช้ชื่อจริงของผู้ดูแล ไม่ใช้ชื่อสถาบันแทนชื่อ-นามสกุล · เลือก GO MASTER ในช่องสถาบัน" : "ผู้ปกครอง ครูสถาบัน ผู้จัดการแข่งขัน"}</p>
+      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "สำหรับครูและเจ้าของสถาบัน: ใช้ชื่อจริงของตัวเอง ไม่ใช้ชื่อสถาบันแทนชื่อ-นามสกุล" : "ผู้ปกครอง ครูสถาบัน ผู้จัดการแข่งขัน"}</p>
       <div className="mt-5">{kind === "athlete" ? <AthleteSignup /> : <EmailSignup key={kind} academy={kind === "institution"} />}</div>
       <p className="mt-6 text-center">มีบัญชีแล้ว? <Link href="/login" className="font-bold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบ</Link></p>
     </div>
@@ -31,7 +31,15 @@ export default function SignupForm() {
 function EmailSignup({ academy = false }: { academy?: boolean }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState(academy ? "teacher" : "");
-  const [inst, setInst] = useState(academy ? "GO MASTER" : "");
+  const [inst, setInst] = useState("");
+  // Invite links carry the institution's id (…&a=<id>): fill in its name.
+  useEffect(() => {
+    const id = academy ? new URLSearchParams(window.location.search).get("a") ?? "" : "";
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+    let active = true;
+    void staffDb()?.rpc("gt_public_academy_v1", { p_academy: id }).then(({ data }) => { if (active && data?.name) setInst((v) => v || String(data.name)); });
+    return () => { active = false; };
+  }, [academy]);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
@@ -74,13 +82,13 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
     }
   };
 
-  if (completed) return <div className="space-y-4 rounded-2xl border-2 border-[var(--gt-ok)] bg-[var(--gt-surface)] p-5" role="status"><h2 className="text-2xl font-bold text-[var(--gt-ok)]">✓ สมัครสมาชิกเรียบร้อยแล้ว</h2><p>สร้างบัญชีผู้ใช้งานสำเร็จแล้ว หากเป็นผู้ดูแลสถาบัน ให้เข้าสู่หน้าสถาบันเพื่อขอผูกสิทธิ์ GO MASTER ต่อไป</p><Link href="/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">เข้าสู่หน้าสถาบัน</Link></div>;
+  if (completed) return <div className="space-y-4 rounded-2xl border-2 border-[var(--gt-ok)] bg-[var(--gt-surface)] p-5" role="status"><h2 className="text-2xl font-bold text-[var(--gt-ok)]">✓ สมัครสมาชิกเรียบร้อยแล้ว</h2><p>สร้างบัญชีผู้ใช้งานสำเร็จแล้ว หากเป็นครูหรือเจ้าของสถาบัน เปิดหน้าสถาบันแล้วเลือกสถาบันของคุณได้เลย</p><Link href="/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">เข้าสู่หน้าสถาบัน</Link></div>;
 
   if (checkMail) {
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-bold text-[var(--gt-cta)]">✓ รับคำขอสมัครสมาชิกแล้ว</h2>
-        <FormNote text={`หากเป็นอีเมลใหม่ ระบบจะส่งลิงก์ยืนยันไปที่ ${checkMail} · ตรวจกล่องจดหมายและ Junk/Spam ก่อนเข้าสู่ระบบ การสมัครบัญชียังไม่ใช่การอนุมัติสิทธิ์ GO MASTER`} />
+        <FormNote text={`หากเป็นอีเมลใหม่ ระบบจะส่งลิงก์ยืนยันไปที่ ${checkMail} · ตรวจกล่องจดหมายและ Junk/Spam ${academy ? " กดยืนยันแล้วเข้าสู่ระบบ ระบบจะให้เลือกสถาบันของคุณ" : " ก่อนเข้าสู่ระบบ"}`} />
         <Link href="/login?next=/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">ยืนยันอีเมลแล้ว ไปหน้าเข้าสู่ระบบสถาบัน</Link>
       </div>
     );
@@ -89,7 +97,7 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
   return (
     <div>
       <form onSubmit={submit} noValidate className="space-y-4">
-        {academy && <p className="rounded-xl border border-[var(--gt-line)] bg-[var(--gt-cta-soft)] p-3 text-sm">สมัครบัญชีผู้ดูแลสถาบัน GO MASTER: กรอกชื่อ–นามสกุลของผู้ใช้งานจริง และใช้อีเมลเพียงครั้งแรกสำหรับยืนยันและกู้คืนบัญชี หลังได้รับสิทธิ์จึงตั้งชื่อผู้ใช้ GOMASTER ได้</p>}
+        {academy && <p className="rounded-xl border border-[var(--gt-line)] bg-[var(--gt-cta-soft)] p-3 text-sm">{inst ? <>สมัครบัญชีครูของ <b>{inst}</b><br /></> : null}กรอกชื่อ–นามสกุลจริงของคุณครู และตั้งรหัสผ่านของตัวเอง อีเมลใช้ยืนยันบัญชีและกู้รหัสผ่าน</p>}
         <Field label="ชื่อ-นามสกุล" icon="person" value={name} onChange={(e) => setName(e.target.value)} placeholder="ชื่อ นามสกุล" autoComplete="name" maxLength={120} />
         <label className="block">
           <span className="font-semibold">ประเภทผู้ใช้</span>
@@ -99,7 +107,7 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
           </select>
           {role === "organizer" && <span className="mt-1 block text-xs text-[var(--gt-muted)]">สิทธิ์ผู้จัดเปิดให้โดยเจ้าของระบบหลังสมัคร</span>}
         </label>
-        <Field label="ชมรม / สถาบัน (ถ้ามี)" value={inst} onChange={(e) => setInst(e.target.value)} placeholder="ชื่อชมรม หรือสถาบันสอนหมากล้อม" maxLength={120} />
+        <Field label={academy ? "สถาบันที่สอน" : "ชมรม / สถาบัน (ถ้ามี)"} value={inst} onChange={(e) => setInst(e.target.value)} placeholder="ชื่อชมรม หรือสถาบันสอนหมากล้อม" maxLength={120} />
         <Field label="อีเมล" icon="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
         <PasswordField label="รหัสผ่าน" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" hint="อย่างน้อย 8 ตัวอักษร" />
         <PasswordField label="ยืนยันรหัสผ่าน" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />
