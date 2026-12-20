@@ -1,30 +1,53 @@
-/* Keep the desktop composition intact; FitZoom fits this canvas to narrow screens. */
-.canvas {
-  min-width: 1000px;
-  width: 100%;
-  color-scheme: light;
-}
+.canvas { color-scheme: light; width: 100%; }
+.canvas h3 { word-break: normal; overflow-wrap: break-word; }
 
-/* Global phone table styles must not change the layout before it is scaled. */
-.canvas.canvas table {
-  font-size: 14px;
-}
+/* เช็กก่อนส่ง: รายชื่อรุ่นพับไว้ กดเปิดทีละงาน */
+.divisions { border: 1px solid #dbe7f8; border-radius: 12px; overflow: hidden; }
+.divisions summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; background: #f1f6fd; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.divisions summary::-webkit-details-marker { display: none; }
+.divisions summary::after { content: "▾"; }
+.divisions[open] summary::after { content: "▴"; }
+.canvas.canvas .coverageTable :is(th, td) { padding: 6px 8px; font-size: 14px; vertical-align: middle; text-align: center; word-break: normal; }
+.canvas .coverageTable a { justify-content: center; }
 
-.canvas.canvas table :is(th, td) {
-  padding: 10px 8px;
-  vertical-align: middle;
-  word-break: normal;
-}
+/* กำลังตรวจ */
+.waiting { border: 2px solid #f0d58a; border-radius: 16px; background: #fffaf0; padding: 12px 14px; }
+.waiting h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.waiting ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 0 24px; }
+.waiting li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid #f3e3b8; font-size: 14px; line-height: 1.4; }
+.waiting li span { min-width: 0; overflow-wrap: anywhere; }
+.waiting li b { flex: 0 1 auto; max-width: 48%; text-align: right; font-weight: 600; color: #7a540c; }
 
-.canvas.canvas .coverageTable :is(th, td) {
-  text-align: center;
-}
+/* ตารางผลการตรวจ: คอม = ตาราง 5 ช่อง · มือถือ = ชื่องานเป็นหัว แล้วรุ่นละ 1 แถว */
+.table { border: 2px solid #c9d4e5; border-radius: 14px; overflow: hidden; }
+.head { display: none; }
+.event { border-top: 2px solid #c9d4e5; }
+.event:first-of-type { border-top: 0; }
+.name { padding: 10px 12px; background: #eef4fd; }
+.name b { display: block; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
+.name small { display: block; font-size: 13px; color: #47607f; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 10px 12px; border-top: 1px solid #e1e8f2; }
+.division { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.note { font-size: 14px; line-height: 1.45; color: #47607f; }
+.note em { display: inline-block; font-style: normal; color: #7a540c; font-weight: 600; }
+.chip { justify-self: end; white-space: nowrap; border-radius: 999px; padding: 3px 11px; font-size: 14px; font-weight: 700; }
+.ok { background: #e3f5ea; color: #14572f; }
+.bad { background: #fdeaea; color: #a1251b; }
+.act { justify-self: end; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; min-width: 92px; padding: 0 12px; border-radius: 10px; font-size: 14px; font-weight: 700; white-space: nowrap; text-decoration: none; }
+.view { background: #0b3f86; color: #fff !important; }
+.again { background: #f5c542; color: #0b2a5c !important; }
 
-.canvas .coverageTable a {
-  justify-content: center;
-}
-
-.canvas h3 {
-  word-break: normal;
-  overflow-wrap: break-word;
+@media (min-width: 640px) { .waiting ul { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) {
+  .head, .event { display: grid; grid-template-columns: 31% minmax(0, 1fr); }
+  .head > span, .headRow > span { padding: 10px 12px; }
+  .head { background: #0b3f86; color: #fff; font-size: 15px; font-weight: 700; }
+  .headRow, .row { grid-template-columns: minmax(0, 1fr) 120px minmax(0, 1.7fr) 112px; }
+  .headRow { display: grid; gap: 12px; padding: 0 12px; }
+  .headRow > span { padding: 10px 0; }
+  .headRow > span:nth-child(2), .headRow > span:last-child { text-align: center; }
+  .name { grid-row: 1; border-right: 1px solid #c9d4e5; }
+  .row { gap: 12px; padding: 7px 12px; }
+  .row:first-child { border-top: 0; }
+  .chip, .act { justify-self: center; }
 }
