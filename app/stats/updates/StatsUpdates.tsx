@@ -5,12 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { historyWallHref } from "@/lib/history-wall-href";
 import type { StatsCoverage, StatsOutcomes, StatsUpdatesData } from "@/lib/stats-updates";
 import CoverageAdmin from "./CoverageAdmin";
+import FitZoom from "@/components/FitZoom";
 import Outcomes from "./Outcomes";
 import styles from "./StatsUpdates.module.css";
 import { staffDb } from "@/app/organizer/_lib/staff";
 
 const TZ = "Asia/Bangkok";
-const card = "rounded-[20px] border-[3px] bg-white p-3.5 sm:p-5";
+const card = "rounded-[20px] border-[3px] bg-white p-5";
 const pill = (on: boolean, tone = "#0b3f86") => ({ borderColor: tone, background: on ? tone : "#fff", color: on ? "#fff" : tone });
 const key = (s: string) => s.normalize("NFC").replace(/\s+/g, "").toLocaleLowerCase("th");
 const thDate = (iso: string | null, o: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) =>
@@ -36,10 +37,13 @@ export default function StatsUpdates({ data, outcomes }: { data: StatsUpdatesDat
     return () => { live = false; };
   }, []);
   return (
-    <div className={`${styles.canvas} mx-auto max-w-[1240px] space-y-4 font-['Prompt',sans-serif] text-[#0b2a5c] sm:space-y-5`}>
+    // มือถือ: เห็นภาพรวมทั้งหน้าแบบคอมในจอเดียว (ครูเล็กเลือก 20 ธ.ค. 2569) ขยายด้วย + ได้
+    <div className="mx-auto max-w-[1240px]">
+    <FitZoom minWidth={840}>
+    <div className={`${styles.canvas} space-y-5 font-['Prompt',sans-serif] text-[#0b2a5c]`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="m-0 min-w-0 flex-[999_1_280px] text-[15px] sm:text-[17px] text-[#47607f]">ดูผลของภาพที่ส่งมา และช่วยเติมรุ่นที่ยังขาด ภาพทุกภาพต้องผ่านการตรวจก่อนเข้าสถิตินักกีฬา</p>
-        <Link href="/results/submit" className="inline-flex min-h-12 w-full items-center justify-center gap-2 sm:w-auto rounded-[14px] bg-[#f5c542] px-6 text-[18px] font-bold text-[#0b2a5c] no-underline">
+        <p className="m-0 min-w-0 flex-[999_1_280px] text-[17px] text-[#47607f]">ดูผลของภาพที่ส่งมา และช่วยเติมรุ่นที่ยังขาด ภาพทุกภาพต้องผ่านการตรวจก่อนเข้าสถิตินักกีฬา</p>
+        <Link href="/results/submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-[#f5c542] px-6 text-[18px] font-bold text-[#0b2a5c] no-underline">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>ส่งผลการแข่งขัน</Link>
       </div>
       <Outcomes data={outcomes} />
@@ -47,12 +51,14 @@ export default function StatsUpdates({ data, outcomes }: { data: StatsUpdatesDat
       <Thanks data={data} />
       <section className={`${card} flex flex-wrap items-center justify-between gap-4 border-[#0b3f86]`}>
         <div className="min-w-0 flex-[999_1_280px]">
-          <h2 className="m-0 text-[18px] sm:text-[22px] font-bold">มีผลการแข่งขันรายการอื่น? ช่วยกันเติมสถิติได้</h2>
+          <h2 className="m-0 text-[22px] font-bold">มีผลการแข่งขันรายการอื่น? ช่วยกันเติมสถิติได้</h2>
           <p className="m-0 mt-1 text-[16px] text-[#47607f]">ส่งภาพวอลล์ลิสต์ทั้งรุ่น เมื่อนำเข้าสถิติแล้ว ชื่อของคุณจะขึ้นเป็นเครดิตขอบคุณ (เลือกไม่ออกนามได้)</p>
         </div>
-        <Link href="/results/submit" className="inline-flex min-h-12 w-full items-center justify-center rounded-[14px] bg-[#f5c542] px-6 text-[18px] font-bold text-[#0b2a5c] no-underline sm:w-auto">ส่งผลการแข่งขัน →</Link>
+        <Link href="/results/submit" className="inline-flex min-h-12 items-center justify-center rounded-[14px] bg-[#f5c542] px-6 text-[18px] font-bold text-[#0b2a5c] no-underline">ส่งผลการแข่งขัน →</Link>
       </section>
       <p className="text-center text-xs text-[#47607f]">ข้อมูล ณ {thDate(data.generated_at, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })} · อัปเดตทุก 1 นาที</p>
+    </div>
+    </FitZoom>
     </div>
   );
 }
@@ -77,12 +83,12 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
   return (
     <section className={`${card} flex flex-col gap-3 border-[#17643a]`} aria-labelledby="cov-h">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="cov-h" className="m-0 flex items-center gap-2 text-[18px] sm:text-[22px] font-bold">
+        <h2 id="cov-h" className="m-0 flex items-center gap-2 text-[22px] font-bold">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#17643a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8" /><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" /></svg>
           เช็กก่อนส่ง · รุ่นที่มีผู้แจ้งข้อมูลแล้ว</h2>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="สถานะรายการ">
           {tabs.map(([t, label, n, tone]) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setMore(6); }} style={pill(tab === t, tone)}
-            className="min-h-11 rounded-xl border-2 px-3 text-[14px] sm:px-4 sm:text-[15px] font-semibold">{label} ({n})</button>)}
+            className="min-h-11 rounded-xl border-2 px-4 text-[15px] font-semibold">{label} ({n})</button>)}
         </div>
       </div>
       <p className="m-0 rounded-xl bg-blue-50 p-3 text-[15px] text-[#47607f]">แต่ละงานอาจมีรุ่นอื่นที่เรายังไม่ทราบ รู้เฉพาะรุ่นของลูกก็ช่วยส่งได้ค่ะ</p>
@@ -95,15 +101,15 @@ function Coverage({ items, admin, onChanged }: { items: StatsCoverage[]; admin: 
           {q && <Link href="/results/submit" className="inline-flex min-h-11 items-center rounded-xl bg-[#f5c542] px-4 font-bold text-[#0b2a5c] no-underline">ส่งผลรายการใหม่ →</Link>}
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-2 items-start gap-3">
           {shown.slice(0, more).map(({ e, st }) => {
             const tone = st === "done" ? "#7cc49a" : st === "missing" ? "#e6a3a3" : st === "wait" ? "#8fb3e6" : "#c9d4e5";
             const badge = st === "done" ? ["✓ ครบทุกรุ่น", "#17643a"] : st === "missing" ? [`ยังขาด ${e.missing.length} รุ่น`, "#a1251b"] : st === "wait" ? ["📥 ได้รับภาพ · รอตรวจ", "#0b3f86"] : [`มีผล ${e.ok.length} รุ่น`, "#47607f"];
             return (
-              <article key={e.event_id} className="flex min-w-0 flex-col gap-2 rounded-2xl border-2 p-3 sm:p-4" style={{ borderColor: tone, background: st === "done" ? "#f6fcf8" : "#fff" }}>
+              <article key={e.event_id} className="flex min-w-0 flex-col gap-2 rounded-2xl border-2 p-4" style={{ borderColor: tone, background: st === "done" ? "#f6fcf8" : "#fff" }}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="m-0 text-[16px] font-bold leading-snug sm:text-[18px]">{e.event}</h3>
+                    <h3 className="m-0 text-[18px] font-bold leading-snug">{e.event}</h3>
                     <p className="m-0 mt-0.5 text-[14px] text-[#47607f]">{thDate(e.date)}{e.organizer ? ` · ${e.organizer}` : ""}</p>
                   </div>
                   <span className="inline-flex min-h-8 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-bold text-white" style={{ background: badge[1] }}>{badge[0]}</span>
@@ -154,7 +160,7 @@ function Thanks({ data }: { data: StatsUpdatesData }) {
   return (
     <section className={`${card} flex flex-col gap-3 border-[#d4a634]`} aria-labelledby="thanks-h">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="thanks-h" className="m-0 flex items-center gap-2 text-[18px] sm:text-[22px] font-bold">{HEART}ขอบคุณผู้ร่วมส่งข้อมูล</h2>
+        <h2 id="thanks-h" className="m-0 flex items-center gap-2 text-[22px] font-bold">{HEART}ขอบคุณผู้ร่วมส่งข้อมูล</h2>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="ช่วงเวลา">
           {([["day", "วันนี้"], ["week", "สัปดาห์นี้"], ["month", "เดือนนี้"]] as const).map(([p, label]) => (
             <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} style={pill(period === p)} className="min-h-11 rounded-xl border-2 px-5 text-[15px] font-semibold">{label}</button>
@@ -163,7 +169,7 @@ function Thanks({ data }: { data: StatsUpdatesData }) {
       </div>
       <p className="m-0 text-[15px] text-[#47607f]">{note} · ส่งล่าสุดอยู่ก่อน · ไม่ประสงค์ออกนามจะแสดงเป็น “ผู้ปกครองท่านหนึ่ง”</p>
       {list.length === 0 ? <p className="m-0 rounded-xl bg-[#fff8e3] p-4 text-center text-[15px] text-[#7a540c]">ยังไม่มีผลที่นำเข้าสถิติใน{period === "day" ? "วันนี้" : period === "week" ? "สัปดาห์นี้" : "เดือนนี้"} · ลองดู “{period === "day" ? "สัปดาห์นี้" : "เดือนนี้"}”</p> : (
-        <div className="grid grid-cols-2 gap-2 sm:gap-2.5 lg:grid-cols-3">
+        <div className="grid grid-cols-3 gap-2.5">
           {list.map((t) => (
             <div key={t.name} className="min-w-0 rounded-[14px] border-2 border-[#f0d58a] bg-[#fff8e3] px-3 py-2.5">
               <p className="m-0 break-words text-[16px] font-bold">{t.name}</p>

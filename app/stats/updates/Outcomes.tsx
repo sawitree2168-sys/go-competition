@@ -8,7 +8,7 @@ import { buddhistYear, type StatsOutcome, type StatsOutcomes } from "@/lib/stats
 import css from "./StatsUpdates.module.css";
 
 const REASON = {
-  award: "เป็นภาพรางวัลหรือใบประกาศ ต้องใช้ภาพตารางผลทั้งรุ่น",
+  award: "เป็นภาพรางวัลหรือใบประกาศ ไม่ใช่ตารางผล",
   partial: "ตารางเห็นไม่ครบทุกคนหรือทุกรอบ",
   nowall: "ยังไม่มีตารางผลที่เห็นครบทั้งรุ่น",
 };
@@ -49,13 +49,13 @@ export default function Outcomes({ data }: { data: StatsOutcomes | null }) {
 
   if (!data) return <section className="rounded-[20px] border-[3px] border-[#0b3f86] bg-white p-5 text-center text-[16px]">ยังโหลดผลการตรวจไม่ได้ กรุณาเปิดหน้านี้ใหม่อีกครั้งค่ะ</section>;
   return (
-    <section className="flex flex-col gap-3 rounded-[20px] border-[3px] border-[#0b3f86] bg-white p-3.5 sm:p-5" aria-labelledby="out-h">
-      <h2 id="out-h" className="m-0 text-[18px] font-bold sm:text-[22px]">ผลการตรวจภาพที่ส่งเข้ามา</h2>
+    <section className="flex flex-col gap-3 rounded-[20px] border-[3px] border-[#0b3f86] bg-white p-5" aria-labelledby="out-h">
+      <h2 id="out-h" className="m-0 text-[22px] font-bold">ผลการตรวจภาพที่ส่งเข้ามา</h2>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="ผลการตรวจ">
         {([["all", "ทั้งหมด", done.length, "#0b3f86"], ["good", "✓ สำเร็จ", ok, "#17643a"], ["bad", "✕ ใช้ไม่ได้", done.length - ok, "#a1251b"]] as const).map(([t, label, n, tone]) => (
           <button key={t} type="button" aria-pressed={tab === t} onClick={() => { setTab(t); setMore(PAGE); }}
             style={{ borderColor: tone, background: tab === t ? tone : "#fff", color: tab === t ? "#fff" : tone }}
-            className="min-h-11 rounded-xl border-2 px-3 text-[14px] font-semibold sm:px-4 sm:text-[15px]">{label} {n}</button>))}
+            className="min-h-11 rounded-xl border-2 px-4 text-[15px] font-semibold">{label} {n}</button>))}
       </div>
       <div className="flex gap-2">
         <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setMore(PAGE); }} aria-label="ค้นหาผลการตรวจ" placeholder="ค้นหาชื่องาน รุ่น หรือนักกีฬา"
@@ -78,7 +78,7 @@ export default function Outcomes({ data }: { data: StatsOutcomes | null }) {
                       <span className={css.division}>{divisionName(r)}</span>
                       <span className={`${css.chip} ${good(r) ? css.ok : css.bad}`}>{good(r) ? "✓ สำเร็จ" : "✕ ใช้ไม่ได้"}</span>
                       <span className={css.note}>
-                        {good(r) ? <>{r.people} คน · {r.games} เกม{r.credits.length > 0 ? <> <em>♥ {r.credits.join(", ")}</em></> : " · มีผลในระบบแล้ว ไม่ต้องส่งเพิ่ม"}</> : REASON[r.reason ?? "nowall"]}
+                        {good(r) ? <>{r.people} คน · {r.games} เกม{r.credits.length > 0 ? <> <em>♥ {r.credits.join(", ")}</em></> : " · มีผลแล้ว ไม่ต้องส่งเพิ่ม"}</> : REASON[r.reason ?? "nowall"]}
                         {hit && <><br /><em>พบ {hit}</em></>}
                       </span>
                       {good(r) ? <Link href={wallHref(r)} className={`${css.act} ${css.view}`}>ดูผล</Link>
