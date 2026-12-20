@@ -29,10 +29,10 @@ export default function AuthFrame({ children, loginBanner = false }: { children:
               {loginBanner && <div className="gt-login-welcome" role="img" aria-label="GO TOURNAMENT ยินดีต้อนรับ ทุกการแข่งขัน เชื่อมต่อในที่เดียว พร้อมกระดานและหมากดำขาว" />}
               <div className={loginBanner ? "gt-login-form-panel" : "gt-auth-recovery-panel"}>
                 <div className={loginBanner ? "mx-auto w-full max-w-md" : "mx-auto w-full max-w-2xl"}>{children}</div>
-                <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-4 flex lg:hidden">
+                {!loginBanner && <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-4 flex lg:hidden">
                   <span className="h-10 w-12 rounded-[50%] bg-[radial-gradient(circle_at_35%_30%,#5b6170,#0b0d12_65%)] shadow-lg" />
                   <span className="-ml-4 mt-1 h-10 w-12 rounded-[50%] bg-[radial-gradient(circle_at_35%_30%,#fff,#e2e6ec_65%)] shadow-lg" />
-                </span>
+                </span>}
               </div>
             </div>
           </div>

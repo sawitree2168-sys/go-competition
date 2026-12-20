@@ -17,7 +17,7 @@ export default function ContinueClient() {
       if (!data.session || done) return;
       done = true;
       const { data: access } = await db.rpc("gt_my_access_v1");
-      window.location.replace(destinationFor(access, new URLSearchParams(window.location.search).get("next"), rememberedDestination(access, readSavedMode())));
+      window.location.replace(destinationFor(access, new URLSearchParams(window.location.search).get("next"), rememberedDestination(access, readSavedMode()), data.session.user.user_metadata?.member_role));
     };
     const { data: sub } = db.auth.onAuthStateChange(() => { void go(); });
     void go();

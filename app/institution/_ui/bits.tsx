@@ -54,7 +54,7 @@ export const MENU: { id: Exclude<View, "home">; title: string; sub: string; tone
   { id: "awards", title: "ผลงาน", sub: "เหรียญและอันดับของนักเรียน" },
   { id: "certificates", title: "ใบประกาศ", sub: "ดู ดาวน์โหลด และเตือนนักเรียน" },
   { id: "stats", title: "อันดับ / พัฒนาการ", sub: "อันดับ กราฟการเติบโต ประวัติรายคน" },
-  { id: "reports", title: "รายงาน", sub: "สรุปผลงานรายบุคคล" },
+  { id: "reports", title: "รายงาน", sub: "ส่งโรงเรียน และสรุปรายคน" },
   { id: "settings", title: "ตั้งค่าสถาบัน", sub: "โลโก้ บัญชี และรหัสผ่าน" },
 ];
 

@@ -3,6 +3,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Suspense } from "react";
+import MenuIcon from "@/components/MenuIcon";
 import ThemeToggle from "../../tournaments/[id]/_ui/ThemeToggle";
 import { staffDb, useStaff } from "./staff";
 import { OPEN_MENU_EVENT } from "./OrganizerShell";
@@ -33,6 +34,7 @@ function Bar() {
         </Link>
         <span className="hidden text-sm text-white/85 xl:block">{pathname.startsWith("/organizer/platform") ? "ผู้ดูแลระบบ • เฉพาะเจ้าของ" : pathname.includes("/pairing") ? "หน้าจับคู่ / ลงผล" : "จัดการแข่งขัน"}</span>
         <div className="ml-auto flex items-center gap-2">
+          {signedIn && <Link href="/" aria-label="หน้าแรก" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/50 px-2.5 font-['Prompt',sans-serif] text-[15px] text-white hover:bg-white/10"><MenuIcon name="home" className="h-5 w-5" /><span className="hidden sm:inline">หน้าแรก</span></Link>}
           {signedIn && (
             <span className={`${area ? "hidden lg:flex" : "hidden sm:flex"} max-w-[16rem] items-center gap-2 font-['Prompt',sans-serif] text-[15px] text-white`}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" /></svg>

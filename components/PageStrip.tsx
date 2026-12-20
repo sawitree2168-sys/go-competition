@@ -10,18 +10,22 @@ import css from "./PageStrip.module.css";
 /** Where "ย้อนกลับ" goes when this page was the first one opened (shared link, LINE). */
 function parentOf(path: string) {
   if (/^\/tournaments\/[^/]+\/.+/.test(path)) return path.split("/").slice(0, 3).join("/");
+  if (/^\/login\/.+/.test(path)) return "/login";
+  if (/^\/(account\/.+|my-applications)/.test(path)) return "/account";
   const parent = path.match(/^\/(tournaments|news|results|stats|elo-rating)\/.+/)?.[1];
   return parent ? `/${parent}` : /^\/athletes\/.+/.test(path) ? "/dan" : "/";
 }
 
-/** Thin row under the site bar of every public page: back, home, and how often this section was opened. */
+/** Thin row under the site bar of every page: back, home, and (public pages only) how often this section was opened. */
 export default function PageStrip() {
   const path = usePathname() ?? "/";
   const { data } = usePublicVisits();
-  if (/^\/(organizer|referee|account|institution|login|signup|register|menu|preview)(\/|$)/.test(path) || /^\/tournaments\/[^/]+\/register/.test(path)) return null;
+  // Sign-in, account and role pages: back and home only, never a visit count.
+  const own = /^\/(referee|account|my-applications|institution|login|signup)(\/|$)/.test(path);
+  if (/^\/(organizer|register|menu|preview)(\/|$)/.test(path) || /^\/tournaments\/[^/]+\/register/.test(path)) return null;
   const home = path === "/", all = path === "/stats/visits";
   const event = path.match(/^\/tournaments\/[0-9a-f-]{36}/)?.[0];
-  const section = all ? null : visitSection(path);
+  const section = all || own ? null : visitSection(path);
   // An event has its own count (from 100 views); every other page shows the count of its section.
   const n = event ? data?.pages[event] : data?.groups.find((g) => g.key === section?.key)?.n;
   const label = event ? "งานนี้" : section?.label;

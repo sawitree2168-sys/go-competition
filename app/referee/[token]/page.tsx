@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- athlete photos and a decorative picture */
 
+import PageStrip from "@/components/PageStrip";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -105,6 +106,7 @@ export default function RefereePage({ params }: { params: Promise<{ token: strin
   return (
     <div className="relative min-h-screen overflow-x-clip bg-[linear-gradient(180deg,var(--gt-cta-soft),transparent_420px)]">
       <TopBar opened={opened} onSignOut={signOut} />
+      <PageStrip />
       <div className="mx-auto w-full max-w-6xl px-3 pb-16 pt-5 sm:px-6">
         {!opened ? <CodeForm busy={busy} error={error} onSubmit={open} /> : <Console token={token} code={code} opened={opened} onExpired={expired} />}
       </div>

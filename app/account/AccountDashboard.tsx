@@ -7,6 +7,7 @@ import MenuIcon, { type MenuIconName } from "@/components/MenuIcon";
 import styles from "./dashboard.module.css";
 
 type Props = {
+  roles: ReactNode;
   name: string; role: string; email: string; institution: string | null;
   staff: boolean; academy: boolean; canResetOthers: boolean; usingDefault: boolean;
   recovery: ReactNode; notifications: ReactNode; athleteHelp: ReactNode; referee: ReactNode;
@@ -24,10 +25,8 @@ export default function AccountDashboard(p: Props) {
     }
   };
   const actions: Action[] = [
-    ...(p.staff ? [{ title: "ผู้จัดการแข่งขัน", body: "จัดการรายการ จับคู่ และลงผล", href: "/organizer", icon: "trophy" as const }] : []),
     ...(p.academy ? [{ title: "หน้าสถาบัน", body: "ดูแลนักเรียนและสมัครแข่งแบบกลุ่ม", href: "/institution", icon: "school" as const }] : []),
     { title: "เอกสารรับเงิน", body: "ค่ากรรมการและเงินรางวัล", href: "/account/payouts", icon: "documents" },
-    { title: "เชื่อมโปรไฟล์", body: "เชื่อมโปรไฟล์นักกีฬาด้วยรหัส GO", href: "/account/link-athlete", icon: "athlete" },
     { title: "ส่งผลการแข่งขัน", body: "อัปเดตผลงานจากรายการอื่น", href: "/results/submit", icon: "upload" },
     { title: "การแข่งขัน", body: "สมัครแข่งขันและติดตามผล", href: "/tournaments", icon: "trophy" },
     { title: "สถานะการสมัคร", body: "ตรวจสอบและจัดการใบสมัคร", href: "/my-applications", icon: "register" },
@@ -51,6 +50,7 @@ export default function AccountDashboard(p: Props) {
         <div className={styles.identity}><h2>{p.name}</h2><span className={styles.badge}>{p.role}</span>{p.institution && <p>{p.institution}</p>}</div>
         {p.staff && <Link href="/organizer" className={styles.button}>ไปหน้าผู้จัด <span aria-hidden="true">→</span></Link>}
       </section>
+      {p.roles}
       {p.notifications}
       <section aria-labelledby="dashboard-actions"><h2 id="dashboard-actions" className={styles.sectionTitle}>เมนูหลัก</h2>
         <div className={styles.grid}>{actions.map((a, i) => <Link key={a.href} href={a.href} className={styles.card} data-template-card>

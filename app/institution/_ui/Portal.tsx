@@ -23,9 +23,11 @@ import AcademyTeam from "./AcademyTeam";
 import LiveBoard from "./LiveBoard";
 import InstitutionGuide from "./InstitutionGuide";
 import CertificateCenter from "./CertificateCenter";
+import SchoolReport from "./SchoolReport";
 import LogoEditor,{LogoDisplay,type Branding} from "./LogoEditor";
 import {DEFAULT_THEME,institutionAssetUrl,type InstituteTheme} from "./ThemeEditor";
 import MenuIcon from "@/components/MenuIcon";
+import PageStrip from "@/components/PageStrip";
 import { INSTITUTION_RETURN_KEY } from "@/components/InstitutionReturn";
 
 type Mine = { id: string; name: string; role: "manager" | "teacher"; status: "active" | "pending" };
@@ -64,6 +66,7 @@ export default function Portal(){
         </nav>
       </div>
     </header>
+    <PageStrip />
     <main className="inst-shell">
       {state.mode==="loading"&&<p role="status" className="rounded-2xl border border-[#bfd1eb] bg-white p-10 text-center">กำลังเปิดหน้าสถาบัน…</p>}
       {state.mode==="out"&&<InstituteLogin onSuccess={loadMine}/>}
@@ -180,6 +183,7 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
       {view==="certificates"&&<CertificateCenter key={academyId} academyId={academyId} academyName={ov.academy.name}/>}
       {view==="guide"&&<InstitutionGuide go={go}/>}
       {view==="stats"&&<Stats ov={ov} records={filtered} filters={filters}/>}
+      {view==="reports"&&<SchoolReport name={ov.academy.name} students={ov.students} records={ov.records}/>}
       {view==="reports"&&<Reports ov={ov} records={filtered} filters={filters}/>}
       {view==="apply"&&<Apply ov={ov} apps={apps} canEdit={access} reload={load}/>}
       {view==="apply"&&<FeeReceipts academyId={academyId}/>}

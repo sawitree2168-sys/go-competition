@@ -64,7 +64,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
           if(err)throw Error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
   
         }else{
-          throw Error(central.data?.need_create?"บัญชีนี้ยังไม่ได้สมัครเข้าร่วมสถาบัน กรุณาเลือก “ยังไม่มีบัญชี”":central.data?.message||"เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+          throw Error(central.data?.need_create?"บัญชีนี้ยังไม่ได้สมัครเข้าร่วมสถาบัน กรุณากด “ยังไม่มีบัญชี สมัครที่นี่”":central.data?.message||"เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
         }
       }
       await onSuccess();
@@ -74,14 +74,13 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
   return <section className="mx-auto max-w-xl overflow-hidden rounded-2xl border-2 border-[#b8cde8] bg-white shadow-lg">
     <div className="border-b-4 border-[#efc663] bg-[linear-gradient(110deg,#084caa,#003d96_55%,#042361)] px-6 py-6 text-white">
       <p className="text-sm text-[#ffdf8c]">GO TOURNAMENT · สถาบัน</p>
-      <h1 className="mt-1 text-3xl font-bold">เข้าสู่ระบบสถาบัน</h1>
-      <p className="mt-2 text-sm">ติดตามนักกีฬาและผลงานทั้งสังกัดในหน้าจอเดียว</p>
+      <h1 className="mt-1 text-3xl font-bold">เข้าสู่ระบบครูและสถาบัน</h1>
+      <p className="mt-2 text-sm">ดูผลของนักเรียนทุกคนในหน้าเดียว</p>
     </div>
     <form onSubmit={submit} className="space-y-4 p-5 sm:p-7">
       <div className="rounded-xl border border-[#c3d5ec] bg-[#edf5ff] p-3 text-sm text-[#284d7b]">
-        <p className="font-bold">สำหรับเจ้าของสถาบันและครู</p>
-        <p className="mt-1">มีบัญชีแล้ว ใช้ชื่อผู้ใช้หรืออีเมลของตัวเองกับรหัสผ่านได้เลย ครูไม่ต้องใช้บัญชีของเจ้าของสถาบัน</p>
-        <p className="mt-1">ยังไม่มีบัญชี? กด “ยังไม่มีบัญชี” ด้านล่าง สมัครด้วยอีเมลของตัวเอง แล้วเลือกสถาบันที่สอน</p>
+        <p><b>ครูโรงเรียน ครูสถาบัน ครูอิสระ</b> ใช้บัญชีของตัวเอง ไม่ต้องมีโปรไฟล์นักกีฬา</p>
+        <p className="mt-1"><b>มีบัญชีนักกีฬาอยู่แล้ว</b> ใช้บัญชีนั้นได้เลย ไม่ต้องสมัครใหม่</p>
       </div>
       <div className="relative">
         <label htmlFor="institute-user" className="block text-base font-semibold">สถาบัน / ชื่อผู้ใช้</label>
@@ -114,10 +113,10 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
       </label>
       {error&&<p role="alert" className="rounded-lg border border-[#f0a8a8] bg-[#fff0f0] p-3 text-sm text-[#a32121]">{error}</p>}
       <button type="submit" disabled={busy} className="min-h-14 w-full rounded-xl border-b-4 border-[#e6b651] bg-[#0a62cf] px-5 text-lg font-bold text-white disabled:opacity-60">{busy?"กำลังตรวจสอบ…":"เข้าสู่ระบบ"}</button>
+      <Link href="/signup?type=school" className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[#0a62cf] bg-white px-3 text-center font-bold text-[#0a4da5]">ยังไม่มีบัญชี สมัครที่นี่</Link>
       <Link href="/institution/preview" className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[#dfb04d] bg-[#fff6dc] px-3 text-center font-bold text-[#69450d]">👁 ดูตัวอย่างหน้าสถาบันทันที (ไม่ต้องใช้รหัสผ่าน)</Link>
       <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[#d9e5f4] pt-4 text-sm">
         <Link href="/login/forgot" className="font-semibold text-[#145db5] underline">ลืมรหัสผ่าน?</Link>
-        <Link href="/signup?type=institution" className="font-semibold text-[#145db5] underline">ยังไม่มีบัญชี</Link>
       </div>
     </form>
     <details className="mt-4 rounded-2xl border-2 border-[#b8d0ed] bg-white p-4 sm:p-5"><summary className="min-h-11 cursor-pointer py-2 text-lg font-bold text-[#0b3a8c]">หน้าสถาบันทำอะไรได้บ้าง และใช้อย่างไร</summary><div className="pt-4"><InstitutionGuide/></div></details>

@@ -18,7 +18,7 @@ export default function LoginPage() {
     db.auth.getSession().then(async ({ data }) => {
       if (!live || !data.session) return;
       const { data: access } = await db.rpc("gt_my_access_v1");
-      if (live) setSignedIn({ email: shownName(data.session.user), to: destinationFor(access, new URLSearchParams(window.location.search).get("next"), rememberedDestination(access, readSavedMode())) });
+      if (live) setSignedIn({ email: shownName(data.session.user), to: destinationFor(access, new URLSearchParams(window.location.search).get("next"), rememberedDestination(access, readSavedMode()), data.session.user.user_metadata?.member_role) });
     });
     return () => { live = false; };
   }, []);

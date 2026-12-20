@@ -10,18 +10,18 @@ import AthleteSignup from "./AthleteSignup";
 /** Member sign-up: name, role, institution, e-mail, password. Organiser rights are granted separately by the site owner. */
 export default function SignupForm() {
   const [kind, setKind] = useState<"athlete" | "email" | "institution">("athlete");
-  useEffect(() => { if (new URLSearchParams(window.location.search).get("type") === "institution") setKind("institution"); }, []);
+  useEffect(() => { if (/^(institution|school|owner)$/.test(new URLSearchParams(window.location.search).get("type") ?? "")) setKind("institution"); }, []);
   return (
     <div>
       <h1 className="text-3xl font-bold sm:text-4xl">สมัครสมาชิก</h1>
       <p className="mt-1 text-[var(--gt-muted)]">สร้างบัญชี GO TOURNAMENT</p>
       <div role="tablist" aria-label="วิธีสมัคร" className="mt-5 grid grid-cols-3 gap-1 rounded-2xl border border-[var(--gt-line)] bg-[var(--gt-surface)] p-1">
-        {([["athlete", "นักกีฬา (ไม่ใช้อีเมล)"], ["email", "สมัครด้วยอีเมล"], ["institution", "ครู / สถาบัน"]] as const).map(([k, l]) => (
+        {([["athlete", "นักกีฬา"], ["email", "ผู้ปกครอง / ผู้จัด"], ["institution", "ครู / โรงเรียน"]] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
             className={`min-h-11 rounded-xl px-2 text-[15px] font-semibold ${kind === k ? "bg-[var(--gt-cta)] text-white" : "text-[var(--gt-ink)]"}`}>{l}</button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "สำหรับครูและเจ้าของสถาบัน: ใช้ชื่อจริงของตัวเอง ไม่ใช้ชื่อสถาบันแทนชื่อ-นามสกุล" : "ผู้ปกครอง ครูสถาบัน ผู้จัดการแข่งขัน"}</p>
+      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน ไม่ใช้อีเมล: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "ไม่ต้องเคยแข่ง ไม่ต้องมีโปรไฟล์นักกีฬา · มีบัญชีนักกีฬาอยู่แล้ว ไม่ต้องสมัครใหม่ เข้าสู่ระบบแล้วเพิ่มหน้าที่ได้" : "สมัครด้วยอีเมล สำหรับผู้ปกครองและผู้จัดการแข่งขัน"}</p>
       <div className="mt-5">{kind === "athlete" ? <AthleteSignup /> : <EmailSignup key={kind} academy={kind === "institution"} />}</div>
       <p className="mt-6 text-center">มีบัญชีแล้ว? <Link href="/login" className="font-bold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบ</Link></p>
     </div>
@@ -32,6 +32,8 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
   const [name, setName] = useState("");
   const [role, setRole] = useState(academy ? "teacher" : "");
   const [inst, setInst] = useState("");
+  const [teach, setTeach] = useState<"school" | "coach" | "owner">("coach");
+  useEffect(() => { const t = new URLSearchParams(window.location.search).get("type"); if (t === "school" || t === "owner") queueMicrotask(() => setTeach(t)); }, []);
   // Invite links carry the institution's id (…&a=<id>): fill in its name.
   useEffect(() => {
     const id = academy ? new URLSearchParams(window.location.search).get("a") ?? "" : "";
@@ -69,7 +71,7 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
         email: email.trim(), password: pw,
         options: {
           emailRedirectTo: `${window.location.origin}/login/continue`,
-          data: { display_name: n, member_role: role, institution: inst.trim() || null },
+          data: { display_name: n, member_role: role, institution: inst.trim() || null, ...(academy ? { teacher_kind: teach } : {}) },
         },
       });
       if (err) return setError(authErrorMessage(err.message));
@@ -82,14 +84,14 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
     }
   };
 
-  if (completed) return <div className="space-y-4 rounded-2xl border-2 border-[var(--gt-ok)] bg-[var(--gt-surface)] p-5" role="status"><h2 className="text-2xl font-bold text-[var(--gt-ok)]">✓ สมัครสมาชิกเรียบร้อยแล้ว</h2><p>สร้างบัญชีผู้ใช้งานสำเร็จแล้ว หากเป็นครูหรือเจ้าของสถาบัน เปิดหน้าสถาบันแล้วเลือกสถาบันของคุณได้เลย</p><Link href="/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">เข้าสู่หน้าสถาบัน</Link></div>;
+  if (completed) return <div className="space-y-4 rounded-2xl border-2 border-[var(--gt-ok)] bg-[var(--gt-surface)] p-5" role="status"><h2 className="text-2xl font-bold text-[var(--gt-ok)]">✓ สมัครสมาชิกเรียบร้อยแล้ว</h2><p>สร้างบัญชีผู้ใช้งานสำเร็จแล้ว ขั้นต่อไป คุณครูเลือกโรงเรียนหรือสถาบันของตัวเองได้เลย</p><Link href="/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">เลือกโรงเรียน / สถาบัน →</Link></div>;
 
   if (checkMail) {
     return (
       <div className="space-y-4">
         <h2 className="text-2xl font-bold text-[var(--gt-cta)]">✓ รับคำขอสมัครสมาชิกแล้ว</h2>
-        <FormNote text={`หากเป็นอีเมลใหม่ ระบบจะส่งลิงก์ยืนยันไปที่ ${checkMail} · ตรวจกล่องจดหมายและ Junk/Spam ${academy ? " กดยืนยันแล้วเข้าสู่ระบบ ระบบจะให้เลือกสถาบันของคุณ" : " ก่อนเข้าสู่ระบบ"}`} />
-        <Link href="/login?next=/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">ยืนยันอีเมลแล้ว ไปหน้าเข้าสู่ระบบสถาบัน</Link>
+        <FormNote text={`หากเป็นอีเมลใหม่ ระบบจะส่งลิงก์ยืนยันไปที่ ${checkMail} · ตรวจกล่องจดหมายและ Junk/Spam ${academy ? " กดลิงก์ยืนยันแล้ว ระบบจะพาไปเลือกโรงเรียนหรือสถาบันของคุณ" : " ก่อนเข้าสู่ระบบ"}`} />
+        <Link href="/login?next=/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">ยืนยันอีเมลแล้ว เข้าสู่ระบบ</Link>
       </div>
     );
   }
@@ -99,15 +101,24 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
       <form onSubmit={submit} noValidate className="space-y-4">
         {academy && <p className="rounded-xl border border-[var(--gt-line)] bg-[var(--gt-cta-soft)] p-3 text-sm">{inst ? <>สมัครบัญชีครูของ <b>{inst}</b><br /></> : null}กรอกชื่อ–นามสกุลจริงของคุณครู และตั้งรหัสผ่านของตัวเอง อีเมลใช้ยืนยันบัญชีและกู้รหัสผ่าน</p>}
         <Field label="ชื่อ-นามสกุล" icon="person" value={name} onChange={(e) => setName(e.target.value)} placeholder="ชื่อ นามสกุล" autoComplete="name" maxLength={120} />
-        <label className="block">
+        {academy ? <fieldset>
+          <legend className="font-semibold">คุณคือ</legend>
+          <div className="mt-1.5 grid gap-2">
+            {([["school", "ครูโรงเรียน", "พานักเรียนมาแข่ง ดูผลและทำรายงานส่งโรงเรียน"], ["coach", "ครูสอนหมากล้อม", "สอนในสถาบัน หรือเป็นครูอิสระ"], ["owner", "เจ้าของสถาบัน", "ดูแลนักเรียนและครูทั้งสถาบัน"]] as const).map(([k, l, d]) => (
+              <label key={k} className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 ${teach === k ? "border-[var(--gt-cta)] bg-[var(--gt-cta-soft)]" : "border-[var(--gt-line)]"}`}>
+                <input type="radio" name="teach" checked={teach === k} onChange={() => setTeach(k)} className="h-5 w-5 shrink-0 accent-[var(--gt-cta)]" />
+                <span><b className="block">{l}</b><span className="block text-sm text-[var(--gt-muted)]">{d}</span></span>
+              </label>))}
+          </div>
+        </fieldset> : <label className="block">
           <span className="font-semibold">ประเภทผู้ใช้</span>
           <select value={role} onChange={(e) => setRole(e.target.value)} className={`${inputCls} mt-1.5 px-3.5`}>
             <option value="">เลือกประเภทผู้ใช้</option>
             {MEMBER_ROLES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
           </select>
           {role === "organizer" && <span className="mt-1 block text-xs text-[var(--gt-muted)]">สิทธิ์ผู้จัดเปิดให้โดยเจ้าของระบบหลังสมัคร</span>}
-        </label>
-        <Field label={academy ? "สถาบันที่สอน" : "ชมรม / สถาบัน (ถ้ามี)"} value={inst} onChange={(e) => setInst(e.target.value)} placeholder="ชื่อชมรม หรือสถาบันสอนหมากล้อม" maxLength={120} />
+        </label>}
+        <Field label={!academy ? "ชมรม / สถาบัน (ถ้ามี)" : teach === "school" ? "ชื่อโรงเรียน" : teach === "owner" ? "ชื่อสถาบัน" : "สถาบันที่สอน (ครูอิสระเว้นว่างได้)"} value={inst} onChange={(e) => setInst(e.target.value)} placeholder={academy && teach === "school" ? "เช่น โรงเรียนอนุบาลนครพนม" : "ชื่อชมรม หรือสถาบันสอนหมากล้อม"} maxLength={120} />
         <Field label="อีเมล" icon="mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" autoComplete="email" />
         <PasswordField label="รหัสผ่าน" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" hint="อย่างน้อย 8 ตัวอักษร" />
         <PasswordField label="ยืนยันรหัสผ่าน" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" />

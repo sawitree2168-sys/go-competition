@@ -14,6 +14,7 @@ import { RefereeEvents, type RefEvent } from "./RefereeEvents";
 import { RefereePayCards } from "./RefereePayCards";
 import { PrizeMoneyCards } from "./PrizeMoneyCards";
 import { MyCrewCertificates } from "./MyCrewCertificates";
+import MyRoles from "./MyRoles";
 import NameEditor from "./NameEditor";
 import IdentityAsk, { type IdentityQuestion } from "./IdentityAsk";
 import { examPasses } from "@/lib/kyu-exams.mjs";
@@ -24,7 +25,7 @@ import { modesFromAccess } from "@/lib/modes.mjs";
 
 type Easy = { kind: string; name: string; using_default: boolean; has_recovery: boolean } | null;
 type Athlete = { id: string; go_id: string; name: string; rank: string | null; has_profile: boolean };
-type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null; multi: boolean };
+type Me = { email: string; name: string; role: string; institution: string | null; staff: boolean; academies: number; academyNames: string[]; easy: Easy; referee: RefEvent[]; events: { id: string; title: string }[]; athlete: Athlete | null; multi: boolean };
 type AthleteDetails = { athleteId: string; photo: string | null; rank: string | null; history: HistoryStats | null; school: string | null; academies: string[]; exam: string | null };
 type Summary = { stats: HistoryStats | null; level: string | null; rank: string | null; division_kyu: number | null; institution: string | null };
 type DisplayLevel = { dan: boolean; dan_rank: string | null; kyu: number | null };
@@ -54,6 +55,7 @@ export default function AccountView() {
         role: meta.member_role ?? "", institution: meta.institution ?? null,
         staff: Boolean(access?.platform_role) || ((access?.organizers ?? []) as { status: string }[]).some((o) => o.status === "active") || (access?.events ?? []).length > 0,
         academies: ((access?.academies ?? []) as unknown[]).length,
+        academyNames: ((access?.academies ?? []) as { name: string; academy_status?: string }[]).filter((x) => x.academy_status !== "archived").map((x) => x.name.replace(/ · [0-9a-f]{8}$/, "")),
         athlete,
         multi: modesFromAccess(access).length > 1,
       });
@@ -123,7 +125,9 @@ export default function AccountView() {
   const recovery = me.easy && <Welcome inline who={{ role_label: roleLabel, name: me.name, has_recovery: me.easy.has_recovery }} onDone={() => {}} />;
   const displayEmail = /@(athlete|easy)\.go-tournament\.invalid$/.test(me.email) ? "" : me.email;
 
-  if (!me.athlete) return <AccountDashboard
+  const roles = <MyRoles athlete={!!me.athlete} academies={me.academyNames} referee={me.referee.length} organizer={me.staff} folded={!!me.athlete && !me.multi} />;
+
+  if (!me.athlete) return <AccountDashboard roles={roles}
     name={me.name} role={me.easy ? roleLabel : me.staff ? "ผู้จัด / ผู้ดูแลระบบ" : roleLabel}
     email={displayEmail} institution={me.institution} staff={me.staff}
     academy={Boolean(me.academies || me.role === "teacher")} canResetOthers={canResetOthers}
@@ -153,12 +157,12 @@ export default function AccountView() {
         </p>
         {displayEmail && <p className="mt-2 text-sm text-[var(--gt-muted)]">{displayEmail}</p>}
       </section>}
+      {me.athlete && roles}
       <MyNotifications />
       {question && question.status !== "open" && <IdentityAsk question={question} />}
       {me.athlete && <NameEditor onSaved={(name) => setMe((m) => (m && typeof m === "object" && m.athlete ? { ...m, name, athlete: { ...m.athlete, name } } : m))} />}
       {needsAthleteHelp && <AthleteProfileHelp signedIn />}
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}
-      {athleteMode && <p className="rounded-xl border-2 border-[#e3b23c] bg-[#fff8e6] p-3 text-sm text-[#5c430c]">บัญชีนี้มีหลายบทบาท · กำลังอยู่ใน<b>โหมดนักกีฬา</b> · สลับไปหน้าสถาบัน กรรมการ หรือผู้จัดได้ที่ปุ่ม “โหมดปัจจุบัน” ด้านบน ไม่ต้องเข้าสู่ระบบใหม่</p>}
       {/* ประวัติเงินรางวัลนักกีฬา (own account only) — separate from ค่าตอบแทนกรรมการ below */}
       {me.athlete && <PrizeMoneyCards />}
       {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}

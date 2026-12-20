@@ -1,0 +1,20 @@
+.box{display:grid;gap:10px;color:#12315c}
+.box h2{margin:0;font-size:18px;font-weight:700;line-height:1.4}
+.box h2 small{margin-left:8px;font-size:14px;font-weight:400;color:#4c5f7d}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tiles button{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:2px solid #c6d9ef;border-radius:12px;background:#fff;color:#12315c;font-size:15px;font-weight:600;line-height:1.3;text-align:left}
+.tiles button>span{font-size:19px;flex:none}
+.tiles button[aria-expanded=true]{border-color:#d7a42f;background:#fff8e3}
+.detail,.all article{padding:12px 14px;border:2px solid #e3c36d;border-radius:12px;background:#fffbf0}
+.all{display:grid;gap:12px}
+.all article{border-color:#c6d9ef;background:#f8fbff}
+.all h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:17px;font-weight:700}
+.box dl{display:grid;gap:6px;margin:0}
+.box dl div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;font-size:15px;line-height:1.5}
+.box dt{color:#4c5f7d}
+.box dd{margin:0;font-weight:600}
+.detail p,.all article p{margin:8px 0 0;font-size:14px;line-height:1.55;color:#5c430c}
+.detail a,.all article a{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;padding:0 12px;border-radius:10px;background:#f5c542;color:#0b2a5c;font-size:15px;font-weight:700;text-decoration:none;text-align:center}
+.one{margin:0;font-size:14px;line-height:1.55;color:#3d5576}
+@media(min-width:640px){.all{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:359px){.tiles button{font-size:14px;padding:6px 8px;gap:6px}}

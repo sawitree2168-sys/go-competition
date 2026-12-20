@@ -7,6 +7,7 @@ import { authErrorMessage, destinationFor, looksLikeEmail } from "@/lib/auth-rou
 import { readSavedMode, rememberedDestination } from "@/lib/modes.mjs";
 import { callEasy } from "@/lib/easy-auth.mjs";
 import { Field, FormError, GoogleLogo, PasswordField, inputCls } from "./fields";
+import WhoAreYou from "@/components/WhoAreYou";
 import Welcome from "./Welcome";
 
 /** Google button appears once the provider is switched on in Supabase and this flag is set on Vercel. */
@@ -37,15 +38,16 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
   const [signed, setSigned] = useState<Signed | null>(null);
 
   const goOn = async () => {
-    const { data } = await staffDb()!.rpc("gt_my_access_v1");
+    const [{ data }, { data: s }] = await Promise.all([staffDb()!.rpc("gt_my_access_v1"), staffDb()!.auth.getSession()]);
+    const role = s.session?.user.user_metadata?.member_role ?? null;
     if (stay) {
       // Signed in from an organiser page: stay only if this account may use it; referees / athletes / teachers go to their own page.
       const staff = Boolean(data?.platform_role) || (data?.organizers ?? []).some((o: { status: string }) => o.status === "active") || (data?.events ?? []).length > 0;
       if (staff) { window.location.reload(); return; }
-      window.location.assign(destinationFor(data, null, rememberedDestination(data, readSavedMode())));
+      window.location.assign(destinationFor(data, null, rememberedDestination(data, readSavedMode()), role));
       return;
     }
-    window.location.assign(destinationFor(data, nextParam(), rememberedDestination(data, readSavedMode())));
+    window.location.assign(destinationFor(data, nextParam(), rememberedDestination(data, readSavedMode()), role));
   };
 
   const afterSession = async (data: { session: { access_token: string; refresh_token: string } } & Signed) => {
@@ -154,6 +156,8 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
           {busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}
         </button>
       </form>
+      {!stay && <p className="mt-4 text-center text-base">ยังไม่มีบัญชี? <Link href="/signup" className="font-bold text-[var(--gt-cta)] underline underline-offset-2">สมัครสมาชิก</Link></p>}
+      {!stay && <div className="my-5 border-t border-[var(--gt-line)] pt-5"><WhoAreYou /></div>}
       <Link href="/login/guide#athlete-profile-help" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--gt-cta)] underline">ค้นชื่อไม่เจอ หรือไม่เห็นโปรไฟล์นักกีฬา?</Link>
 
       {GOOGLE_ENABLED && (
@@ -183,14 +187,6 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
         </div>
       </nav>
 
-      <div className="mt-5 rounded-xl bg-[var(--gt-cta-soft)] px-3 py-3 text-sm text-[var(--gt-muted)]">
-        <p className="font-semibold text-[var(--gt-ink)]">ใช้ชื่ออะไรเข้าระบบ</p>
-        <ul className="mt-1 list-disc space-y-0.5 pl-5">
-          <li>นักกีฬา: ชื่อ-นามสกุล รหัส GO หรือเลขดั้ง</li>
-          <li>เจ้าของสถาบัน: ชื่อสถาบัน · ผู้จัดงาน: ชื่อทีม</li>
-          <li>ครู ครูอิสระ กรรมการ: ชื่อของตัวเอง (ครั้งแรกระบบจะเปิดบัญชีให้)</li>
-        </ul>
-      </div>
       </details>
       {!stay && <p className="mt-4 text-center text-base"><Link href="/tournaments" className="font-normal text-[var(--gt-cta)] underline underline-offset-2">ดูการแข่งขันโดยไม่เข้าสู่ระบบ</Link></p>}
     </div>
@@ -216,7 +212,7 @@ function WhoField({ value, picked, onChange, onPick }: { value: string; picked: 
 
   return (
     <div className="relative">
-      <Field label="ชื่อ / ชื่อสถาบัน / ชื่อทีม / รหัส GO" icon="person" value={value} onChange={(e) => { onChange(e.target.value); setOpen(true); }}
+      <Field label="ชื่อ / รหัส GO / อีเมล / ชื่อสถาบัน" icon="person" value={value} onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="พิมพ์ 2–3 ตัวอักษรแล้วเลือกชื่อ" autoComplete="username" autoCapitalize="none" spellCheck={false}
         hint={picked ? `เลือกแล้ว: ${picked.label} (${rankText(picked.sub)})` : "ชื่อซ้ำกัน ดูรูปและรหัส GO ในรายการแล้วเลือกให้ถูกคน"} />

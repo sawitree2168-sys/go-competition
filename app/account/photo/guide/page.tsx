@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageStrip from "@/components/PageStrip";
 
 export const metadata = { title: "วิธีเปลี่ยนรูปโปรไฟล์ · GO TOURNAMENT" };
 
@@ -15,7 +16,7 @@ const steps: { title: string; body: React.ReactNode }[] = [
 
 export default function PhotoGuide() {
   const src = "/guide/photo-0.webp";
-  return <main className="min-h-screen bg-[#eaf2ff] px-3 py-8 text-[#163568] sm:px-6">
+  return <><PageStrip /><main className="min-h-screen bg-[#eaf2ff] px-3 py-8 text-[#163568] sm:px-6">
     <div className="mx-auto max-w-4xl overflow-hidden rounded-3xl border-2 border-[#d3a749] bg-white shadow-xl">
       <header className="bg-[linear-gradient(130deg,#1763c4,#0e3f95)] px-5 py-8 text-center text-white sm:px-9">
         <div aria-hidden="true" className="mb-3 text-3xl">⚫ ⚪</div>
@@ -52,5 +53,5 @@ export default function PhotoGuide() {
         </div>
       </div>
     </div>
-  </main>;
+  </main></>;
 }

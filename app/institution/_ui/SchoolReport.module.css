@@ -1,0 +1,28 @@
+.box{display:grid;gap:12px;min-width:0;padding:16px;border:3px solid #e3b23c;border-radius:20px;background:#fff;color:#12315c}
+.box h2{margin:0;font-size:21px;font-weight:700;color:#0b3a8c}
+.box>p{margin:0;font-size:15px;line-height:1.55;color:#3d5576}
+.fields{display:grid;gap:10px}
+.fields label{display:grid;gap:4px;min-width:0;font-size:15px;font-weight:600}
+.fields select,.fields input{width:100%;min-width:0;min-height:48px;padding:0 12px;border:2px solid #b7cdeb;border-radius:12px;background:#fff;font-size:16px;font-weight:400;color:#12315c}
+.actions{display:grid;gap:8px}
+.actions>button{min-height:50px;border-radius:12px;background:#f5c542;color:#0b2a5c;font-size:17px;font-weight:700}
+.actions>button:disabled{opacity:.6}
+/* แผ่นกว้างคงที่ 760px (FitZoom ย่อให้พอดีจอ) ไฟล์ที่บันทึกจึงเท่ากันทุกเครื่อง */
+.view{overflow:hidden;border:1px solid #c6d9ef;border-radius:12px;background:#e9eff7}
+.papers{display:grid;gap:12px;width:760px}
+.paper{position:relative;box-sizing:border-box;width:760px;min-height:1075px;padding:48px 52px 44px;background:#fff;color:#10233f;font-size:16px;line-height:1.5}
+.paper header{text-align:center;border-bottom:3px solid #e3b23c;padding-bottom:14px}
+.paper header small{font-size:14px;letter-spacing:.08em;color:#0b3f86;font-weight:700}
+.paper h3{margin:2px 0;font-size:25px;font-weight:700;color:#0b3a8c}
+.paper header b{font-size:20px}
+.paper dl{display:grid;gap:4px;margin:16px 0}
+.paper dl div{display:grid;grid-template-columns:130px 1fr}
+.paper dt{color:#4c5f7d}.paper dd{margin:0;font-weight:600}
+.paper table{width:100%;border-collapse:collapse;font-size:15px}
+.paper :is(th,td){padding:6px 8px;border:1px solid #b9c9de;text-align:center}
+.paper :is(th,td):is(:nth-child(2),:nth-child(3)){text-align:left}
+.paper th{background:#0b3f86;color:#fff;font-weight:600}
+.paper .top{font-weight:700;background:#fff3cf}
+.paper footer{display:flex;justify-content:flex-end;margin-top:34px;text-align:center;line-height:1.9}
+.paper i{position:absolute;left:52px;bottom:20px;font-size:12px;font-style:normal;color:#6b7c94}
+@media(min-width:700px){.fields{grid-template-columns:3fr 2fr}.actions{grid-template-columns:1fr 2fr;align-items:start}.view{max-width:760px;width:100%;margin:auto}}

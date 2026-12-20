@@ -1,21 +1,15 @@
 import Link from "next/link";
 import AthleteProfileHelp from "@/components/AthleteProfileHelp";
+import PageStrip from "@/components/PageStrip";
+import WhoAreYou from "@/components/WhoAreYou";
 
 export const metadata = { title: "วิธีเข้าสู่ระบบ · GO TOURNAMENT" };
-const roles = [
-  { icon: "👨‍👩‍👧", role: "นักกีฬา / ผู้ปกครอง", name: "ชื่อ-นามสกุลนักกีฬา, รหัส GO หรือเลขดั้ง", hint: "ถ้าชื่อซ้ำ ให้เลือกคนที่รหัส GO ตรง" },
-  { icon: "🏫", role: "เจ้าของสถาบัน", name: "ชื่อสถาบัน", hint: "" },
-  { icon: "👩‍🏫", role: "ครูในสถาบัน", name: "ชื่อตัวเอง", hint: "ครั้งแรกจะมีหน้ายืนยันให้เลือกสถาบันที่สอน" },
-  { icon: "📚", role: "ครูอิสระ", name: "ชื่อตัวเอง", hint: "ถ้าชื่อซ้ำกับนักกีฬา ให้พิมพ์คำว่า “ครู” นำหน้า" },
-  { icon: "📣", role: "ผู้จัดงาน", name: "ชื่อทีมผู้จัด", hint: "" },
-  { icon: "📋", role: "กรรมการ", name: "ชื่อตัวเอง", hint: "แล้วเปิด “บัญชีของฉัน” → “งานที่เป็นกรรมการ”" },
-];
 const steps = [
   <>เปิด <Link className="break-all font-bold underline" href="/login">go-competition.vercel.app/login</Link></>,
-  <>ช่องชื่อ: พิมพ์ชื่อตามตำแหน่งด้านล่างอย่างน้อย 2 ตัวอักษร แล้วเลือกจากรายชื่อ (เว้นวรรค ตัวพิมพ์เล็ก-ใหญ่ จุด หรือขีด ไม่ต้องตรงเป๊ะ)</>,
+  <>ช่องชื่อ: พิมพ์ชื่อตามหน้าที่ด้านบนอย่างน้อย 2 ตัวอักษร แล้วเลือกจากรายชื่อ (เว้นวรรค ตัวพิมพ์เล็ก-ใหญ่ จุด หรือขีด ไม่ต้องตรงเป๊ะ)</>,
   <>ช่องรหัสผ่าน: ครั้งแรกใช้รหัสเริ่มต้นของตำแหน่งที่ครูแจ้ง ระบบจะเปิดบัญชีให้อัตโนมัติ</>,
   <>หน้า “ยินดีต้อนรับ”: ตั้งรหัสผ่านใหม่หรือกดข้ามก็ได้ แนะนำให้บันทึกเบอร์โทร + วันเกิดสำหรับกู้รหัสผ่าน</>,
-  <>เข้าสู่ระบบสำเร็จ ✓ นักกีฬาเปิด <strong>โปรไฟล์ของฉัน</strong> เพื่อดูประวัติหรือเปลี่ยนรูป ส่วนครูและผู้จัดใช้เมนูตามหน้าที่ของตัวเอง</>,
+  <>เข้าสู่ระบบสำเร็จ ✓ เปิด <strong>บัญชีของฉัน</strong> เพื่อดูโปรไฟล์ หรือเพิ่มหน้าที่อื่น เช่น ครู หรือกรรมการ</>,
 ];
 const pictures = [
   { src: "/guide/login-0.webp", w: 1092, h: 1440, alt: "สรุปวิธีเข้าสู่ระบบ GO TOURNAMENT 5 ขั้นตอน และตารางว่าแต่ละตำแหน่งพิมพ์อะไรในช่องชื่อ" },
@@ -32,7 +26,7 @@ function Picture({ src, w, h, alt }: { src: string; w: number; h: number; alt: s
   </figure>;
 }
 export default function LoginGuide() {
-  return <main className="min-h-screen bg-[#eaf2ff] px-3 py-4 text-[#163568] sm:px-6">
+  return <><PageStrip /><main className="min-h-screen bg-[#eaf2ff] px-3 py-4 text-[#163568] sm:px-6">
     <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border-2 border-[#d3a749] bg-white shadow-xl">
       <header className="bg-[linear-gradient(110deg,#084caa,#003d96_55%,#042361)] px-4 py-5 text-center text-white sm:px-6">
         <img src="/icon.png" width={36} height={36} alt="" className="mx-auto mb-2 h-9 w-9 rounded-lg" />
@@ -41,15 +35,12 @@ export default function LoginGuide() {
         <p className="mt-1 text-sm text-blue-100">นักกีฬา • ผู้ปกครอง • ครู • สถาบัน • ผู้จัดงาน • กรรมการ</p>
       </header>
       <div className="space-y-5 p-4 sm:p-5">
-        <AthleteProfileHelp />
+        <WhoAreYou all />
         <section aria-labelledby="howto">
           <h2 id="howto" className="mb-3 text-xl font-bold">5 ขั้นตอนง่าย ๆ</h2>
           <ol className="grid gap-3 md:grid-cols-2">{steps.map((s,i)=><li key={i} className="flex items-start gap-3 rounded-xl border border-[#e4c46b] bg-[#f8fbff] p-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#1653ac] text-lg font-black text-[#ffe09a]">{i+1}</span><div className="min-w-0 text-base leading-relaxed">{s}</div></li>)}</ol>
         </section>
-        <section aria-labelledby="who">
-          <h2 id="who" className="mb-3 text-xl font-bold">ใครพิมพ์อะไรในช่องชื่อ?</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{roles.map(r=><article key={r.role} className="rounded-xl border border-[#e1bc5a] bg-[#f8fbff] p-3"><div className="flex items-center gap-3"><span aria-hidden="true" className="text-2xl">{r.icon}</span><h3 className="font-bold">{r.role}</h3></div><p className="mt-2 rounded-lg border border-[#bfd3ef] bg-white p-2 text-sm font-semibold">{r.name}</p>{r.hint && <p className="mt-2 text-sm">{r.hint}</p>}</article>)}</div>
-        </section>
+        <AthleteProfileHelp />
         <section aria-labelledby="pictures">
           <h2 id="pictures" className="mb-1 text-xl font-bold">ภาพวิธีเข้าสู่ระบบ</h2>
           <p className="mb-4 text-sm">แตะภาพเพื่อดูขนาดใหญ่ · กด “บันทึกภาพ” เพื่อส่งต่อใน LINE หรือ Facebook</p>
@@ -71,5 +62,5 @@ export default function LoginGuide() {
         </div>
       </div>
     </div>
-  </main>;
+  </main></>;
 }
