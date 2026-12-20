@@ -26,59 +26,94 @@ export function LogoDisplay({branding,name,className=""}:{branding:Branding|null
  </div>;
 }
 
+const TYPES=["image/png","image/jpeg","image/webp"];
+
+/** Read the picked photo at once (phones drop access to it later) and shrink it, so any size the phone can open is accepted. */
+async function prepareLogo(file:File):Promise<Blob>{
+ const url=URL.createObjectURL(file);
+ try{
+  const img=await new Promise<HTMLImageElement>((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error("decode"));i.src=url;});
+  const k=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight));
+  const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*k));canvas.height=Math.max(1,Math.round(img.naturalHeight*k));
+  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");
+  ctx.imageSmoothingQuality="high";ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  // keep see-through logos see-through; photos stay small
+  const type=file.type==="image/jpeg"||/\.jpe?g$/i.test(file.name)?"image/jpeg":"image/png";
+  const blob=await new Promise<Blob|null>(r=>canvas.toBlob(r,type,0.9));
+  if(!blob||!TYPES.includes(blob.type))throw new Error("encode");
+  return blob;
+ }finally{URL.revokeObjectURL(url);}
+}
+
+/** Choosing a picture uploads and saves it straight away; the sliders only adjust the crop of a saved picture. */
 export default function LogoEditor({academyId,branding,onSaved}:{academyId:string;branding:Branding|null;onSaved:(value:Branding)=>void}){
  const [shape,setShape]=useState<"circle"|"square">("circle");
  const [zoom,setZoom]=useState(100);
  const [x,setX]=useState(50);
  const [y,setY]=useState(50);
- const [file,setFile]=useState<File|null>(null);
  const [preview,setPreview]=useState<string|null>(null);
- const [busy,setBusy]=useState(false);
- const [message,setMessage]=useState("");
+ const [busy,setBusy]=useState<""|"upload"|"crop">("");
+ const [message,setMessage]=useState<{ok:boolean;text:string}|null>(null);
  useEffect(()=>{setShape(branding?.shape??"circle");setZoom(branding?.zoom??100);setX(branding?.x??50);setY(branding?.y??50);},[branding]);
- useEffect(()=>{if(!file){setPreview(null);return;}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url);},[file]);
+ useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
  const db=staffDb();
- const previousUrl=branding?.logo_path?db?.storage.from("gt-institution-logos").getPublicUrl(branding.logo_path).data.publicUrl:null;
- const save=async()=>{
-  if(busy)return;
-  setBusy(true);setMessage("");
-  const client=staffDb();
-  if(!client){setMessage("ระบบไม่พร้อมใช้งาน");setBusy(false);return;}
-  let logoPath=branding?.logo_path??null;
-  if(file){
-   if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>5*1024*1024){setMessage("ใช้ไฟล์ PNG, JPG หรือ WEBP ขนาดไม่เกิน 5 MB");setBusy(false);return;}
-   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
-   const path=`${academyId}/${crypto.randomUUID()}.${ext}`;
-   const {error:uploadErr}=await client.storage.from("gt-institution-logos").upload(path,file,{contentType:file.type,upsert:false});
-   if(uploadErr){setMessage("อัปโหลดโลโก้ไม่สำเร็จ กรุณาตรวจสิทธิ์เจ้าของสถาบัน");setBusy(false);return;}
-   logoPath=path;
-  }
-  const {data,error}=await client.rpc("gt_academy_save_branding_v1",{p_academy:academyId,p_logo_path:logoPath,p_shape:shape,p_zoom:zoom,p_x:x,p_y:y});
-  setBusy(false);
-  if(error||!data?.ok){setMessage("บันทึกรูปแบบโลโก้ไม่สำเร็จ กรุณาลองใหม่");return;}
-  onSaved({logo_path:logoPath,shape,zoom,x,y});setFile(null);setMessage("บันทึกโลโก้และตำแหน่งเรียบร้อยแล้ว");
+ const path=branding?.logo_path??null;
+ const savedUrl=path?db?.storage.from("gt-institution-logos").getPublicUrl(path).data.publicUrl:null;
+ const shown=preview||savedUrl;
+ const saveBranding=async(value:Branding)=>{
+  const client=staffDb();if(!client)return "ระบบไม่พร้อมใช้งาน กรุณาลองใหม่";
+  const {data,error}=await client.rpc("gt_academy_save_branding_v1",{p_academy:academyId,p_logo_path:value.logo_path,p_shape:value.shape,p_zoom:value.zoom,p_x:value.x,p_y:value.y});
+  if(error||!data?.ok)return data?.error==="NOT_ALLOWED"?"บัญชีนี้ไม่มีสิทธิ์เปลี่ยนโลโก้ของสถาบันนี้":"บันทึกไม่สำเร็จ กรุณาลองใหม่";
+  onSaved(value);return "";
  };
- return <section className="space-y-4 rounded-2xl border-[3px] border-[#bcd2ee] bg-white p-4 sm:p-5">
-  <h3 className="text-xl font-black text-[#0e3975]">โลโก้สถาบัน</h3>
-  <p className="text-sm text-[#537090]">เลือกรูปของสถาบัน ปรับเป็นวงกลมหรือสี่เหลี่ยม และเลื่อนภาพให้พอดีกับกรอบได้</p>
+ const pick=async(file:File|undefined)=>{
+  if(!file||busy)return;
+  setBusy("upload");setMessage(null);
+  let blob:Blob;
+  try{blob=await prepareLogo(file);}catch{setMessage({ok:false,text:"เปิดรูปนี้ไม่ได้ กรุณาเลือกรูป JPG หรือ PNG"});setBusy("");return;}
+  setPreview(URL.createObjectURL(blob));setZoom(100);setX(50);setY(50);
+  const client=staffDb();
+  if(!client){setMessage({ok:false,text:"ระบบไม่พร้อมใช้งาน กรุณาลองใหม่"});setPreview(null);setBusy("");return;}
+  const next=`${academyId}/${crypto.randomUUID()}.${blob.type==="image/png"?"png":blob.type==="image/webp"?"webp":"jpg"}`;
+  const {error}=await client.storage.from("gt-institution-logos").upload(next,blob,{contentType:blob.type,upsert:false});
+  const problem=error?"ส่งรูปไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองใหม่":await saveBranding({logo_path:next,shape,zoom:100,x:50,y:50});
+  setPreview(null);setBusy("");
+  setMessage(problem?{ok:false,text:problem}:{ok:true,text:"บันทึกรูปสถาบันแล้ว ปรับซูมหรือตำแหน่งต่อได้ด้านล่าง"});
+ };
+ const saveCrop=async()=>{
+  if(busy||!path)return;
+  setBusy("crop");setMessage(null);
+  const problem=await saveBranding({logo_path:path,shape,zoom,x,y});
+  setBusy("");setMessage(problem?{ok:false,text:problem}:{ok:true,text:"บันทึกตำแหน่งรูปแล้ว"});
+ };
+ const changed=!!branding&&(shape!==branding.shape||zoom!==branding.zoom||x!==branding.x||y!==branding.y);
+ return <section id="institution-logo" className="space-y-4 rounded-2xl border-[3px] border-[#bcd2ee] bg-white p-4 sm:p-5" style={{scrollMarginTop:100}} aria-busy={!!busy}>
+  <h3 className="text-xl font-black text-[#0e3975]">รูป / โลโก้สถาบัน</h3>
   <div className="flex flex-wrap items-center gap-5">
-   <div className={`grid h-32 w-32 shrink-0 overflow-hidden border-[4px] border-[#e7b74e] bg-[#061e49] ${shape==="circle"?"rounded-full":"rounded-[20px]"}`}>
-    {(preview||previousUrl)?<img alt="ตัวอย่างครอปโลโก้" src={preview||previousUrl||""} className="h-full w-full object-cover" style={{objectPosition:`${x}% ${y}%`,transform:`scale(${zoom/100})`}}/>:<div className="grid place-items-center font-bold text-[#f4d078]">GO</div>}
-   </div>
-   <label className="flex-1 text-sm font-semibold">อัปโหลด PNG / JPG / WEBP (ไม่เกิน 5 MB)
-    <input type="file" accept="image/png,image/jpeg,image/webp" className="mt-2 block w-full text-sm" onChange={e=>setFile(e.target.files?.[0]??null)}/>
+   <label className={`relative grid h-32 w-32 shrink-0 cursor-pointer place-items-center overflow-hidden border-[4px] border-[#e7b74e] bg-[#061e49] ${shape==="circle"?"rounded-full":"rounded-[20px]"}`}>
+    {shown?<img alt="รูปสถาบันปัจจุบัน" src={shown} className="h-full w-full object-cover" style={{objectPosition:`${x}% ${y}%`,transform:`scale(${zoom/100})`}}/>:<span className="px-2 text-center text-sm font-bold text-[#f4d078]">ยังไม่มีรูป</span>}
+    <input type="file" accept="image/*" aria-label="เปลี่ยนรูปสถาบัน" className="sr-only" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";void pick(f);}}/>
    </label>
+   <div className="min-w-[200px] flex-1 space-y-2">
+    <label className={`flex min-h-14 w-full cursor-pointer items-center justify-center rounded-xl border-b-4 border-[#d69d33] bg-[#0b60bf] px-5 text-center text-base font-black text-white focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[#db9e16] ${busy?"opacity-60":""}`}>
+     {busy==="upload"?"กำลังบันทึกรูป…":path?"เปลี่ยนรูป":"เลือกรูปจากเครื่อง"}
+     <input type="file" accept="image/*" aria-label="เลือกรูปสถาบันจากเครื่อง" className="sr-only" disabled={!!busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";void pick(f);}}/>
+    </label>
+    <p className="text-sm text-[#537090]">เลือกรูปแล้วระบบบันทึกให้ทันที</p>
+   </div>
   </div>
-  <div role="group" aria-label="รูปร่างโลโก้" className="flex flex-wrap gap-2">
-   <button type="button" aria-pressed={shape==="circle"} onClick={()=>setShape("circle")} className={`rounded-xl border-2 px-4 py-2 font-bold ${shape==="circle"?"border-[#e4b64e] bg-[#0a59b9] text-white":"border-[#bacfeb]"}`}>◯ วงกลม</button>
-   <button type="button" aria-pressed={shape==="square"} onClick={()=>setShape("square")} className={`rounded-xl border-2 px-4 py-2 font-bold ${shape==="square"?"border-[#e4b64e] bg-[#0a59b9] text-white":"border-[#bacfeb]"}`}>▢ สี่เหลี่ยม</button>
-  </div>
-  <div className="grid gap-3 sm:grid-cols-3">
-   {([["ซูม",zoom,setZoom,60,220],["เลื่อนซ้าย–ขวา",x,setX,0,100],["เลื่อนขึ้น–ลง",y,setY,0,100]] as [string,number,(v:number)=>void,number,number][]).map(([label,value,set,min,max])=>
-    <label key={String(label)} className="text-xs font-semibold">{String(label)} ({value})<input type="range" min={Number(min)} max={Number(max)} value={Number(value)} onChange={e=>(set as (v:number)=>void)(Number(e.target.value))} className="mt-2 block w-full accent-[#0a60c8]"/></label>
-   )}
-  </div>
-  <button type="button" onClick={()=>void save()} disabled={busy} className="min-h-12 w-full rounded-xl border-b-4 border-[#d69d33] bg-[#0b60bf] px-5 font-black text-white disabled:opacity-60">{busy?"กำลังบันทึก…":"บันทึกโลโก้และการครอป"}</button>
-  {message&&<p role="status" className="rounded-xl bg-[#eff6ff] p-3 text-sm text-[#164c8c]">{message}</p>}
+  {message&&<p role={message.ok?"status":"alert"} className={`rounded-xl border-2 p-3 text-base font-semibold ${message.ok?"border-[#9fd5b2] bg-[#e9f7ee] text-[#17643a]":"border-[#e7a3ad] bg-[#fff3f4] text-[#a2283f]"}`}>{message.text}</p>}
+  {path&&<>
+   <div role="group" aria-label="รูปร่างโลโก้" className="flex flex-wrap gap-2">
+    <button type="button" aria-pressed={shape==="circle"} onClick={()=>setShape("circle")} className={`min-h-11 rounded-xl border-2 px-4 py-2 font-bold ${shape==="circle"?"border-[#e4b64e] bg-[#0a59b9] text-white":"border-[#bacfeb]"}`}>◯ วงกลม</button>
+    <button type="button" aria-pressed={shape==="square"} onClick={()=>setShape("square")} className={`min-h-11 rounded-xl border-2 px-4 py-2 font-bold ${shape==="square"?"border-[#e4b64e] bg-[#0a59b9] text-white":"border-[#bacfeb]"}`}>▢ สี่เหลี่ยม</button>
+   </div>
+   <div className="grid gap-3 sm:grid-cols-3">
+    {([["ซูม",zoom,setZoom,60,220],["เลื่อนซ้าย–ขวา",x,setX,0,100],["เลื่อนขึ้น–ลง",y,setY,0,100]] as [string,number,(v:number)=>void,number,number][]).map(([label,value,set,min,max])=>
+     <label key={label} className="text-sm font-semibold">{label} ({value})<input type="range" min={min} max={max} value={value} onChange={e=>set(Number(e.target.value))} className="mt-2 block h-8 w-full accent-[#0a60c8]"/></label>
+    )}
+   </div>
+   <button type="button" onClick={()=>void saveCrop()} disabled={!!busy||!changed} className="min-h-12 w-full rounded-xl border-2 border-[#0b60bf] bg-white px-5 font-black text-[#0b60bf] disabled:opacity-50">{busy==="crop"?"กำลังบันทึก…":"บันทึกตำแหน่งรูป"}</button>
+  </>}
  </section>;
 }

@@ -2,7 +2,7 @@ import type {Story} from './site-news';
 import type {HistoryWall,WallRow} from './history-walllist';
 
 export type PatternRound={round:string;token:string;outcome:string;walkover?:boolean;label?:string;opponent?:string|null;opponent_go_id?:string|null;opponent_athlete_id?:string|null};
-export type PatternPlayer=Story['people'][number]&{photo?:string|null;sosos?:number|null;place_label?:string|null;withdrawn?:boolean;wins_unknown?:boolean;losses_unknown?:boolean;award?:string|null;pool_label?:string|null;round_results?:PatternRound[]|null};
+export type PatternPlayer=Story['people'][number]&{photo?:string|null;sosos?:number|null;place_label?:string|null;withdrawn?:boolean;wins_unknown?:boolean;losses_unknown?:boolean;award?:string|null;pool_label?:string|null;/** shown instead of the institution when one table mixes divisions */division_label?:string|null;round_results?:PatternRound[]|null};
 export type PatternStory=Omit<Story,'people'>&{people:PatternPlayer[]};
 export function resultStory(event:string,division:string,people:PatternPlayer[],complete=true):PatternStory{
  return {id:`${event}::${division}`,title:'ผลการแข่งขัน',event,division,date:null,body:'',complete,kind:'results',href:'',poster:'',people};

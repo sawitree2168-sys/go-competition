@@ -10,7 +10,7 @@ import {roundsOf} from "@/lib/competition-day.mjs";
 import {fanName} from "@/lib/go-fan.mjs";
 import PairingsPlaceholder from "./PairingsPlaceholder";
 import StudentTracker,{trackStudents} from "./StudentTracker";
-import WallSheet from "./WallSheet";
+import TrackingWall from "./TrackingWall";
 import {Empty,selectCls} from "./bits";
 import "@/app/competition/competition.css";
 
@@ -22,6 +22,7 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
  const [error,setError]=useState("");
  const [loading,setLoading]=useState(false);
  const [retry,setRetry]=useState(0);
+ const [view,setView]=useState<"wall"|"cards"|"tables">("wall");
  useEffect(()=>{
    if(!eventId)return;
    const abort=new AbortController();let last:string|null=null,eventDate:string|null=null,halt=()=>{};
@@ -50,7 +51,7 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
  const current=data.event?.id===eventId;
  const tracked=useMemo(()=>trackStudents(visible,scoped.participants,members),[visible,scoped.participants,members]);
  return <div className="competition-page cd-dashboard space-y-4">
-   <p className="rounded-xl border-2 border-[#d5ad42] bg-white p-4 text-sm text-[#164779]">คู่แข่งขันจากหน้าจับคู่สาธารณะ · นักเรียน {scope.name} แต่ละคนอยู่รอบไหน โต๊ะไหน ชนะหรือแพ้ · อัปเดตทุก 15 วินาที</p>
+   <p className="rounded-xl border-2 border-[#d5ad42] bg-white p-4 text-sm text-[#164779]">เฉพาะนักกีฬาของ {scope.name} · ผลทุกรอบจากหน้าแข่งขันจริง · อัปเดตทุก 15 วินาทีระหว่างแข่ง</p>
    {sample&&<p className="rounded-xl bg-[#fff4cf] p-3 text-sm">หน้านี้เป็นตัวอย่างสถาบัน รายชื่อสมมติจะไม่ถูกนำไปแทนที่นักกีฬาจริงหรือสร้างผลจับคู่</p>}
    <div className="flex flex-wrap gap-3 rounded-xl border-2 border-[#b5cdec] bg-white p-3">
      <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">รายการแข่งขัน<select className={`${selectCls} w-full min-w-0 max-w-full`} value={eventId} onChange={e=>{setEventId(e.target.value);setDivisionId("");}}>{data.events.map(e=><option value={e.id} key={e.id}>{e.title}</option>)}</select></label>
@@ -59,9 +60,12 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
    {error&&<p role="alert" className="rounded-xl border border-[#d5ad42] bg-white p-3">{error}<button type="button" className="ml-3 min-h-11 rounded-lg border px-3" onClick={()=>setRetry(n=>n+1)}>ลองใหม่</button></p>}
    {!current?<p role="status">{loading?"กำลังโหลดรายการแข่งขัน…":"รอโหลดข้อมูลรายการแข่งขันที่เลือก"}</p>:<>
      <p className="text-sm text-[#496989]">{data.event?.title} · {sample?"รายชื่อสำหรับโครงสร้างตัวอย่าง":"นักกีฬาในสังกัดที่มีรายชื่อ"} {sample?scope.students.length:new Set(scoped.participants.map(p=>p.athleteId??fanName(p.name))).size} คน · {divisions.length} รุ่น · ตรวจข้อมูล {new Date(data.checkedAt).toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"})} น.</p>
-     {!sample&&<StudentTracker students={tracked}/>}
-     {!sample&&visible.filter(d=>d.available).map(d=><WallSheet key={`wall:${eventId}:${d.division.id}`} d={d} participants={scoped.participants} members={members} institution={scope.name} eventTitle={data.event?.title??""} eventDate={data.event?.event_date??null}/>)}
-     {visible.map(d=><details key={`${eventId}:${d.division.id}`} open={sample||!tracked.length} className="rounded-2xl border-2 border-[#2264bf] bg-white p-3 sm:p-5">
+     {!sample&&visible.length>0&&<div role="group" aria-label="มุมมองการติดตาม" className="grid grid-cols-3 gap-1 rounded-xl border-2 border-[#b8d0ed] bg-white p-1">
+       {([["wall","☷ ตารางวอลิส"],["cards","▦ แบบการ์ด"],["tables","โต๊ะและคู่แข่ง"]] as const).map(([v,label])=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)} className={`min-h-12 rounded-lg px-1 text-sm font-semibold sm:text-base ${view===v?"bg-[#0b60c3] text-white":"text-[#235080] hover:bg-[#e8f2ff]"}`}>{label}</button>)}
+     </div>}
+     {!sample&&visible.length>0&&view!=="tables"&&<TrackingWall data={data} divisions={visible} participants={scoped.participants} members={members} institution={scope.name} view={view}/>}
+     {!sample&&view==="tables"&&<StudentTracker students={tracked}/>}
+     {(sample||view==="tables")&&visible.map(d=><details key={`${eventId}:${d.division.id}`} open={sample||!tracked.length} className="rounded-2xl border-2 border-[#2264bf] bg-white p-3 sm:p-5">
        <summary className="cursor-pointer text-lg font-bold text-[#1550ad]">ผังคู่ทั้งรุ่น · {divisionLabel(d.division.name)}</summary>
        {!d.available&&<Empty>ยังโหลดข้อมูลจับคู่ของรุ่นนี้ไม่ได้ · แสดงโครงสร้างรอไว้และระบบจะลองใหม่อัตโนมัติ</Empty>}
        {d.available&&(d.matches.some(m=>m.state!=="void"&&(members.has(m.black_athlete_id)||members.has(m.white_athlete_id)))||d.byes.some(b=>members.has(b.athlete_id)))?<PairingsBoard matches={d.matches.filter(m=>m.state!=="void")} byes={d.byes} people={Object.fromEntries(d.people)} tournamentId={eventId} divisionId={d.division.id} eventTitle={`${data.event?.title??""} · ${scope.name}`} divisionName={divisionLabel(d.division.name)} visibleAthleteIds={memberIds} readOnly/>:<PairingsPlaceholder eventTitle={data.event?.title??"รอข้อมูลรายการแข่งขัน"} institution={scope.name} divisionName={divisionLabel(d.division.name)} rounds={roundsOf(d.division)} roster={scoped.participants.filter(p=>p.divisionId===d.division.id).map(p=>({name:p.name,photo:p.photo}))}/>}

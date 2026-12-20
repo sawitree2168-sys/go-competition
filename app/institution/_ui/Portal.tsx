@@ -102,9 +102,9 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
   // Opened from a link to one menu: show it, not the cover above it.
   const ready=!!ov;
   useEffect(()=>{if(ready&&initialView()!=="home"&&window.scrollY<80)document.querySelector(".inst-workspace-main")?.scrollIntoView({block:"start"});},[ready]);
-  const go=(next:View)=>{setView(next);history.pushState(null,"",next==="home"?"/institution":`/institution?v=${next}`);
+  const go=(next:View,target=".inst-workspace-main")=>{setView(next);history.pushState(null,"",next==="home"?"/institution":`/institution?v=${next}`);
     // The cover and menu fill the first screen, so go straight to what was opened.
-    if(next!=="home")setTimeout(()=>document.querySelector(".inst-workspace-main")?.scrollIntoView({behavior:"smooth",block:"start"}),60);
+    if(next!=="home")setTimeout(()=>document.querySelector(target)?.scrollIntoView({behavior:"smooth",block:"start"}),60);
     else window.scrollTo({top:0,behavior:"smooth"});};
   // Remember where to come back to (shown as "กลับหน้าสถาบัน" on the profile and other pages).
   useEffect(()=>{try{localStorage.setItem(INSTITUTION_RETURN_KEY,JSON.stringify({href:`${location.pathname}${location.search}`,name:selected.name}));}catch{}},[view,selected.name]);
@@ -141,7 +141,7 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
   const backgroundImage=institutionAssetUrl(theme.background_path);
   return <div className={`space-y-5 inst-themed ${view==="results"||view==="tracking"?"inst-results-full":""}`} data-institution-color={theme.color} data-section-style={theme.section} data-hero-style={theme.hero} data-background-style={theme.background} style={backgroundImage?{"--inst-custom-background":`url("${backgroundImage}")`} as React.CSSProperties:undefined}>
     <InstitutionHeader onEditName={access&&(selected.role==="manager"||canCustomize||ov?.access==="admin")?()=>go("settings"):undefined} name={ov?.academy.name??selected.name} status={selected.status==="active"?"✓ เปิดใช้งาน":"รออนุมัติสิทธิ์"} description={workspaceType==="independent_coach"?"พื้นที่ติดตามนักเรียนของครูอิสระ":"สถาบันหมากล้อม · ระบบติดตามนักกีฬาและการแข่งขัน"} bannerImage={sectionImage} coverImage={heroImage}
-      logo={<div className="relative"><LogoDisplay branding={branding} name={selected.name} className="h-20 w-20 sm:h-28 sm:w-28"/><button type="button" onClick={()=>go("settings")} aria-label="แก้ไขโลโก้สถาบัน" className="inst-edit-logo">✎</button></div>}
+      logo={<div className="relative"><LogoDisplay branding={branding} name={selected.name} className="h-20 w-20 sm:h-28 sm:w-28"/><button type="button" onClick={()=>go("settings","#institution-logo")} aria-label="เปลี่ยนรูปสถาบัน" className="inst-edit-logo">✎</button></div>}
       actions={[
        {label:"จัดการนักกีฬา (สมาชิก)",icon:<MenuIcon name="entrants"/>,onClick:()=>go("students")},
        {label:"ติดตามการแข่งขันนักเรียน",icon:<MenuIcon name="fan"/>,onClick:()=>go("tracking")},
