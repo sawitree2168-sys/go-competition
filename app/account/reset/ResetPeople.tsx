@@ -43,7 +43,7 @@ export default function ResetPeople() {
     <div className="space-y-4">
       <section className="gt-card p-5">
         <h1 className="text-2xl font-bold">รีเซ็ตรหัสผ่านให้นักเรียน / ครู</h1>
-        <p className="mt-1 text-sm text-[var(--gt-muted)]">ค้นชื่อ แล้วกด “รีเซ็ต” รหัสจะกลับเป็นรหัสเริ่มต้นของตำแหน่งนั้น · ครูรีเซ็ตได้เฉพาะนักเรียนของตัวเอง · เจ้าของสถาบันรีเซ็ตครูและนักเรียนในสถาบันได้ · <b>ครูใหม่ต้องให้เจ้าของสถาบันหรือผู้ดูแลระบบอนุมัติก่อน</b></p>
+        <p className="mt-1 text-sm text-[var(--gt-muted)]">ค้นชื่อ แล้วกด “รีเซ็ต” รหัสจะกลับเป็นรหัสเริ่มต้นของตำแหน่งนั้น · ครูรีเซ็ตได้เฉพาะคนในสถาบันตัวเอง ไม่เกิน 10 ครั้งต่อวัน · <b>ครูใหม่ใช้หน้านี้ได้เมื่อครบ 3 วัน หรือเมื่อได้รับอนุมัติก่อน</b> · กดผิดย้อนกลับได้ที่หน้าสถาบัน เมนู “เจ้าของและครู”</p>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="พิมพ์ชื่ออย่างน้อย 2 ตัวอักษร"
           className="mt-3 block min-h-12 w-full rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] px-3.5 text-[17px] outline-none focus:border-[var(--gt-cta)]" />
         {error && <p role="alert" className="mt-2 text-sm text-[var(--gt-bad)]">{error}</p>}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import AutoFeed from "@/components/AutoFeed";
 import { Avatar } from "./bits";
 import { DisplayModeToggle, useInstitutionDisplayMode } from "./DisplayMode";
 
@@ -10,12 +11,12 @@ type Member = {
   user_id: string; role: "manager" | "teacher"; name: string; go_id: string | null; athlete_id: string | null; photo: string | null;
   rank: string | null; students: number; stats: { events: number; games: number; wins: number; losses: number } | null;
 };
-type Team = { ok: boolean; can_manage: boolean; me: string; team: Member[] };
+type Team = { ok: boolean; can_manage: boolean; can_owner?: boolean; me: string; team: Member[] };
 type Found = { go_id: string; name: string; rank: string | null };
 
 const ERR: Record<string, string> = {
   LAST_OWNER: "สถาบันต้องมีเจ้าของอย่างน้อย 1 คน ตั้งคนอื่นเป็นเจ้าของก่อน",
-  NOT_ALLOWED: "เฉพาะเจ้าของสถาบันเท่านั้น", GO_ID_NOT_FOUND: "ไม่พบรหัส GO นี้",
+  NOT_ALLOWED: "บัญชีนี้ทำรายการนี้ไม่ได้", GO_ID_NOT_FOUND: "ไม่พบรหัส GO นี้",
 };
 const profileHref = (m: Member) => m.athlete_id ? `/athletes/${m.athlete_id}` : m.go_id ? `/athletes/history/${encodeURIComponent(m.go_id)}` : null;
 
@@ -28,6 +29,7 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
   const [data, setData] = useState<Team | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [turn, setTurn] = useState(0);
   const [linking, setLinking] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
@@ -39,6 +41,7 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
     if (!error && d?.ok) setData(d as Team);
     const v = await db.rpc("gt_academy_verified_staff_v1", { p_academy: academyId });
     if (!v.error && v.data?.ok) setVerified(v.data);
+    setTurn((t) => t + 1);
   }, [academyId]);
   useEffect(() => {
     queueMicrotask(() => void load());
@@ -54,6 +57,23 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
     const { data: r, error } = await staffDb()!.rpc("gt_academy_set_staff_role_v1", { p_academy: academyId, p_user: m.user_id, p_role: role });
     setBusy(false);
     setMsg(error || !r?.ok ? ERR[r?.error] ?? "ทำรายการไม่สำเร็จ" : role === "manager" ? `ตั้ง ${m.name} เป็นเจ้าของแล้ว` : role === "teacher" ? `เปลี่ยน ${m.name} เป็นครูแล้ว` : `เอา ${m.name} ออกแล้ว`);
+    await load(); onChanged?.();
+  }
+
+  async function swap(m: Member) {
+    if (busy || !window.confirm(`โอนความเป็นเจ้าของให้ ${m.name}?\nคุณจะเป็นครู ใช้งานอื่นได้เหมือนเดิม`)) return;
+    setBusy(true); setMsg("");
+    const { data: r, error } = await staffDb()!.rpc("gt_academy_swap_owner_v1", { p_academy: academyId, p_to: m.user_id });
+    setBusy(false); setMsg(error || !r?.ok ? ERR[r?.error] ?? "ทำรายการไม่สำเร็จ" : `${m.name} เป็นเจ้าของแล้ว`);
+    if (!error && r?.ok) { setTimeout(() => window.location.reload(), 1500); return; }
+    await load(); onChanged?.();
+  }
+  async function claim() {
+    if (busy || !window.confirm("คุณเป็นเจ้าของสถาบันนี้ใช่ไหม?\nเจ้าของต่างจากครูแค่แก้โลโก้และชื่อสถาบันได้")) return;
+    setBusy(true); setMsg("");
+    const { data: r, error } = await staffDb()!.rpc("gt_academy_claim_owner_v1", { p_academy: academyId });
+    setBusy(false); setMsg(error || !r?.ok ? ERR[r?.error] ?? "ทำรายการไม่สำเร็จ" : r.status === "swapped" ? "คุณเป็นเจ้าของสถาบันแล้ว" : "แจ้งผู้ดูแลระบบแล้ว ระหว่างนี้ใช้งานได้ตามปกติ");
+    if (r?.status === "swapped") { setTimeout(() => window.location.reload(), 1500); return; }
     await load(); onChanged?.();
   }
 
@@ -99,12 +119,12 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
   const isVerified = (m: Member) => !!verified?.users.includes(m.user_id);
   const Actions = ({ m }: { m: Member }) => !data.can_manage ? null : (
    <span className="flex flex-col items-center gap-1.5">
-    {verified?.can_verify && m.user_id !== data.me && <button type="button" data-export-ignore="true" disabled={busy} onClick={() => void verify(m, !isVerified(m))} className={`min-h-10 rounded-lg px-3 text-xs font-bold disabled:opacity-50 ${isVerified(m) ? "text-[#5f6f85] underline" : "bg-[#17643a] text-white"}`}>{isVerified(m) ? "ยกเลิกการอนุมัติ" : "อนุมัติ"}</button>}
+    {verified?.can_verify && m.user_id !== data.me && (data.can_owner || m.role === "teacher" || !isVerified(m)) && <button type="button" data-export-ignore="true" disabled={busy} onClick={() => void verify(m, !isVerified(m))} className={`min-h-10 rounded-lg px-3 text-xs font-bold disabled:opacity-50 ${isVerified(m) ? "text-[#5f6f85] underline" : "bg-[#17643a] text-white"}`}>{isVerified(m) ? "ยกเลิกการอนุมัติ" : "อนุมัติ"}</button>}
     <span className="flex flex-wrap justify-center gap-1.5" data-export-ignore="true">
-      {m.role === "teacher"
-        ? <button type="button" disabled={busy} onClick={() => void setRole(m, "manager")} className="min-h-10 rounded-lg border border-[#e0b453] bg-[#fff7df] px-2.5 text-xs font-bold text-[#76510b] disabled:opacity-50">ตั้งเป็นเจ้าของ</button>
+      {!data.can_owner ? null : m.role === "teacher"
+        ? <>{[["ตั้งเป็นเจ้าของร่วม", () => setRole(m, "manager")], ...(mine?.role === "manager" ? [["โอนเจ้าของให้", () => swap(m)]] : [])].map(([label, run]) => <button key={label as string} type="button" disabled={busy} onClick={() => void (run as () => Promise<void>)()} className="min-h-10 rounded-lg border border-[#e0b453] bg-[#fff7df] px-2.5 text-xs font-bold text-[#76510b] disabled:opacity-50">{label as string}</button>)}</>
         : <button type="button" disabled={busy || owners <= 1} title={owners <= 1 ? "ต้องมีเจ้าของอย่างน้อย 1 คน" : undefined} onClick={() => void setRole(m, "teacher")} className="min-h-10 rounded-lg border border-[#b8cde8] px-2.5 text-xs font-semibold disabled:opacity-40">เปลี่ยนเป็นครู</button>}
-      {m.user_id !== data.me && <button type="button" disabled={busy || (m.role === "manager" && owners <= 1)} onClick={() => void setRole(m, "remove")} className="min-h-10 rounded-lg border border-[#efc0c0] px-2.5 text-xs font-semibold text-[#a42841] disabled:opacity-40">เอาออก</button>}
+      {m.user_id !== data.me && (data.can_owner || m.role === "teacher") && <button type="button" disabled={busy || (m.role === "manager" && owners <= 1)} onClick={() => void setRole(m, "remove")} className="min-h-10 rounded-lg border border-[#efc0c0] px-2.5 text-xs font-semibold text-[#a42841] disabled:opacity-40">เอาออก</button>}
     </span>
    </span>
   );
@@ -119,9 +139,9 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
         <h2 id="team-h" className="text-lg font-bold sm:text-xl">เจ้าของและครูของสถาบัน <span className="text-base font-normal text-[var(--gt-muted)]">เจ้าของ {owners} · ครู {data.team.length - owners}</span></h2>
         <DisplayModeToggle mode={mode} onChange={setMode} />
       </div>
-      <p className="text-sm text-[var(--gt-muted)]">มีเจ้าของได้หลายคน · เจ้าของและครูไม่จำเป็นต้องเล่นหมากล้อม ครูที่เคยแข่งเชื่อมรหัส GO เพื่อแสดงผลงานของตัวเองได้</p>
+      <p className="text-sm text-[var(--gt-muted)]">เจ้าของและครูทำงานได้เหมือนกัน ต่างกันแค่เจ้าของแก้โลโก้และชื่อสถาบันได้ · มีเจ้าของได้หลายคน</p>
 
-      {verified && data.team.some((m) => !isVerified(m)) && <p className="rounded-xl border border-[#ecd9a6] bg-[#fffaf0] p-3 text-sm text-[#5c430c]"><b>รออนุมัติ</b> ยังดูผลและทำรายงานได้ตามปกติ แต่รีเซ็ตรหัสผ่านนักเรียนไม่ได้{verified.can_verify ? " · กด “อนุมัติ” เมื่อแน่ใจว่าเป็นครูของที่นี่จริง" : " จนกว่าเจ้าของหรือผู้ดูแลระบบจะอนุมัติ"}</p>}
+      {verified && data.team.some((m) => !isVerified(m)) && <p className="rounded-xl border border-[#ecd9a6] bg-[#fffaf0] p-3 text-sm text-[#5c430c]"><b>รออนุมัติ</b> ยังดูผลและทำรายงานได้ตามปกติ แต่รีเซ็ตรหัสผ่านนักเรียนไม่ได้{verified.can_verify ? " · ระบบอนุมัติให้เองเมื่อครบ 3 วัน หรือกด “อนุมัติ” ได้เลย ถ้าไม่ใช่ครูของที่นี่ให้กด “เอาออก”" : " ระบบจะอนุมัติให้เองเมื่อครบ 3 วัน"}</p>}
 
       {mode === "cards" ? (
         <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -153,6 +173,7 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
         </div>
       )}
 
+      {mine?.role === "teacher" && !data.can_owner && isVerified(mine) && <p className="text-sm">ดูแลสถาบันนี้เป็นหลักใช่ไหม? <button type="button" disabled={busy} onClick={() => void claim()} className="min-h-11 font-semibold text-[var(--gt-cta)] underline disabled:opacity-50">ฉันเป็นเจ้าของ</button></p>}
       {mine && (
         <div className="rounded-xl border-2 border-[#c9daf0] bg-[#f6faff] p-3 text-sm">
           {mine.go_id && !linking ? (
@@ -177,6 +198,7 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
         </div>
       )}
       {msg && <p role="status" className="rounded-xl bg-[#edf6ff] p-3 text-sm">{msg}</p>}
+      {verified?.can_verify && <AutoFeed academyId={academyId} title="ประวัติล่าสุด" reload={turn} onChanged={() => void load()} />}
     </section>
   );
 }

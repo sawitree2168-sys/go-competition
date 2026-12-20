@@ -1,0 +1,10 @@
+.feed{padding:14px 16px;border:2px solid #c6d9ef;border-radius:14px;background:#fff;color:#12315c}
+.feed h2{margin:0 0 4px;font-size:18px;font-weight:700;color:#0b2d66}
+.feed ul{margin:0;padding:0;list-style:none}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0}.feed li+li{border-top:1px solid #e0eaf6}
+.feed li p{margin:0;font-size:15.5px;line-height:1.5;overflow-wrap:anywhere}.feed small{font-size:14px;color:#51658a}
+.feed li button,.more{min-height:44px;padding:4px 13px;border:1.5px solid #7faee6;border-radius:11px;background:#fff;color:#0b4db3;font-size:15px;font-weight:600;white-space:nowrap}
+.undone p{color:#64748b;text-decoration:line-through}
+.more{width:100%;margin-top:8px}
+.feed button:disabled{opacity:.55}.feed button:focus-visible{outline:3px solid #db9e16;outline-offset:2px}
+.msg{margin:6px 0;padding:9px 12px;border-radius:10px;background:#e6f4ea;color:#155a33;font-size:15px}

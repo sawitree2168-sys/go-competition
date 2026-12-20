@@ -2,10 +2,10 @@
 
 import { usePathname, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 import MenuIcon from "@/components/MenuIcon";
 import ThemeToggle from "../../tournaments/[id]/_ui/ThemeToggle";
-import { staffDb, useStaff } from "./staff";
+import { isPlatformAdmin, staffDb, useStaff } from "./staff";
 import { OPEN_MENU_EVENT } from "./OrganizerShell";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -14,6 +14,18 @@ const AREA = new RegExp(`^/organizer/${UUID}(/(settings|finance|prizes|certifica
 /** หน้าในส่วนผู้จัด (มีเมนูด้านซ้าย / ปุ่มเมนูบนมือถือ) */
 export function isOrganizerAreaPath(path: string, hasEventQuery: boolean) {
   return AREA.test(path) || (path === "/organizer/payouts" && hasEventQuery);
+}
+
+/** Platform admin only: shows up when the automatic system found something abnormal. Checked once per page, no polling. */
+function Attention() {
+  const admin = isPlatformAdmin(useStaff());
+  const path = usePathname();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (admin) void staffDb()?.rpc("gt_auto_attention_v1").then(({ data }) => setN(Array.isArray(data) ? data.length : 0));
+  }, [admin, path]);
+  if (!admin || !n || path === "/organizer/institutions") return null;
+  return <Link href="/organizer/institutions" className="block bg-[#b3261e] px-4 py-2.5 text-center text-[15px] font-semibold text-white">มี {n} เรื่องที่ต้องดู · แตะเพื่อเปิด</Link>;
 }
 
 function Bar() {
@@ -56,6 +68,7 @@ function Bar() {
           )}
         </div>
       </div>
+      <Attention />
     </header>
   );
 }
