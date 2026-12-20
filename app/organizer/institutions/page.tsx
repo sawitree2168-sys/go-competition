@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Gate from "../_lib/Gate";
 import { ErrorNote, isPlatformAdmin, staffDb, useStaff } from "../_lib/staff";
 import { inviteMessage, inviteState, type InviteAcademy, type InviteState } from "@/lib/institution-invite";
+import VerifyStaff from "./VerifyStaff";
 import css from "./invites.module.css";
 
 // เชิญสถาบัน (owner request, 20 Dec 2026) — platform admin only. The owner sends every message herself;
@@ -80,9 +81,10 @@ function Institutions() {
     <div className={css.page}>
       <header>
         <Link href="/organizer/platform" className={css.back}>← ผู้ดูแลระบบ</Link>
-        <h1>เชิญสถาบันเข้าใช้งาน</h1>
+        <h1>เชิญสถาบัน และอนุมัติครู</h1>
         <p>กดส่งข้อความเชิญแล้วเลือกไลน์ของครู ระบบจะจำให้ว่าเชิญใครไปแล้ว</p>
       </header>
+      <VerifyStaff />
       <ErrorNote text={error} />
       {!rows ? <p role="status" className="gt-card p-6 text-center">กำลังโหลดรายชื่อสถาบัน…</p> : <>
         <div className={css.tabs} role="group" aria-label="สถานะการเชิญ">{TABS.map(([k, label]) => {

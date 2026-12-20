@@ -31,11 +31,14 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
   const [linking, setLinking] = useState(false);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
+  const [verified, setVerified] = useState<{ can_verify: boolean; users: string[] } | null>(null);
 
   const load = useCallback(async () => {
     const db = staffDb(); if (!db) return;
     const { data: d, error } = await db.rpc("gt_academy_team_v1", { p_academy: academyId });
     if (!error && d?.ok) setData(d as Team);
+    const v = await db.rpc("gt_academy_verified_staff_v1", { p_academy: academyId });
+    if (!v.error && v.data?.ok) setVerified(v.data);
   }, [academyId]);
   useEffect(() => {
     queueMicrotask(() => void load());
@@ -52,6 +55,14 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
     setBusy(false);
     setMsg(error || !r?.ok ? ERR[r?.error] ?? "ทำรายการไม่สำเร็จ" : role === "manager" ? `ตั้ง ${m.name} เป็นเจ้าของแล้ว` : role === "teacher" ? `เปลี่ยน ${m.name} เป็นครูแล้ว` : `เอา ${m.name} ออกแล้ว`);
     await load(); onChanged?.();
+  }
+
+  async function verify(m: Member, on: boolean) {
+    if (busy || !window.confirm(on ? `อนุมัติ ${m.name}?\nจะรีเซ็ตรหัสผ่านของนักเรียนในสังกัดได้` : `ยกเลิกการอนุมัติ ${m.name}?`)) return;
+    setBusy(true); setMsg("");
+    const { data: r, error } = await staffDb()!.rpc("gt_academy_verify_staff_v1", { p_academy: academyId, p_user: m.user_id, p_on: on });
+    setBusy(false); setMsg(error || !r?.ok ? "ทำรายการไม่สำเร็จ" : on ? `อนุมัติ ${m.name} แล้ว` : `ยกเลิกการอนุมัติ ${m.name} แล้ว`);
+    await load();
   }
 
   async function search(e: React.FormEvent) {
@@ -85,16 +96,21 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
       </span>
     );
   };
+  const isVerified = (m: Member) => !!verified?.users.includes(m.user_id);
   const Actions = ({ m }: { m: Member }) => !data.can_manage ? null : (
+   <span className="flex flex-col items-center gap-1.5">
+    {verified?.can_verify && m.user_id !== data.me && <button type="button" data-export-ignore="true" disabled={busy} onClick={() => void verify(m, !isVerified(m))} className={`min-h-10 rounded-lg px-3 text-xs font-bold disabled:opacity-50 ${isVerified(m) ? "text-[#5f6f85] underline" : "bg-[#17643a] text-white"}`}>{isVerified(m) ? "ยกเลิกการอนุมัติ" : "อนุมัติ"}</button>}
     <span className="flex flex-wrap justify-center gap-1.5" data-export-ignore="true">
       {m.role === "teacher"
         ? <button type="button" disabled={busy} onClick={() => void setRole(m, "manager")} className="min-h-10 rounded-lg border border-[#e0b453] bg-[#fff7df] px-2.5 text-xs font-bold text-[#76510b] disabled:opacity-50">ตั้งเป็นเจ้าของ</button>
         : <button type="button" disabled={busy || owners <= 1} title={owners <= 1 ? "ต้องมีเจ้าของอย่างน้อย 1 คน" : undefined} onClick={() => void setRole(m, "teacher")} className="min-h-10 rounded-lg border border-[#b8cde8] px-2.5 text-xs font-semibold disabled:opacity-40">เปลี่ยนเป็นครู</button>}
       {m.user_id !== data.me && <button type="button" disabled={busy || (m.role === "manager" && owners <= 1)} onClick={() => void setRole(m, "remove")} className="min-h-10 rounded-lg border border-[#efc0c0] px-2.5 text-xs font-semibold text-[#a42841] disabled:opacity-40">เอาออก</button>}
     </span>
+   </span>
   );
-  const RoleBadge = ({ m }: { m: Member }) => (
+  const RoleBadge = ({ m }: { m: Member }) => (<>
     <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${m.role === "manager" ? "bg-[#f5d784] text-[#5a3d05]" : "bg-[#e3efff] text-[#0b4f9e]"}`}>{m.role === "manager" ? "👑 เจ้าของ" : "ครูผู้สอน"}{m.user_id === data.me ? " · คุณ" : ""}</span>
+    {verified && <span className={`mt-1 block text-xs font-semibold ${isVerified(m) ? "text-[#17643a]" : "text-[#8a5a00]"}`}>{isVerified(m) ? "✓ อนุมัติแล้ว" : "รออนุมัติ"}</span>}</>
   );
 
   return (
@@ -104,6 +120,8 @@ export default function AcademyTeam({ academyId, onChanged }: { academyId: strin
         <DisplayModeToggle mode={mode} onChange={setMode} />
       </div>
       <p className="text-sm text-[var(--gt-muted)]">มีเจ้าของได้หลายคน · เจ้าของและครูไม่จำเป็นต้องเล่นหมากล้อม ครูที่เคยแข่งเชื่อมรหัส GO เพื่อแสดงผลงานของตัวเองได้</p>
+
+      {verified && data.team.some((m) => !isVerified(m)) && <p className="rounded-xl border border-[#ecd9a6] bg-[#fffaf0] p-3 text-sm text-[#5c430c]"><b>รออนุมัติ</b> ยังดูผลและทำรายงานได้ตามปกติ แต่รีเซ็ตรหัสผ่านนักเรียนไม่ได้{verified.can_verify ? " · กด “อนุมัติ” เมื่อแน่ใจว่าเป็นครูของที่นี่จริง" : " จนกว่าเจ้าของหรือผู้ดูแลระบบจะอนุมัติ"}</p>}
 
       {mode === "cards" ? (
         <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">

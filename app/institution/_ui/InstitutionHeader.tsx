@@ -5,7 +5,7 @@ import MenuIcon from "@/components/MenuIcon";
 import styles from "./InstitutionHeader.module.css";
 
 type Action = { label: string; icon: ReactNode; onClick: () => void };
-export default function InstitutionHeader({name,logo,status,description,actions,bannerImage,coverImage,onRename,onEditName}:{name:string;logo:ReactNode;status:string;description:string;actions:Action[];bannerImage?:string|null;coverImage?:string|null;onRename?:(name:string)=>Promise<void>;onEditName?:()=>void}) {
+export default function InstitutionHeader({name,logo,status,description,actions,bannerImage,coverImage,onRename,onEditName,school}:{school?:boolean;name:string;logo:ReactNode;status:string;description:string;actions:Action[];bannerImage?:string|null;coverImage?:string|null;onRename?:(name:string)=>Promise<void>;onEditName?:()=>void}) {
  const [editing,setEditing]=useState(false);
  const [draft,setDraft]=useState(name);
  const [busy,setBusy]=useState(false);
@@ -24,9 +24,9 @@ export default function InstitutionHeader({name,logo,status,description,actions,
   finally{setBusy(false);}
  };
  return <div className={styles.header}>
-  <section className={styles.banner} style={bannerImage?{backgroundImage:`linear-gradient(90deg,#0752b5,transparent),url("${bannerImage}")`}:undefined}>
+  <section className={`${styles.banner} ${school&&!bannerImage?styles.plain:""}`} style={bannerImage?{backgroundImage:`linear-gradient(90deg,#0752b5,transparent),url("${bannerImage}")`}:undefined}>
    <span className={styles.emblem}><MenuIcon name="school"/></span>
-   <div><h2>สถาบันของฉัน</h2><p>จัดการข้อมูลสถาบัน นักกีฬา และการแข่งขัน</p></div>
+   <div><h2>{school?"โรงเรียนของฉัน":"สถาบันของฉัน"}</h2><p>{school?"ดูผลของนักเรียน และทำรายงานส่งโรงเรียน":"จัดการข้อมูลสถาบัน นักกีฬา และการแข่งขัน"}</p></div>
   </section>
   <section className={styles.identity} style={coverImage?{backgroundImage:`linear-gradient(90deg,rgba(255,255,255,.97),rgba(255,255,255,.86)),url("${coverImage}")`}:undefined}>
    <div className={styles.profile}>

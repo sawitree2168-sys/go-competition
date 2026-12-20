@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { setRemember, staffDb } from "@/app/organizer/_lib/staff";
 import { MEMBER_ROLES, authErrorMessage, destinationFor, looksLikeEmail } from "@/lib/auth-routing.mjs";
 import { Field, FormError, FormNote, PasswordField, inputCls } from "@/app/login/_ui/fields";
+import ResendConfirm from "@/app/login/_ui/ResendConfirm";
 import AthleteSignup from "./AthleteSignup";
 
 /** Member sign-up: name, role, institution, e-mail, password. Organiser rights are granted separately by the site owner. */
@@ -21,7 +22,7 @@ export default function SignupForm() {
             className={`min-h-11 rounded-xl px-2 text-[15px] font-semibold ${kind === k ? "bg-[var(--gt-cta)] text-white" : "text-[var(--gt-ink)]"}`}>{l}</button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน ไม่ใช้อีเมล: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "ไม่ต้องเคยแข่ง ไม่ต้องมีโปรไฟล์นักกีฬา · มีบัญชีนักกีฬาอยู่แล้ว ไม่ต้องสมัครใหม่ เข้าสู่ระบบแล้วเพิ่มหน้าที่ได้" : "สมัครด้วยอีเมล สำหรับผู้ปกครองและผู้จัดการแข่งขัน"}</p>
+      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน ไม่ใช้อีเมล: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "ไม่ต้องเคยแข่ง ไม่ต้องมีโปรไฟล์นักกีฬา · มีบัญชีนักกีฬาอยู่แล้ว ไม่ต้องสมัครใหม่ เข้าสู่ระบบแล้วเพิ่มที่ “หน้าที่ของฉัน”" : "สมัครด้วยอีเมล สำหรับผู้ปกครองและผู้จัดการแข่งขัน"}</p>
       <div className="mt-5">{kind === "athlete" ? <AthleteSignup /> : <EmailSignup key={kind} academy={kind === "institution"} />}</div>
       <p className="mt-6 text-center">มีบัญชีแล้ว? <Link href="/login" className="font-bold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบ</Link></p>
     </div>
@@ -91,6 +92,7 @@ function EmailSignup({ academy = false }: { academy?: boolean }) {
       <div className="space-y-4">
         <h2 className="text-2xl font-bold text-[var(--gt-cta)]">✓ รับคำขอสมัครสมาชิกแล้ว</h2>
         <FormNote text={`หากเป็นอีเมลใหม่ ระบบจะส่งลิงก์ยืนยันไปที่ ${checkMail} · ตรวจกล่องจดหมายและ Junk/Spam ${academy ? " กดลิงก์ยืนยันแล้ว ระบบจะพาไปเลือกโรงเรียนหรือสถาบันของคุณ" : " ก่อนเข้าสู่ระบบ"}`} />
+        <ResendConfirm email={checkMail} />
         <Link href="/login?next=/institution" className="gt-cta-btn flex min-h-12 items-center justify-center">ยืนยันอีเมลแล้ว เข้าสู่ระบบ</Link>
       </div>
     );

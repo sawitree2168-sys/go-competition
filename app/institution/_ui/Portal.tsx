@@ -31,7 +31,9 @@ import PageStrip from "@/components/PageStrip";
 import { INSTITUTION_RETURN_KEY } from "@/components/InstitutionReturn";
 
 type Mine = { id: string; name: string; role: "manager" | "teacher"; status: "active" | "pending" };
-type State = { mode:"loading" | "out" | "none" | "ready"; mine:Mine[]; email:string; admin:boolean };
+type State = { mode:"loading" | "out" | "none" | "ready"; mine:Mine[]; email:string; admin:boolean; school?:boolean };
+/** โรงเรียนใช้คำว่า "โรงเรียน" แทน "สถาบัน": ดูจากชื่อ หรือครูที่สมัครแบบครูโรงเรียน */
+const SCHOOL=/โรงเรียน|ร\.ร\.|รร\.|สาธิต|อนุบาล|วิทยา|อัสสัมชัญ|ประถม|มัธยม/;
 const VIEWS:View[] = ["home","results","tracking","live","students","teachers","awards","certificates","stats","reports","apply","settings","guide"];
 const initialView=():View=>{
   if(typeof window==="undefined") return "home";
@@ -50,7 +52,7 @@ export default function Portal(){
     if(!session.session){setState({mode:"out",mine:[],email:"",admin:false});return;}
     const [{data:mine},{data:access}]=await Promise.all([db.rpc("gt_my_academies_v1"),db.rpc("gt_my_access_v1")]);
     const list=(mine??[]) as Mine[];
-    setState({mode:list.length?"ready":"none",mine:list,email:shownName(session.session.user),admin:Boolean(access?.platform_role)});
+    setState({mode:list.length?"ready":"none",mine:list,email:shownName(session.session.user),admin:Boolean(access?.platform_role),school:session.session.user.user_metadata?.teacher_kind==="school"});
     setAcademyId(current=>{const requested=new URLSearchParams(window.location.search).get("academy");return list.some(a=>a.id===current)?current:(list.find(a=>a.id===requested)??list.find(a=>a.status==="active")??list[0])?.id??"";});
   },[]);
   useEffect(()=>{void loadMine();},[loadMine]);
@@ -60,7 +62,7 @@ export default function Portal(){
       <div className="inst-topbar-inner mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-3">
         <Link href="/" className="flex min-w-0 items-center gap-2 font-bold sm:gap-3 sm:text-xl"><img src="/icon.png" width={44} height={44} alt="" aria-hidden="true" className="inst-brand-logo" /><span className="inst-brand-name text-sm tracking-wide sm:text-xl">GO TOURNAMENT</span></Link>
         <nav className="flex items-center gap-1.5 text-sm sm:gap-2">
-          {state.mode==="ready"&&<a href="/institution" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#e9bd55] bg-[#e9bd55] px-3 font-bold text-[#082957]"><MenuIcon name="school" className="h-5 w-5"/><span>หน้าสถาบัน</span></a>}
+          {state.mode==="ready"&&<a href="/institution" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#e9bd55] bg-[#e9bd55] px-3 font-bold text-[#082957]"><MenuIcon name="school" className="h-5 w-5"/><span>{selected&&isSchool(selected.name,state.school)?"หน้าโรงเรียน":"หน้าสถาบัน"}</span></a>}
           <Link href="/tournaments" className="hidden rounded-lg px-3 py-2 hover:bg-white/10 sm:inline">รายการแข่งขัน</Link>
           {state.mode!=="out"&&state.mode!=="loading"&&<button type="button" onClick={async()=>{try{localStorage.removeItem(INSTITUTION_RETURN_KEY);}catch{}await staffDb()?.auth.signOut();location.assign("/");}} className="min-h-11 rounded-lg border border-white/40 px-3">ออกจากระบบ</button>}
         </nav>
@@ -73,12 +75,13 @@ export default function Portal(){
       {(state.mode==="none"||joining)&&<div>
         <Join admin={state.admin} onCancel={joining?()=>setJoining(false):undefined} onJoined={async id=>{setJoining(false);setAcademyId(id);await loadMine();}}/>
       </div>}
-      {state.mode==="ready"&&!joining&&selected&&<InstituteWorkspace academyId={academyId} mine={state.mine} selected={selected} onJoin={()=>setJoining(true)} onRenamed={name=>setState(s=>({...s,mine:s.mine.map(m=>m.id===academyId?{...m,name}:m)}))} />}
+      {state.mode==="ready"&&!joining&&selected&&<InstituteWorkspace academyId={academyId} mine={state.mine} selected={selected} school={isSchool(selected.name,state.school)} onJoin={()=>setJoining(true)} onRenamed={name=>setState(s=>({...s,mine:s.mine.map(m=>m.id===academyId?{...m,name}:m)}))} />}
     </main>
   </div>;
 }
 
-function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyId:string;mine:Mine[];selected:Mine;onJoin:()=>void;onRenamed:(name:string)=>void}){
+const isSchool=(name:string,teacher?:boolean)=>SCHOOL.test(name)||Boolean(teacher&&!name.startsWith("ครูอิสระ"));
+function InstituteWorkspace({academyId,mine,selected,school,onJoin,onRenamed}:{school:boolean;academyId:string;mine:Mine[];selected:Mine;onJoin:()=>void;onRenamed:(name:string)=>void}){
   const [ov,setOv]=useState<Overview|null>(null);
   const [apps,setApps]=useState<Application[]>([]);
   const [error,setError]=useState("");
@@ -143,16 +146,17 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
   const sectionImage=institutionAssetUrl(theme.section_path);
   const heroImage=institutionAssetUrl(theme.hero_path);
   const backgroundImage=institutionAssetUrl(theme.background_path);
+  const title=(m:{id:string;title:string})=>!school?m.title:m.id==="students"?"นักเรียน":m.id==="teachers"?"คุณครู":m.id==="settings"?"ตั้งค่าโรงเรียน":m.title;
   return <div className={`space-y-5 inst-themed ${view==="results"||view==="tracking"?"inst-results-full":""}`} data-institution-color={theme.color} data-section-style={theme.section} data-hero-style={theme.hero} data-background-style={theme.background} style={backgroundImage?{"--inst-custom-background":`url("${backgroundImage}")`} as React.CSSProperties:undefined}>
-    <InstitutionHeader onEditName={access&&(selected.role==="manager"||canCustomize||ov?.access==="admin")?()=>go("settings"):undefined} name={ov?.academy.name??selected.name} status={selected.status==="active"?"✓ เปิดใช้งาน":"รออนุมัติสิทธิ์"} description={workspaceType==="independent_coach"?"พื้นที่ติดตามนักเรียนของครูอิสระ":"สถาบันหมากล้อม · ระบบติดตามนักกีฬาและการแข่งขัน"} bannerImage={sectionImage} coverImage={heroImage}
+    <InstitutionHeader school={school} onEditName={access&&(selected.role==="manager"||canCustomize||ov?.access==="admin")?()=>go("settings"):undefined} name={ov?.academy.name??selected.name} status={selected.status==="active"?"✓ เปิดใช้งาน":"รออนุมัติสิทธิ์"} description={workspaceType==="independent_coach"?"พื้นที่ติดตามนักเรียนของครูอิสระ":school?"โรงเรียน · ติดตามผลการแข่งขันหมากล้อมของนักเรียน":"สถาบันหมากล้อม · ระบบติดตามนักกีฬาและการแข่งขัน"} bannerImage={sectionImage} coverImage={heroImage}
       logo={<div className="relative"><LogoDisplay branding={branding} name={selected.name} className="h-20 w-20 sm:h-28 sm:w-28"/><button type="button" onClick={()=>go("settings","#institution-logo")} aria-label="เปลี่ยนรูปสถาบัน" className="inst-edit-logo">✎</button></div>}
       actions={[
-       {label:"จัดการนักกีฬา (สมาชิก)",icon:<MenuIcon name="entrants"/>,onClick:()=>go("students")},
+       {label:school?"นักเรียนของเรา":"จัดการนักกีฬา (สมาชิก)",icon:<MenuIcon name="entrants"/>,onClick:()=>go("students")},
        {label:"ติดตามการแข่งขันนักเรียน",icon:<MenuIcon name="fan"/>,onClick:()=>go("tracking")},
        {label:"ผลการแข่งขัน",icon:<MenuIcon name="trophy"/>,onClick:()=>go("results")},
-       {label:"ข้อมูลสถาบัน / โลโก้",icon:<MenuIcon name="school"/>,onClick:()=>go("settings")},
+       school?{label:"รายงานส่งโรงเรียน",icon:<MenuIcon name="documents"/>,onClick:()=>go("reports")}:{label:"ข้อมูลสถาบัน / โลโก้",icon:<MenuIcon name="school"/>,onClick:()=>go("settings")},
       ]}/>
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[#bdd2eb] bg-white p-3"><span className="text-sm font-semibold text-[#164476]">{workspaceType==="independent_coach"?"พื้นที่ติดตามนักเรียนของครูอิสระ":"สถาบันและครูสามารถใช้คนละบัญชีได้"}</span><button type="button" onClick={onJoin} className="min-h-11 rounded-xl border-2 border-[#e4b64f] bg-[#fff7df] px-4 text-sm font-black text-[#76510b]">+ เพิ่มสถาบัน / เปิดพื้นที่ครูอิสระ</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[#bdd2eb] bg-white p-3"><span className="text-sm font-semibold text-[#164476]">{workspaceType==="independent_coach"?"พื้นที่ติดตามนักเรียนของครูอิสระ":school?"ดูแลหลายโรงเรียนหรือสถาบันได้ในบัญชีเดียว":"สถาบันและครูสามารถใช้คนละบัญชีได้"}</span><button type="button" onClick={onJoin} className="min-h-11 rounded-xl border-2 border-[#e4b64f] bg-[#fff7df] px-4 text-sm font-black text-[#76510b]">+ เพิ่มโรงเรียน / สถาบัน</button></div>
     {mine.length>1&&<div className="rounded-xl border border-[#bdcfe8] bg-white p-3">
       <label className="mr-3 text-sm font-semibold" htmlFor="academy-select">สถาบันของฉัน</label>
       <select id="academy-select" className={selectCls} value={academyId} onChange={e=>location.assign(`/institution?academy=${encodeURIComponent(e.target.value)}`)}>{mine.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
@@ -164,16 +168,16 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
         <span className="text-2xl" aria-hidden="true">⌂</span><span>ภาพรวม</span>
       </button>
       {MENU.map(m=><button key={m.id} type="button" onClick={()=>go(m.id)} aria-current={view===m.id?"page":undefined} className={navClass(view===m.id)}>
-        <span className="h-7 w-7 text-[#bd8c27]">{ICONS[m.id]}</span><span>{m.title}</span>
+        <span className="h-7 w-7 text-[#bd8c27]">{ICONS[m.id]}</span><span>{title(m)}</span>
       </button>)}
     </nav>
     </aside>
     <div className="inst-workspace-main space-y-5">
-    {view!=="home"&&view!=="results"&&view!=="tracking"&&<div className="flex items-center gap-2 text-sm"><button type="button" onClick={()=>go("home")} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#bcd1eb] bg-white px-3 font-bold text-[#0b4f9e]">← ภาพรวมสถาบัน</button><span className="text-[#5b6f88]">› {MENU.find(m=>m.id===view)?.title??""}</span></div>}
-    {ov?.access==="pending"&&<p role="status" className="rounded-xl border-2 border-[#d6a331] bg-[#fff7df] p-4 text-base font-medium text-[#704d10]">รับคำขอเข้าร่วมสถาบันแล้ว · รอผู้จัดการ GO MASTER อนุมัติสิทธิ์ก่อนจึงจะเพิ่มนักกีฬา สมัครแข่งขัน หรือแก้ไขโลโก้ได้ กรุณาให้ผู้จัดการที่มีสิทธิ์เปิดเมนู “เจ้าของและครู” เพื่อตรวจคำขอ</p>}
+    {view!=="home"&&view!=="results"&&view!=="tracking"&&<div className="flex items-center gap-2 text-sm"><button type="button" onClick={()=>go("home")} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border-2 border-[#bcd1eb] bg-white px-3 font-bold text-[#0b4f9e]">← {school?"ภาพรวมโรงเรียน":"ภาพรวมสถาบัน"}</button><span className="text-[#5b6f88]">› {MENU.filter(m=>m.id===view).map(title)}</span></div>}
+    {ov?.access==="pending"&&<p role="status" className="rounded-xl border-2 border-[#d6a331] bg-[#fff7df] p-4 text-base font-medium text-[#704d10]">รับคำขอเข้าร่วมสถาบันแล้ว · รอเจ้าของสถาบันอนุมัติสิทธิ์ก่อนจึงจะเพิ่มนักกีฬา สมัครแข่งขัน หรือแก้ไขโลโก้ได้ กรุณาให้ผู้จัดการที่มีสิทธิ์เปิดเมนู “เจ้าของและครู” เพื่อตรวจคำขอ</p>}
     {!ov?<div className="rounded-xl border border-[#bfd1eb] bg-white p-8 text-center" role={error?"alert":"status"}>{error||"กำลังโหลดข้อมูลสถาบัน…"}</div>:<div className="space-y-5">
       {view==="results"&&<InstitutionResults name={ov.academy.name} academyId={academyId} students={ov.students} records={ov.records} onBack={()=>go("home")}/>}
-      {view==="home"&&<Home ov={ov} records={filtered} track={tracking} apps={apps} filters={filters} go={go}/>}
+      {view==="home"&&<Home school={school} ov={ov} records={filtered} track={tracking} apps={apps} filters={filters} go={go}/>}
       {view==="tracking"&&<InstitutionFan ov={ov} onBack={()=>go("home")}/>}
       {view==="live"&&<LiveBoard ov={ov}/>}
       {view==="teachers"&&<AcademyTeam academyId={academyId}/>}
@@ -188,7 +192,7 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
       {view==="apply"&&<Apply ov={ov} apps={apps} canEdit={access} reload={load}/>}
       {view==="apply"&&<FeeReceipts academyId={academyId}/>}
       {view==="settings"&&<section className="space-y-4 rounded-[22px] border-[3px] border-[#b7d0ee] bg-white p-4 sm:p-6">
-        <h2 className="border-b-[3px] border-[#d5a42c] pb-3 text-xl font-semibold text-[#103e83] sm:text-2xl">ข้อมูลสถาบันและโลโก้</h2>
+        <h2 className="border-b-[3px] border-[#d5a42c] pb-3 text-xl font-semibold text-[#103e83] sm:text-2xl">{school?"ข้อมูลโรงเรียนและโลโก้":"ข้อมูลสถาบันและโลโก้"}</h2>
         {!access?<div role="status" className="space-y-3 rounded-xl border-2 border-[#d9aa3e] bg-[#fff8e6] p-4 text-base text-[#624710]">
           <p className="text-lg font-semibold">บัญชีนี้ยังรออนุมัติสิทธิ์สถาบัน</p>
           <p>ขณะนี้สามารถดูข้อมูลและติดตามการแข่งขันได้ แต่ยังเปลี่ยนโลโก้หรือแก้ไขข้อมูลสถาบันไม่ได้</p>

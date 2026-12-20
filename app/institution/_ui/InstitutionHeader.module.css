@@ -43,3 +43,9 @@
 @media (min-width: 1024px) {
   .banner { height: clamp(300px, 28vw, 384px); aspect-ratio: auto; }
 }
+
+/* โรงเรียน: ไม่มีภาพหัว "สถาบันหมากล้อม" ใช้แถบน้ำเงินกับข้อความแทน */
+.banner.plain{height:auto;min-height:88px;aspect-ratio:auto;display:flex;padding:14px 18px;background:linear-gradient(110deg,#0a56bd,#083f93 60%,#052a68)!important}
+.banner.plain>*{position:static;width:auto;height:auto;margin:0;clip:auto;clip-path:none;overflow:visible;opacity:1}
+.banner.plain>.emblem{display:grid;width:52px;height:56px}
+.banner.plain p{font-size:15px;max-width:none;white-space:normal}

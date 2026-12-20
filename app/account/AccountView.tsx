@@ -142,7 +142,7 @@ export default function AccountView() {
       {question?.status === "open" && <div className="pb-5"><IdentityAsk question={question} /></div>}
       {me.athlete ? (
         <MyAthleteProfile athlete={me.athlete} details={details?.athleteId === me.athlete.id ? details : null}
-          roles={["นักกีฬา",
+          below={roles} roles={["นักกีฬา",
             ...(me.referee.length > 0 && me.easy?.kind !== "referee" ? ["กรรมการ"] : []),
             ...(me.events.length > 0 ? ["แอดมินจับคู่ประจำงาน"] : []),
             ...new Set([...(details?.athleteId === me.athlete.id ? details.academies : []), ...(me.institution ? [me.institution] : [])])]} />
@@ -157,7 +157,6 @@ export default function AccountView() {
         </p>
         {displayEmail && <p className="mt-2 text-sm text-[var(--gt-muted)]">{displayEmail}</p>}
       </section>}
-      {me.athlete && roles}
       <MyNotifications />
       {question && question.status !== "open" && <IdentityAsk question={question} />}
       {me.athlete && <NameEditor onSaved={(name) => setMe((m) => (m && typeof m === "object" && m.athlete ? { ...m, name, athlete: { ...m.athlete, name } } : m))} />}
@@ -218,14 +217,14 @@ export default function AccountView() {
   );
 }
 
-function MyAthleteProfile({ athlete, details, roles }: { athlete: Athlete; details: AthleteDetails | null; roles: string[] }) {
+function MyAthleteProfile({ athlete, details, roles, below }: { below: React.ReactNode; athlete: Athlete; details: AthleteDetails | null; roles: string[] }) {
   const history = details?.history;
   const publicHistory = history && /^GO[0-9-]{6,24}$/.test(athlete.go_id) ? `/athletes/history/${athlete.go_id}` : null;
   const competitionProfile = athlete.has_profile ? `/athletes/${athlete.id}` : null;
   const historyHref = publicHistory ?? competitionProfile;
   return (
     <div className="space-y-3 sm:space-y-4">
-      <ProfileV3 athlete={athlete} details={details} roles={roles} school={details ? details.school : undefined} />
+      <ProfileV3 athlete={athlete} details={details} roles={roles} school={details ? details.school : undefined} below={below} />
       <Link href="/my-applications" className="gt-outline-btn inline-flex min-h-11 items-center px-4">สถานะการสมัคร</Link>
       {details && !historyHref && <p className="px-1 text-sm text-[var(--gt-muted)]">ยังไม่มีประวัติที่แสดงได้ ผลอาจอยู่ระหว่างตรวจสอบหรือยังไม่ได้เชื่อมกับรหัส GO นี้ · <Link href="/login/guide#athlete-profile-help" className="font-semibold text-[var(--gt-brand)] underline">ดูวิธีตรวจสอบ</Link></p>}
       <div className="flex flex-wrap gap-x-4 text-sm font-semibold text-[var(--gt-brand)]">

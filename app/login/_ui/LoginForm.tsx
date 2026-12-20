@@ -8,6 +8,7 @@ import { readSavedMode, rememberedDestination } from "@/lib/modes.mjs";
 import { callEasy } from "@/lib/easy-auth.mjs";
 import { Field, FormError, GoogleLogo, PasswordField, inputCls } from "./fields";
 import WhoAreYou from "@/components/WhoAreYou";
+import ResendConfirm from "./ResendConfirm";
 import Welcome from "./Welcome";
 
 /** Google button appears once the provider is switched on in Supabase and this flag is set on Vercel. */
@@ -33,6 +34,7 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
   const [remember, setRem] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState("");
   const [pending, setPending] = useState<Pending | null>(null);
   const [academy, setAcademy] = useState("");
   const [signed, setSigned] = useState<Signed | null>(null);
@@ -59,7 +61,7 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    setError(""); setUnconfirmed("");
     const db = staffDb();
     if (!db) return setError("ระบบยังไม่พร้อม กรุณาลองใหม่ภายหลัง");
     const who = (picked?.value ?? id).trim();
@@ -69,7 +71,7 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
       setRemember(remember);
       if (looksLikeEmail(who)) {
         const { error: err } = await db.auth.signInWithPassword({ email: who, password });
-        if (err) { setError(authErrorMessage(err.message)); return; }
+        if (err) { setError(authErrorMessage(err.message)); if (/not confirmed/i.test(err.message)) setUnconfirmed(who); return; }
         await goOn();
         return;
       }
@@ -152,6 +154,7 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
           <Link href="/login/forgot" className="font-semibold text-[var(--gt-cta)] underline underline-offset-2">ลืมรหัสผ่าน?</Link>
         </div>
         <FormError text={error} />
+        {unconfirmed && <ResendConfirm key={unconfirmed} email={unconfirmed} />}
         <button type="submit" disabled={busy} className="gt-cta-btn flex min-h-[3.25rem] w-full items-center justify-center text-[19px] disabled:opacity-60">
           {busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}
         </button>

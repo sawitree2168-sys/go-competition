@@ -1,6 +1,7 @@
 "use client";
 import InstitutionGuide from "./InstitutionGuide";
 import Link from "next/link";
+import ResendConfirm from "@/app/login/_ui/ResendConfirm";
 import { callEasy } from "@/lib/easy-auth.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { staffDb, setRemember } from "@/app/organizer/_lib/staff";
@@ -11,6 +12,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
   const [visible,setVisible]=useState(false);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [unconfirmed,setUnconfirmed]=useState("");
   const [institutes,setInstitutes]=useState<string[]>([]);
   const [listOpen,setListOpen]=useState(false);
   const [picked,setPicked]=useState("");
@@ -33,7 +35,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
   const submit=async(e:React.FormEvent)=>{
     e.preventDefault();
     if(busy)return;
-    setError("");
+    setError("");setUnconfirmed("");
     const db=staffDb();
     if(!db){setError("ระบบยังไม่พร้อมใช้งาน กรุณาลองใหม่");return;}
     if(!user.trim()||!password){setError("กรุณากรอกชื่อผู้ใช้และรหัสผ่าน");return;}
@@ -43,7 +45,8 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
       const name=/^go\s*master$/i.test(user.trim())?"gomaster":user.trim().toLowerCase();
       if(name.includes("@")){
         const {error:err}=await db.auth.signInWithPassword({email:name,password});
-        if(err)throw Error("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+        if(err&&/not confirmed/i.test(err.message)){setUnconfirmed(name);throw Error("ยังไม่ได้ยืนยันอีเมล กรุณากดลิงก์ยืนยันในอีเมลที่ได้รับ");}
+        if(err)throw Error("อีเมลหรือรหัสผ่านไม่ถูกต้อง");
       }else{
         if(name.length<2||name.length>160){setError("กรุณากรอกชื่อสถาบัน ชื่อผู้ใช้ หรืออีเมล");return;}
         const central=await callEasy("login",{identifier:user.trim(),password});
@@ -83,13 +86,13 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
         <p className="mt-1"><b>มีบัญชีนักกีฬาอยู่แล้ว</b> ใช้บัญชีนั้นได้เลย ไม่ต้องสมัครใหม่</p>
       </div>
       <div className="relative">
-        <label htmlFor="institute-user" className="block text-base font-semibold">สถาบัน / ชื่อผู้ใช้</label>
+        <label htmlFor="institute-user" className="block text-base font-semibold">อีเมล / ชื่อนักกีฬา / รหัส GO / ชื่อสถาบัน</label>
         <div className="mt-2 flex overflow-hidden rounded-xl border-2 border-[#acc5e7] bg-white focus-within:border-[#1e72d4]">
           <input id="institute-user" role="combobox" aria-expanded={listOpen} aria-controls="institute-list" aria-autocomplete="list"
             autoComplete="username" autoCapitalize="none" spellCheck={false} value={user}
             onChange={e=>{setUser(e.target.value);setPicked("");setListOpen(true);}}
-            onFocus={()=>setListOpen(true)} onBlur={()=>setTimeout(()=>setListOpen(false),150)}
-            placeholder="แตะเพื่อเลือกสถาบัน หรือพิมพ์ชื่อผู้ใช้" className="min-h-14 min-w-0 flex-1 px-4 text-lg text-[#133b70]" />
+            onFocus={()=>setListOpen(!!user.trim())} onBlur={()=>setTimeout(()=>setListOpen(false),150)}
+            placeholder="พิมพ์ หรือแตะ ▼ เลือกสถาบัน" className="min-h-14 min-w-0 flex-1 px-4 text-lg text-[#133b70]" />
           <button type="button" aria-label="เปิดรายชื่อสถาบัน" onMouseDown={e=>e.preventDefault()} onClick={()=>setListOpen(v=>!v)}
             className="min-w-14 border-l-2 border-[#d4e2f3] px-3 text-xl text-[#155eae]">{listOpen?"▲":"▼"}</button>
         </div>
@@ -100,9 +103,9 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
             onMouseDown={e=>e.preventDefault()} onClick={()=>pick(n)}
             className={`flex min-h-12 w-full items-center gap-3 border-b border-[#eef3fa] px-4 py-2 text-left text-base text-[#133b70] hover:bg-[#edf5ff] ${picked===n?"bg-[#fff6dc] font-bold":""}`}>
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#0a62cf] text-sm font-bold text-white">{n.slice(0,1).toUpperCase()}</span>{n}</button>)
-          :<p className="px-4 py-3 text-sm text-[#4e6282]">ไม่พบชื่อสถาบันนี้ · ถ้าเป็นครู พิมพ์ชื่อผู้ใช้หรืออีเมลของตัวเองต่อได้เลย</p>}
+          :<p className="px-4 py-3 text-sm text-[#4e6282]">ไม่พบชื่อสถาบันนี้ · ถ้าเป็นครู พิมพ์ต่อได้เลย</p>}
         </div>}
-        <p className="mt-2 text-sm text-[#4e6282]">{picked?`เลือกแล้ว: ${picked} · กรอกรหัสผ่านด้านล่าง`:"เจ้าของสถาบัน: เลือกชื่อสถาบันจากรายการ · ครู: พิมพ์ชื่อผู้ใช้หรืออีเมลของตัวเอง"}</p>
+        <p className="mt-2 text-sm text-[#4e6282]">{picked?`เลือกแล้ว: ${picked} · กรอกรหัสผ่านด้านล่าง`:"ครู: อีเมลที่สมัคร หรือชื่อ/รหัส GO ของบัญชีนักกีฬา · เจ้าของ: ชื่อสถาบัน"}</p>
       </div>
       <label className="block text-base font-semibold">รหัสผ่าน
         <span className="mt-2 flex overflow-hidden rounded-xl border-2 border-[#acc5e7] bg-white focus-within:border-[#1e72d4]">
@@ -112,6 +115,7 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
         </span>
       </label>
       {error&&<p role="alert" className="rounded-lg border border-[#f0a8a8] bg-[#fff0f0] p-3 text-sm text-[#a32121]">{error}</p>}
+      {unconfirmed&&<ResendConfirm key={unconfirmed} email={unconfirmed}/>}
       <button type="submit" disabled={busy} className="min-h-14 w-full rounded-xl border-b-4 border-[#e6b651] bg-[#0a62cf] px-5 text-lg font-bold text-white disabled:opacity-60">{busy?"กำลังตรวจสอบ…":"เข้าสู่ระบบ"}</button>
       <Link href="/signup?type=school" className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[#0a62cf] bg-white px-3 text-center font-bold text-[#0a4da5]">ยังไม่มีบัญชี สมัครที่นี่</Link>
       <Link href="/institution/preview" className="flex min-h-12 w-full items-center justify-center rounded-xl border-2 border-[#dfb04d] bg-[#fff6dc] px-3 text-center font-bold text-[#69450d]">👁 ดูตัวอย่างหน้าสถาบันทันที (ไม่ต้องใช้รหัสผ่าน)</Link>

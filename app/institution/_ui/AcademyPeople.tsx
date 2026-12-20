@@ -32,7 +32,7 @@ export function AcademyStaff({academyId,students=[]}:{academyId:string;students?
  }
  return <section className="gt-card space-y-4 border-2 border-[#b7cde9] p-4 sm:p-5">
    <h2 className="text-lg font-bold">รับครูเข้าสถาบันและเชื่อมนักเรียน</h2>
-   <p className="text-sm text-[#4d6382]">เจ้าของสถาบันจัดการเองได้ ไม่ต้องรอแอดมินเว็บไซต์ · ครูที่ไม่มีประวัติแข่งหมากล้อม สมัครไอดีครูที่หน้าเข้าสู่ระบบ (เลือก “ครูในสถาบัน” แล้วเลือกสถาบันนี้) จากนั้นเจ้าของกดอนุมัติที่นี่</p>
+   <p className="text-sm text-[#4d6382]">เจ้าของสถาบันจัดการเองได้ ไม่ต้องรอแอดมินเว็บไซต์ · ให้ครูสมัครบัญชีของตัวเองที่หน้าเข้าสู่ระบบครู แล้วเลือกชื่อนี้ ครูเข้าใช้ได้ทันที จากนั้นเจ้าของกด “อนุมัติ” ด้านบนเพื่อให้รีเซ็ตรหัสนักเรียนได้</p>
    {requests.length>0&&<div className="space-y-2 rounded-xl border-2 border-[#f0cd79] bg-[#fffaf0] p-3">
     <h3 className="font-bold">คำขอเข้าร่วมสถาบัน ({requests.length})</h3>
     {requests.map(item=><div key={item.user_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e8d8b1] bg-white p-3">

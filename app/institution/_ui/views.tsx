@@ -19,7 +19,7 @@ const byId = (ov: Overview) => new Map(ov.students.map((s) => [s.id, s]));
 
 /* ------------------------------------------------------------- overview */
 
-export function Home({ ov, records, track, apps, filters, go }: { ov: Overview; records: Rec[]; track: Track[]; apps: Application[]; go: (v: View) => void } & F) {
+export function Home({ ov, records, track, apps, filters, go, school }: { school?: boolean; ov: Overview; records: Rec[]; track: Track[]; apps: Application[]; go: (v: View) => void } & F) {
   const t = totals(records, ov.students);
   const [openStudent,setOpenStudent] = useOpenStudent();
   const report = studentReport(records, ov.students).filter((r) => r.latest).slice(0, 3);
@@ -44,7 +44,7 @@ export function Home({ ov, records, track, apps, filters, go }: { ov: Overview; 
   if(chosenStudent) return <StudentPanel academyId={ov.academy.id} academyName={ov.academy.name} student={chosenStudent} records={ov.records} rank={null} onClose={()=>setOpenStudent(null)}/>;
   return (
     <div className="relative z-10 space-y-5">
-      <SectionTitle right={filters}>ภาพรวมสถาบัน</SectionTitle>
+      <SectionTitle right={filters}>{school ? "ภาพรวมโรงเรียน" : "ภาพรวมสถาบัน"}</SectionTitle>
       <div className="inst-summary-grid">
         <Tile icon={ICONS.students} n={t.students} unit="นักกีฬา" />
         <Tile icon={ICONS.live} n={new Set(track.filter(x=>x.outcome==="pending").map(x=>x.athlete_id)).size} unit="รอผลแข่งขัน" />
@@ -54,7 +54,7 @@ export function Home({ ov, records, track, apps, filters, go }: { ov: Overview; 
       </div>
       <button type="button" onClick={()=>go("guide")} className="flex min-h-[68px] w-full items-center gap-3.5 rounded-2xl border-2 border-[#b8d0ed] bg-white px-4 py-3 text-left hover:bg-[#f4f8ff]">
         <span className="h-8 w-8 shrink-0 text-[#b9862a]" aria-hidden="true">{ICONS.guide}</span>
-        <span className="min-w-0 flex-1"><b className="block text-base text-[#0b2d66]">หน้าสถาบันทำอะไรได้บ้าง</b><span className="block text-sm text-[#4c5f7d]">ดูวิธีทำทีละขั้น ตั้งแต่เพิ่มนักเรียนจนถึงใบประกาศ</span></span><span aria-hidden="true" className="text-2xl text-[#0b57c4]">›</span>
+        <span className="min-w-0 flex-1"><b className="block text-base text-[#0b2d66]">{school ? "หน้าโรงเรียนทำอะไรได้บ้าง" : "หน้าสถาบันทำอะไรได้บ้าง"}</b><span className="block text-sm text-[#4c5f7d]">ดูวิธีทำทีละขั้น ตั้งแต่เพิ่มนักเรียนจนถึงใบประกาศ</span></span><span aria-hidden="true" className="text-2xl text-[#0b57c4]">›</span>
       </button>
       <button type="button" onClick={()=>go("reports")} className="flex min-h-[68px] w-full items-center gap-3.5 rounded-2xl border-2 border-[#b8d0ed] bg-white px-4 py-3 text-left hover:bg-[#f4f8ff]">
         <span className="h-8 w-8 shrink-0 text-[#b9862a]" aria-hidden="true">{ICONS.reports}</span>
@@ -116,7 +116,7 @@ export function Home({ ov, records, track, apps, filters, go }: { ov: Overview; 
 
       <a href={`/institutions/${ov.academy.id}`} className="gt-card flex items-center gap-3 border-2 border-[#e9bd55] p-4 hover:bg-[#fffaf0]">
         <span className="text-3xl" aria-hidden="true">🏫</span>
-        <span className="min-w-0 flex-1"><b className="block">หน้าสถาบันสาธารณะ</b><span className="text-sm text-[var(--gt-muted)]">โลโก้ เหรียญรางวัล และผลงานล่าสุด · ส่งให้ผู้ปกครองใหม่ดูได้</span></span>
+        <span className="min-w-0 flex-1"><b className="block">{school ? "หน้าโรงเรียนสาธารณะ" : "หน้าสถาบันสาธารณะ"}</b><span className="text-sm text-[var(--gt-muted)]">โลโก้ เหรียญรางวัล และผลงานล่าสุด · ส่งให้ผู้ปกครองใหม่ดูได้</span></span>
         <span className="font-black text-[var(--gt-cta)]" aria-hidden="true">›</span>
       </a>
 

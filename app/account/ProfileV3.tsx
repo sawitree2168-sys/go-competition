@@ -17,7 +17,7 @@ export type V3Details = { photo: string | null; rank: string | null; history: Hi
 
 type Item = { label: string; sub?: string; href: string | null; icon: V3IconName };
 
-export default function ProfileV3({ athlete, details, roles, school: schoolProp }: { athlete: V3Athlete; details: V3Details; roles: string[]; school?: string | null }) {
+export default function ProfileV3({ athlete, details, roles, school: schoolProp, below }: { below?: React.ReactNode; athlete: V3Athlete; details: V3Details; roles: string[]; school?: string | null }) {
   const school = schoolProp ?? null;
   const rank = details?.rank || athlete.rank;
   const history = details?.history ?? null;
@@ -84,6 +84,7 @@ export default function ProfileV3({ athlete, details, roles, school: schoolProp 
         </svg>
       </div>
 
+      {below && <div className="px-3 pb-3 pt-1 sm:px-5">{below}</div>}
       <div className="v3-body">
         <nav className="v3-side" aria-label="ทางลัดนักกีฬา">
           <span className="v3-side-on"><V3Icon name="person" />โปรไฟล์นักกีฬา</span>
