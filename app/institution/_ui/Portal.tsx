@@ -21,6 +21,7 @@ import InstituteLogin from "./InstituteLogin";
 import { AcademyStaff } from "./AcademyPeople";
 import AcademyTeam from "./AcademyTeam";
 import LiveBoard from "./LiveBoard";
+import InstitutionGuide from "./InstitutionGuide";
 import CertificateCenter from "./CertificateCenter";
 import LogoEditor,{LogoDisplay,type Branding} from "./LogoEditor";
 import {DEFAULT_THEME,institutionAssetUrl,type InstituteTheme} from "./ThemeEditor";
@@ -29,7 +30,7 @@ import { INSTITUTION_RETURN_KEY } from "@/components/InstitutionReturn";
 
 type Mine = { id: string; name: string; role: "manager" | "teacher"; status: "active" | "pending" };
 type State = { mode:"loading" | "out" | "none" | "ready"; mine:Mine[]; email:string; admin:boolean };
-const VIEWS:View[] = ["home","results","tracking","live","students","teachers","awards","certificates","stats","reports","apply","settings"];
+const VIEWS:View[] = ["home","results","tracking","live","students","teachers","awards","certificates","stats","reports","apply","settings","guide"];
 const initialView=():View=>{
   if(typeof window==="undefined") return "home";
   const value=new URLSearchParams(location.search).get("v") as View;
@@ -177,6 +178,7 @@ function InstituteWorkspace({academyId,mine,selected,onJoin,onRenamed}:{academyI
       {view==="students"&&<Students ov={ov} canEdit={access} reload={load} workspaceType={workspaceType}/>}
       {view==="awards"&&<Awards ov={ov} records={filtered} filters={filters} go={go}/>}
       {view==="certificates"&&<CertificateCenter key={academyId} academyId={academyId} academyName={ov.academy.name}/>}
+      {view==="guide"&&<InstitutionGuide go={go}/>}
       {view==="stats"&&<Stats ov={ov} records={filtered} filters={filters}/>}
       {view==="reports"&&<Reports ov={ov} records={filtered} filters={filters}/>}
       {view==="apply"&&<Apply ov={ov} apps={apps} canEdit={access} reload={load}/>}

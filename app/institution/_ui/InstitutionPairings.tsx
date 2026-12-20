@@ -48,6 +48,7 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
  const members=useMemo(()=>new Set(memberIds),[memberIds]);
  const divisions=useMemo(()=>data.divisions.filter(d=>scoped.participants.some(p=>p.divisionId===d.division.id)||d.matches.some(m=>members.has(m.black_athlete_id)||members.has(m.white_athlete_id))||d.byes.some(b=>members.has(b.athlete_id))),[data.divisions,scoped.participants,members]);
  const visible=useMemo(()=>divisionId?divisions.filter(d=>d.division.id===divisionId):divisions,[divisions,divisionId]);
+ const withdrawn=useMemo(()=>new Set(data.divisions.flatMap(d=>d.standings.filter(x=>x.withdrawn).map(x=>`${d.division.id}:${x.athlete_id}`))),[data.divisions]);
  const current=data.event?.id===eventId;
  const tracked=useMemo(()=>trackStudents(visible,scoped.participants,members),[visible,scoped.participants,members]);
  return <div className="competition-page cd-dashboard space-y-4">
@@ -59,7 +60,7 @@ export default function InstitutionPairings({initial,scope,sample=false}:{initia
    </div>
    {error&&<p role="alert" className="rounded-xl border border-[#d5ad42] bg-white p-3">{error}<button type="button" className="ml-3 min-h-11 rounded-lg border px-3" onClick={()=>setRetry(n=>n+1)}>ลองใหม่</button></p>}
    {!current?<p role="status">{loading?"กำลังโหลดรายการแข่งขัน…":"รอโหลดข้อมูลรายการแข่งขันที่เลือก"}</p>:<>
-     <p className="text-sm text-[#496989]">{data.event?.title} · {sample?"รายชื่อสำหรับโครงสร้างตัวอย่าง":"นักกีฬาในสังกัดที่มีรายชื่อ"} {sample?scope.students.length:new Set(scoped.participants.map(p=>p.athleteId??fanName(p.name))).size} คน · {divisions.length} รุ่น · ตรวจข้อมูล {new Date(data.checkedAt).toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"})} น.</p>
+     <p className="text-sm text-[#496989]">{data.event?.title} · {sample?"รายชื่อสำหรับโครงสร้างตัวอย่าง":"นักกีฬาในสังกัดที่มีรายชื่อ"} {sample?scope.students.length:new Set(scoped.participants.filter(p=>!withdrawn.has(`${p.divisionId}:${p.athleteId}`)).map(p=>p.athleteId??fanName(p.name))).size} คน · {divisions.length} รุ่น · ตรวจข้อมูล {new Date(data.checkedAt).toLocaleTimeString("th-TH",{timeZone:"Asia/Bangkok",hour:"2-digit",minute:"2-digit"})} น.</p>
      {!sample&&visible.length>0&&<div role="group" aria-label="มุมมองการติดตาม" className="grid grid-cols-3 gap-1 rounded-xl border-2 border-[#b8d0ed] bg-white p-1">
        {([["wall","☷ ตารางวอลิส"],["cards","▦ แบบการ์ด"],["tables","โต๊ะและคู่แข่ง"]] as const).map(([v,label])=><button key={v} type="button" aria-pressed={view===v} onClick={()=>setView(v)} className={`min-h-12 rounded-lg px-1 text-sm font-semibold sm:text-base ${view===v?"bg-[#0b60c3] text-white":"text-[#235080] hover:bg-[#e8f2ff]"}`}>{label}</button>)}
      </div>}

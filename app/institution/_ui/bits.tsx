@@ -25,7 +25,7 @@ export type Application = {
   id: string; name: string; rank: string; athlete_id: string | null; tournament_id: string; title: string; date: string | null;
   division: string; fee: number | string | null; status: "pending" | "approved" | "rejected"; payment: string | null; created_at: string; reference: string;
 };
-export type View = "home" | "results" | "students" | "teachers" | "tracking" | "live" | "awards" | "certificates" | "stats" | "reports" | "apply" | "settings";
+export type View = "home" | "results" | "students" | "teachers" | "tracking" | "live" | "awards" | "certificates" | "stats" | "reports" | "apply" | "settings" | "guide";
 
 const P = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 export const ICONS: Record<Exclude<View, "home">, React.ReactNode> = {
@@ -36,6 +36,7 @@ export const ICONS: Record<Exclude<View, "home">, React.ReactNode> = {
   tracking: <svg viewBox="0 0 24 24" aria-hidden="true" {...P}><rect x="3" y="4.5" width="18" height="16.5" rx="2.5" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4" /><path d="M7 13h.01M12 13h.01M17 13h.01M7 17h.01M12 17h.01M17 17h.01" strokeWidth="2.6" /></svg>,
   awards: <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f5b52e" d="M7 3h10v5.5a5 5 0 0 1-10 0Z" /><path fill="none" stroke="#f5b52e" strokeWidth="2" d="M7 5H3.5v1.5A3.5 3.5 0 0 0 7 10m10-5h3.5v1.5A3.5 3.5 0 0 1 17 10" /><path fill="#e09a12" d="M10.5 13h3v3.5h-3z" /><path fill="#f5b52e" d="M7.5 17h9l1 4h-11z" /></svg>,
   certificates: <svg viewBox="0 0 24 24" aria-hidden="true" {...P}><path d="M14 18H4.5A1.5 1.5 0 0 1 3 16.500V5.500A1.500 1.500 0 0 1 4.500 4h15A1.500 1.500 0 0 1 21 5.500v5M7 8.500h10M7 12h5"/><circle cx="17.500" cy="15" r="3"/><path d="m15.800 17.500-.8 4 2.500-1.400 2.500 1.400-.8-4"/></svg>,
+  guide: <svg viewBox="0 0 24 24" aria-hidden="true" {...P}><circle cx="12" cy="12" r="9.500"/><path d="M9.300 9.300a2.800 2.800 0 1 1 4.100 2.500c-.9.500-1.400 1-1.400 2M12 17h.01"/></svg>,
   live: <svg viewBox="0 0 24 24" aria-hidden="true" {...P}><rect x="2.5" y="4" width="19" height="13" rx="2" /><path d="M8 21h8M12 17v4" /><circle cx="7" cy="10.5" r="1.6" fill="currentColor" /><path d="M10.5 9h7M10.5 12h5" /></svg>,
   stats: <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="3" y="13" width="4.2" height="8" rx="1" /><rect x="9.9" y="8" width="4.2" height="13" rx="1" /><rect x="16.8" y="3" width="4.2" height="18" rx="1" /></svg>,
   reports: <svg viewBox="0 0 24 24" aria-hidden="true" {...P}><path d="M6 2.5h8l5 5V20a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V4a1.5 1.5 0 0 1 1-1.5Z" /><path d="M14 2.5V8h5M8.5 12.5h7M8.5 16h7" /></svg>,
@@ -43,6 +44,7 @@ export const ICONS: Record<Exclude<View, "home">, React.ReactNode> = {
 };
 
 export const MENU: { id: Exclude<View, "home">; title: string; sub: string; tone?: string }[] = [
+  { id: "guide", title: "วิธีใช้", sub: "หน้าสถาบันทำอะไรได้บ้าง" },
   { id: "students", title: "นักกีฬา", sub: "รายชื่อและระดับฝีมือ" },
   { id: "teachers", title: "เจ้าของและครู", sub: "เจ้าของหลายคน ครู และผลงาน" },
   { id: "tracking", title: "ติดตามการแข่งขัน", sub: "นักเรียน รอบ โต๊ะ และคู่แข่ง" },

@@ -16,23 +16,30 @@ import {friendshipAward} from "@/lib/competition-day.mjs";
 type PrizeBoard={test:boolean;divisions:{id:string;friendship:boolean;groups:{pool:string|null;confirmed:boolean;places:{place:number;winner:{athlete_id:string}|null}[]}[]}[]};
 type WallRowMedal="gold"|"silver"|"bronze"|null;
 type Thresholds=Record<string,{award_scheme:string|null;friendship_gold_min_wins:number|null;friendship_silver_min_wins:number|null;friendship_bronze_min_wins:number|null}>;
+/** Newest events first, a few at a time: every past event loads its own wall list. */
+const PAGE=5;
 const MEDAL={gold:"🥇 เหรียญทอง",silver:"🥈 เหรียญเงิน",bronze:"🥉 เหรียญทองแดง"} as const;
 
 export default function InstitutionResults({name,academyId,students,records,onBack,sample=false}:{name:string;academyId?:string|null;students:Student[];records:Rec[];onBack:()=>void;sample?:boolean}) {
  const page=useRef<HTMLElement>(null);const content=useRef<HTMLDivElement>(null);
  const [mode,setMode]=useState<"cards"|"table">("table");const [query,setQuery]=useState("");const [event,setEvent]=useState("");const [year,setYear]=useState("");const [busy,setBusy]=useState("");const [note,setNote]=useState("");
  const [division,setDivision]=useState("");
- const [scope,setScope]=useState<"all"|"mine">("all");
+ const [scope,setScope]=useState<"all"|"mine">(sample?"all":"mine");
+ const [panel,setPanel]=useState<""|"filter"|"share">("");
+ const [limit,setLimit]=useState(PAGE);
  const [photos,setPhotos]=useState(true);
  const [publicData,setPublicData]=useState<Record<string,FanData>>({});
  const [loadNote,setLoadNote]=useState("");
  const [prizes,setPrizes]=useState<Record<string,{board:PrizeBoard|null;limits:Thresholds}>>({});
  const [historyData,setHistoryData]=useState<Record<string,HistoryWall>>({});
  const byId=useMemo(()=>new Map(students.map(s=>[s.id,s])),[students]);
- const events=useMemo(()=>Array.from(new Map(records.map(r=>[r.tournament_id,r.title])).entries()),[records]);
+ const events=useMemo(()=>Array.from(new Map([...records].sort((a,b)=>String(b.date??"").localeCompare(String(a.date??""))).map(r=>[r.tournament_id,r.title])).entries()),[records]);
  const years=useMemo(()=>Array.from(new Set(records.filter(r=>r.date).map(r=>r.date!.slice(0,4)))).sort().reverse(),[records]);
  const divisions=useMemo(()=>Array.from(new Set(records.filter(r=>(!event||r.tournament_id===event)&&(!year||r.date?.startsWith(year))).map(r=>r.division))).sort(),[records,event,year]);
- const rows=useMemo(()=>records.filter(r=>(!event||r.tournament_id===event)&&(!year||r.date?.startsWith(year))&&(!division||r.division===division)&&`${byId.get(r.athlete_id)?.name??""} ${r.title} ${r.division}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>String(b.date??"").localeCompare(String(a.date??""))),[records,event,year,query,byId,division]);
+ const allRows=useMemo(()=>records.filter(r=>(!event||r.tournament_id===event)&&(!year||r.date?.startsWith(year))&&(!division||r.division===division)&&`${byId.get(r.athlete_id)?.name??""} ${r.title} ${r.division}`.toLowerCase().includes(query.trim().toLowerCase())).sort((a,b)=>String(b.date??"").localeCompare(String(a.date??""))),[records,event,year,query,byId,division]);
+ const eventOrder=useMemo(()=>events.map(([id])=>id).filter(id=>allRows.some(r=>r.tournament_id===id)),[events,allRows]);
+ const rows=useMemo(()=>{const on=new Set(sample?eventOrder:eventOrder.slice(0,limit));return allRows.filter(r=>on.has(r.tournament_id));},[allRows,eventOrder,limit,sample]);
+ const more=sample?0:Math.max(0,eventOrder.length-limit);
  const liveIds=JSON.stringify(sample?[]:Array.from(new Set(rows.filter(r=>r.source!=="history"&&/^[0-9a-f-]{36}$/i.test(r.tournament_id)).map(r=>r.tournament_id))));
  useEffect(()=>{
   const abort=new AbortController();const ids=JSON.parse(liveIds) as string[];
@@ -99,6 +106,8 @@ export default function InstitutionResults({name,academyId,students,records,onBa
   const source=content.current!;const clone=source.cloneNode(true) as HTMLDivElement;
   // Export copies sit outside the viewport: lazy images must load before capture waits for decode.
   clone.querySelectorAll<HTMLImageElement>("img").forEach(img=>{img.loading="eager";});
+  // Tables shrunk to a phone screen are exported at their real size.
+  clone.classList.add("cd-exporting");
   clone.style.width=`${Math.max(source.clientWidth,...Array.from(source.querySelectorAll("table")).map(t=>t.scrollWidth+80))}px`;
   const host=document.createElement("div");host.style.position="fixed";host.style.left="-100000px";host.style.top="0";host.appendChild(clone);
   clone.querySelectorAll<HTMLElement>("[data-wall-scroll]").forEach(el=>{el.style.overflow="visible";});
@@ -128,13 +137,23 @@ export default function InstitutionResults({name,academyId,students,records,onBa
  }catch{setNote("ดาวน์โหลดไม่สำเร็จ กรุณาลองใหม่");}finally{setBusy("");}};
 
  return <section ref={page} className={styles.page} aria-label="ผลการแข่งขันเต็มหน้า">
-  <div className={styles.toolbar} data-export-ignore="true"><button type="button" onClick={onBack}>← กลับหน้าสถาบัน</button><div><button type="button" onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await page.current?.requestFullscreen();}catch{setNote("อุปกรณ์นี้ไม่รองรับเต็มจอ สามารถดูเต็มหน้าได้ตามปกติ");}}}>เต็มจอ</button><button type="button" aria-pressed={!photos} onClick={()=>setPhotos(v=>!v)}>{photos?"ซ่อนรูป":"แสดงรูป"}</button><button type="button" disabled={!!busy} onClick={()=>void download("png")}>{busy==="png"?"กำลังสร้างรูป…":"ดาวน์โหลด PNG"}</button><button type="button" disabled={!!busy} onClick={()=>void download("pdf")}>{busy==="pdf"?"กำลังสร้าง PDF…":"ดาวน์โหลด PDF"}</button><button type="button" disabled={!!busy} onClick={()=>void shareFacebook()} style={{background:"#1877f2",color:"#fff",borderColor:"#1877f2"}}>{busy==="share"?"กำลังเตรียมรูป…":"แชร์ Facebook"}</button></div></div>
-  <div className={styles.filters}><input type="search" aria-label="ค้นหาผลการแข่งขัน" placeholder="ค้นหานักกีฬา / รายการ / รุ่น" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="ปีผลการแข่งขัน" value={year} onChange={e=>{setYear(e.target.value);setEvent("");setDivision("");}}><option value="">ทุกปี</option>{years.map(y=><option key={y} value={y}>ปี {Number(y)+543}</option>)}</select><select aria-label="รายการผลการแข่งขัน" value={event} onChange={e=>{setEvent(e.target.value);setDivision("");}}><option value="">ทุกรายการ</option>{events.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select><select aria-label="รุ่นผลการแข่งขัน" value={division} onChange={e=>setDivision(e.target.value)}><option value="">ทุกรุ่น</option>{divisions.map(d=><option key={d} value={d}>{d}</option>)}</select><DisplayModeToggle results mode={mode} onChange={setMode}/>{!sample&&<div role="group" aria-label="แสดงนักกีฬา" className={styles.scope}><button type="button" aria-pressed={scope==="all"} onClick={()=>setScope("all")}>ทั้งรุ่น</button><button type="button" aria-pressed={scope==="mine"} onClick={()=>setScope("mine")}>เฉพาะนักเรียนสถาบัน</button></div>}</div>
+  <div className={styles.toolbar} data-export-ignore="true"><button type="button" onClick={onBack}>← กลับหน้าสถาบัน</button><div><button type="button" onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await page.current?.requestFullscreen();}catch{setNote("อุปกรณ์นี้ไม่รองรับเต็มจอ สามารถดูเต็มหน้าได้ตามปกติ");}}}>เต็มจอ</button></div></div>
+  <div className={styles.controls} data-export-ignore="true">
+   <select aria-label="รายการผลการแข่งขัน" value={event} onChange={e=>{setEvent(e.target.value);setDivision("");}}><option value="">ทุกรายการ</option>{events.map(([id,title])=><option key={id} value={id}>{title}</option>)}</select>
+   <div className={styles.switches}><DisplayModeToggle results mode={mode} onChange={setMode}/>{!sample&&<div role="group" aria-label="แสดงนักกีฬา" className={styles.scope}><button type="button" aria-pressed={scope==="all"} onClick={()=>setScope("all")}>ทั้งรุ่น</button><button type="button" aria-pressed={scope==="mine"} onClick={()=>setScope("mine")}>เฉพาะนักเรียนสถาบัน</button></div>}</div>
+   <div className={styles.more}>
+    <button type="button" aria-expanded={panel==="filter"} onClick={()=>setPanel(p=>p==="filter"?"":"filter")}>🔍 ค้นหา / กรอง{query||year||division?" •":""}</button>
+    <button type="button" aria-expanded={panel==="share"} onClick={()=>setPanel(p=>p==="share"?"":"share")}>⬇ ดาวน์โหลด / แชร์</button>
+   </div>
+   {panel==="filter"&&<div className={styles.drawer}><input type="search" aria-label="ค้นหาผลการแข่งขัน" placeholder="ค้นหานักกีฬา / รายการ / รุ่น" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="ปีผลการแข่งขัน" value={year} onChange={e=>{setYear(e.target.value);setEvent("");setDivision("");}}><option value="">ทุกปี</option>{years.map(y=><option key={y} value={y}>ปี {Number(y)+543}</option>)}</select><select aria-label="รุ่นผลการแข่งขัน" value={division} onChange={e=>setDivision(e.target.value)}><option value="">ทุกรุ่น</option>{divisions.map(d=><option key={d} value={d}>{d}</option>)}</select></div>}
+   {panel==="share"&&<div className={styles.drawer} data-kind="share"><button type="button" aria-pressed={!photos} onClick={()=>setPhotos(v=>!v)}>{photos?"ซ่อนรูป":"แสดงรูป"}</button><button type="button" disabled={!!busy} onClick={()=>void download("png")}>{busy==="png"?"กำลังสร้างรูป…":"ดาวน์โหลด PNG"}</button><button type="button" disabled={!!busy} onClick={()=>void download("pdf")}>{busy==="pdf"?"กำลังสร้าง PDF…":"ดาวน์โหลด PDF"}</button><button type="button" disabled={!!busy} onClick={()=>void shareFacebook()} style={{background:"#1877f2",color:"#fff",borderColor:"#1877f2"}}>{busy==="share"?"กำลังเตรียมรูป…":"แชร์ Facebook"}</button></div>}
+  </div>
   {note&&<p role="status">{note}</p>}
   {loadNote&&<p role="status">{loadNote}</p>}
   <div className={styles.scroll}><div ref={content} className={`${styles.content} ${photos?"":"gt-hide-photos"}`}>
-   <header><p>GO TOURNAMENT{sample?" · ข้อมูลตัวอย่าง":""}</p><h1>ผลการแข่งขัน · วอลิส · {name}</h1><p>{year?`ปี ${Number(year)+543}`:"ทุกปี"} · {events.find(([id])=>id===event)?.[1]??"ทุกรายการ"}{query?` · ค้นหา: ${query}`:""} · {rows.length} ผลการแข่งขัน{scope==="mine"?" · เฉพาะนักเรียนสถาบัน":" · ทั้งรุ่น (นักเรียนสถาบันมีกรอบสีเขียว)"}</p></header>
+   <header><p>GO TOURNAMENT{sample?" · ข้อมูลตัวอย่าง":""}</p><h1>ผลการแข่งขัน · วอลิส · {name}</h1><p>{year?`ปี ${Number(year)+543}`:"ทุกปี"} · {events.find(([id])=>id===event)?.[1]??"ทุกรายการ"}{query?` · ค้นหา: ${query}`:""} · {more?`${limit} จาก ${eventOrder.length} รายการล่าสุด`:`${allRows.length} ผลการแข่งขัน`}{scope==="mine"?" · เฉพาะนักเรียนสถาบัน":" · ทั้งรุ่น (นักเรียนสถาบันมีกรอบสีเขียว)"}</p></header>
    {sample?<InstitutionWallList rows={wallRows} mode={mode}/>:<InstitutionEventResults rows={rows} students={students} publicData={publicData} historyData={historyData} awards={awards} mode={mode} scope={scope}/>}
+   {more>0&&<button type="button" data-export-ignore="true" className={styles.moreEvents} onClick={()=>setLimit(n=>n+PAGE)}>ดูเพิ่มอีก {Math.min(PAGE,more)} รายการ (เหลือ {more})</button>}
   </div></div>
  </section>;
 }

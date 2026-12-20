@@ -1,4 +1,5 @@
 "use client";
+import InstitutionGuide from "./InstitutionGuide";
 import Link from "next/link";
 import { callEasy } from "@/lib/easy-auth.mjs";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -119,5 +120,6 @@ export default function InstituteLogin({onSuccess}:{onSuccess:()=>Promise<void>}
         <Link href="/signup?type=institution" className="font-semibold text-[#145db5] underline">ยังไม่มีบัญชี</Link>
       </div>
     </form>
+    <details className="mt-4 rounded-2xl border-2 border-[#b8d0ed] bg-white p-4 sm:p-5"><summary className="min-h-11 cursor-pointer py-2 text-lg font-bold text-[#0b3a8c]">หน้าสถาบันทำอะไรได้บ้าง และใช้อย่างไร</summary><div className="pt-4"><InstitutionGuide/></div></details>
   </section>;
 }

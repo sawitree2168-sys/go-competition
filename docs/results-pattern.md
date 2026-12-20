@@ -17,6 +17,8 @@ Every competition result opens on the wall list. Button order is always `☷ ต
 
 `/institution?v=tracking` opens on the shared wall list with ONLY the institution's own athletes, every division in one table (`TrackingWall.tsx`, `division_label` replaces the institution line). Places and opponent numbers stay those of the whole division. Whole-division lists belong to the results page.
 
+The institution results page (`InstitutionEventResults`, scope "mine") uses the same one-table-per-event rule, opens on the institution's own students and lists the 5 newest events first ("ดูเพิ่ม" loads more). The legend is shown once per page (`hints={false}` on each table). How-to texts for teachers: `InstitutionGuide.tsx` — when a button or menu in the portal is renamed, update the guide too.
+
 ## Data invariants
 
 Do not change pairing, sorting, scores or tie-break calculations as a presentation change. Use existing live wallCell/crossTable results and exact imported history tokens. Keep opponent numbering stable when searching, distinguish pools, preserve walkover markers, explicit missing source ranks, byes, withdrawals and unknown values. Do not manufacture statistics, ranks or photos. Pair-by-pair match reports are a different data format and must not be converted to invented standings.

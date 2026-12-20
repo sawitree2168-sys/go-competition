@@ -81,11 +81,13 @@ function RoundCell({player,round,games,people}:{player:Player;round:string;games
 }
 
 /** Approved shared view used by news, live results, archives and organizer reports. */
-export function ResultsContent({story,games:allGames=[],view:controlledView,onViewChange,showHeading=true,showControls=true,roundLabels,ranked:rankedProp,mine,mineLabel='นักเรียนสถาบัน'}:{
+export function ResultsContent({story,games:allGames=[],view:controlledView,onViewChange,showHeading=true,showControls=true,roundLabels,ranked:rankedProp,mine,mineLabel='นักเรียนสถาบัน',hints=true}:{
  story:PatternStory;games?:WallGame[];view?:'cards'|'wall';onViewChange?:(view:'cards'|'wall')=>void;
  showHeading?:boolean;showControls?:boolean;roundLabels?:string[];ranked?:boolean;
  /** Institution pages: mark their own students (athlete id or GO ID) in cards and wall list. */
  mine?:(player:Player)=>boolean;mineLabel?:string;
+ /** Several tables on one page: the page explains zoom and symbols once, not under every table. */
+ hints?:boolean;
 }){
  const [localView,setLocalView]=useState<'cards'|'wall'>('wall');
  const view=controlledView??localView,ranked=rankedProp??story.complete;
@@ -108,7 +110,7 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
      <footer>คะแนน <b>{fmt(player.points??player.wins)}</b><span>SOS {fmt(player.sos)}</span></footer>
     </article>)}
    </div>:<div className={styles.wall} data-results-view="wall">
-    <p className={styles.hint} data-export-ignore="true">เริ่มต้นแบบพอดีจอ เห็นทุกคอลัมน์ • กด + เพื่ออ่านใหญ่ขึ้น หรือดูเต็มจอ</p>
+    {hints&&<p className={styles.hint} data-export-ignore="true">เริ่มต้นแบบพอดีจอ เห็นทุกคอลัมน์ • กด + เพื่ออ่านใหญ่ขึ้น หรือดูเต็มจอ</p>}
     <FitZoom minWidth={1050}>
      <table aria-label={`ผลการแข่งขันครบทุกคอลัมน์ ${story.division}`}>
       <colgroup><col style={{width:65}}/><col style={{width:300}}/><col style={{width:75}}/><col style={{width:65}}/><col style={{width:65}}/>{rounds.map(n=><col key={n} style={{width:70}}/>)}<col style={{width:75}}/><col style={{width:75}}/></colgroup>
@@ -121,7 +123,7 @@ export function ResultsContent({story,games:allGames=[],view:controlledView,onVi
       </tr>)}</tbody>
      </table>
     </FitZoom>
-    <p className={styles.hint}>{rounds.length?'เลขในช่องรอบ = อันดับคู่แข่ง • + ชนะ • − แพ้ • = เสมอ • BYE ได้บาย':'รายการนี้ยังไม่มีข้อมูลคู่แข่งรายรอบ จึงแสดงเฉพาะผลสรุปที่มีอยู่'}</p>
+    {(hints||!rounds.length)&&<p className={styles.hint}>{rounds.length?'เลขในช่องรอบ = อันดับคู่แข่ง • + ชนะ • − แพ้ • = เสมอ • BYE ได้บาย':'รายการนี้ยังไม่มีข้อมูลคู่แข่งรายรอบ จึงแสดงเฉพาะผลสรุปที่มีอยู่'}</p>}
    </div>}
  </div>;
 }

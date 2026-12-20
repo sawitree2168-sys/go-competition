@@ -34,3 +34,6 @@
 .roundDialogBody{padding:20px}
 /* Finger-sized tap area: the whole round cell reacts, the badge keeps its approved look. */
 .roundButton{position:relative;touch-action:manipulation}.roundButton::after{content:"";position:absolute;inset:-16px -11px}
+
+/* own students: the whole row is green, also on striped rows */
+.pattern .wall tbody tr[data-mine]>*{background:#dcf7e5!important}

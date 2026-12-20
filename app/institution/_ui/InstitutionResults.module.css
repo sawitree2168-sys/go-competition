@@ -14,3 +14,17 @@
 .scope{display:inline-flex;gap:4px;border:2px solid #9fd6b2;border-radius:12px;padding:4px;background:#fff}.scope button{min-height:40px;padding:0 12px;border-radius:8px;font-size:14px;font-weight:600;color:#11733a;background:transparent;border:0}.scope button[aria-pressed=true]{background:#16a34a;color:#fff}
 
 @media(max-width:640px){.filters{display:grid;grid-template-columns:minmax(104px,1fr) 2fr}.filters>*{min-width:0!important;width:100%;max-width:none!important}.filters input,.filters select:nth-of-type(3),.filters>div{grid-column:1/-1}.filters select{font-size:16px;text-overflow:ellipsis}.scope button{flex:1}}
+
+/* results controls: event, view and whose results first; search and downloads open on demand */
+.controls{display:grid;gap:10px;margin-bottom:14px}
+.controls select,.drawer input{width:100%;min-width:0;min-height:48px;border:1.5px solid #8fb1da;border-radius:11px;background:#fff;padding:8px 12px;color:#123b75;font:inherit;font-size:16px;text-overflow:ellipsis}
+.switches{display:grid;grid-template-columns:1fr 1fr;gap:10px}.switches>div{width:100%;display:flex}.switches button{flex:1;justify-content:center}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.more button,.drawer button{min-height:46px;padding:8px 10px;border:1.5px solid #d3a735;border-radius:11px;background:#fff;color:#123f82;font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.more button[aria-expanded=true]{background:#fff2c4}
+.drawer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:12px;border:1.5px solid #cfdff2;border-radius:12px;background:#fff}
+.drawer[data-kind=share]{grid-template-columns:repeat(4,minmax(0,1fr))}.drawer button:disabled{opacity:.5}
+.more button:focus-visible,.drawer button:focus-visible,.moreEvents:focus-visible{outline:3px solid #db9e16;outline-offset:2px}
+.legend{margin:0 0 4px;padding:9px 12px;border-radius:10px;background:#eef5ff;color:#31507c;font-size:14px;line-height:1.6}
+.moreEvents{display:block;width:100%;min-height:50px;margin-top:18px;border:2px solid #0b60c3;border-radius:12px;background:#fff;color:#0b4db3;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+@media(max-width:640px){.switches{grid-template-columns:1fr}.drawer,.drawer[data-kind=share]{grid-template-columns:1fr 1fr}.drawer input{grid-column:1/-1}.content>header{padding-bottom:12px}}

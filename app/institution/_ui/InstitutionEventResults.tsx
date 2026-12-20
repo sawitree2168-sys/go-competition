@@ -33,7 +33,11 @@ export default function InstitutionEventResults({rows,students,publicData,histor
   events.set(r.tournament_id,e);
  }
  if(!events.size)return <p className={styles.waiting}>ยังไม่มีผลการแข่งขันในตัวกรองนี้</p>;
- return <>{[...events.entries()].map(([tid,e])=>{
+ const list=[...events.entries()].sort((a,b)=>String(b[1].date??"").localeCompare(String(a[1].date??"")));
+ const only=scope==="mine";
+ return <>
+  {mode==="table"&&<p className={styles.legend}>เลขในช่องรอบ = อันดับคู่แข่ง · <b>+</b> ชนะ · <b>−</b> แพ้ · <b>=</b> เสมอ · BYE ได้บาย<span data-export-ignore="true"> · กด + เหนือตารางเพื่อขยาย</span></p>}
+  {list.map(([tid,e])=>{
   const blocks:Block[]=[...e.divisions.values()].sort((a,b)=>a.division.localeCompare(b.division,"th",{numeric:true})).flatMap(rec=>{
    if(rec.source==="history"){
     const wall=historyData[rec.division_id];
@@ -58,13 +62,25 @@ export default function InstitutionEventResults({rows,students,publicData,histor
     return {key:`${rec.division_id}:${pool}`,division:rec.division,pool:pool||null,players,rounds:rounds.map(String),ranked:recorded,complete};
    });
   });
+  if(only){
+   // Own students only: every division of the event in ONE table; places stay those of the whole division.
+   const own=blocks.flatMap(b=>b.players.filter(mine).map(p=>({...p,placing:b.ranked?p.placing:null,division_label:`รุ่น ${b.division}`,pool_label:p.pool_label??b.pool})));
+   const waiting=blocks.find(b=>b.waiting)?.waiting;
+   const rounds=[...new Set(blocks.filter(b=>b.players.some(mine)).flatMap(b=>b.rounds))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+   if(!own.length&&!waiting)return null;
+   return <section key={tid} className={styles.eventBlock}>
+    <h2 className={styles.eventBar}>{e.title}<small>{[e.date?new Date(e.date).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"}):"",own.length?`${mineLabel} ${new Set(own.map(p=>p.athlete_id||p.go_id||p.full_name)).size} คน`:""].filter(Boolean).join(" · ")}</small></h2>
+    {own.length>0&&<div className={styles.divisionBlock}><ResultsContent story={resultStory(e.title,mineLabel,own,true)} ranked view={mode==="cards"?"cards":"wall"} roundLabels={rounds} showControls={false} showHeading={false} hints={false}/></div>}
+    {waiting&&<p className={styles.waiting}>{waiting}</p>}
+   </section>;
+  }
   return <section key={tid} className={styles.eventBlock}>
    <h2 className={styles.eventBar}>{e.title}{e.date?<small>{new Date(e.date).toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"})}</small>:null}</h2>
-   {blocks.map(b=>{const count=b.players.filter(mine).length;if(scope==="mine"&&!b.waiting&&!count)return null;return <div key={b.key} className={styles.divisionBlock}>
+   {blocks.map(b=>{const count=b.players.filter(mine).length;return <div key={b.key} className={styles.divisionBlock}>
     <h3>รุ่น {b.division}{b.pool?` · สาย ${b.pool}`:""}<span>{b.players.length?`${b.players.length} คน · ${mineLabel} ${count} คน`:""}</span></h3>
     {b.waiting?<p className={styles.waiting}>{b.waiting}</p>:
-     <ResultsContent story={resultStory(e.title,`${b.division}${b.pool?` · สาย ${b.pool}`:""}`,scope==="mine"?b.players.filter(mine):b.players,b.complete)} ranked={b.ranked}
-      view={mode==="cards"?"cards":"wall"} roundLabels={b.rounds} showControls={false} showHeading={false} mine={mine} mineLabel={mineLabel}/>}
+     <ResultsContent story={resultStory(e.title,`${b.division}${b.pool?` · สาย ${b.pool}`:""}`,b.players,b.complete)} ranked={b.ranked}
+      view={mode==="cards"?"cards":"wall"} roundLabels={b.rounds} showControls={false} showHeading={false} mine={mine} mineLabel={mineLabel} hints={false}/>}
    </div>;})}
   </section>;
  })}</>;

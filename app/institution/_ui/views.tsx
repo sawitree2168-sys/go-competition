@@ -52,6 +52,10 @@ export function Home({ ov, records, track, apps, filters, go }: { ov: Overview; 
         <Tile icon={ICONS.stats} n={t.wins} unit="เกมที่ชนะ" />
         <Tile icon={ICONS.reports} n={t.losses} unit="เกมที่แพ้" />
       </div>
+      <button type="button" onClick={()=>go("guide")} className="flex min-h-[68px] w-full items-center gap-3.5 rounded-2xl border-2 border-[#b8d0ed] bg-white px-4 py-3 text-left hover:bg-[#f4f8ff]">
+        <span className="h-8 w-8 shrink-0 text-[#b9862a]" aria-hidden="true">{ICONS.guide}</span>
+        <span className="min-w-0 flex-1"><b className="block text-base text-[#0b2d66]">หน้าสถาบันทำอะไรได้บ้าง</b><span className="block text-sm text-[#4c5f7d]">ดูวิธีทำทีละขั้น ตั้งแต่เพิ่มนักเรียนจนถึงใบประกาศ</span></span><span aria-hidden="true" className="text-2xl text-[#0b57c4]">›</span>
+      </button>
       {ov.access!=="pending"&&<CertificateNotice academyId={ov.academy.id} onOpen={()=>go("certificates")}/>}
       <div className="inst-overview-columns">
       <OverviewRoster students={ov.students} onSelect={s=>setOpenStudent(s.id)} onViewAll={()=>go("students")}/>
