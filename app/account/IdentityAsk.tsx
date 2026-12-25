@@ -5,6 +5,7 @@
    nothing is sent before the review step, and the answer can be changed later. Nothing here asks for a password or money. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import { FirstNameOnly, isFirstNameOnly } from "@/components/FirstNameOnly";
 import { ANSWER_LABEL, eventFacts, type Answer, type AskEvent } from "@/lib/identity-ask";
 
 export type IdentityQuestion = { id: number; name: string; other_name?: string | null; events: AskEvent[]; status: "open" | "yes" | "no" | "review"; answers: Answer[] | null };
@@ -19,6 +20,7 @@ export default function IdentityAsk({ question: q }: { question: IdentityQuestio
   const n = q.events.length;
   // ชื่อในผลแข่งเขียนไม่เหมือนชื่อในโปรไฟล์ (สะกดต่าง หรือเขียนอังกฤษ)
   const spelled = q.other_name && q.other_name !== q.name ? q.other_name : "";
+  const firstOnly = isFirstNameOnly(q.other_name);
   const [step, setStep] = useState<Step | null>(null);
   const [answers, setAnswers] = useState<(Answer | null)[]>(() => (q.answers?.length === n ? q.answers : q.events.map(() => null)));
   const [editing, setEditing] = useState(false);
@@ -63,7 +65,8 @@ export default function IdentityAsk({ question: q }: { question: IdentityQuestio
         {n > 1 && <span className="text-[17px] font-semibold text-[#41556f]">ข้อ {step + 1} จาก {n}</span>}
       </div>
       <h2 className="text-2xl font-bold leading-snug">{q.name}<br />เคยไปแข่งงานนี้ไหมคะ?</h2>
-      {spelled && <p className="rounded-[14px] bg-[#fff3cf] px-3.5 py-2.5 text-lg leading-snug text-[#5c430c]">ในผลแข่งเขียนว่า<br /><b className="break-words">{spelled}</b></p>}
+      {firstOnly && <p className="rounded-[14px] bg-[#fff3cf] px-3.5 py-2.5 text-lg leading-snug text-[#5c430c]">ในผลแข่งมีชื่อ <b className="break-words">“{q.other_name}”</b> แต่ไม่มีนามสกุล</p>}
+      {spelled && !firstOnly && <p className="rounded-[14px] bg-[#fff3cf] px-3.5 py-2.5 text-lg leading-snug text-[#5c430c]">ในผลแข่งเขียนว่า<br /><b className="break-words">{spelled}</b></p>}
       <div className="rounded-[20px] border-[3px] border-[#2f6fc4] bg-white px-4 pb-2 pt-3.5 text-[17px] leading-normal">
         <p className="break-words pb-2 text-xl font-bold leading-snug">{ev.title}</p>
         <dl className="m-0">{eventFacts(ev).map(([k, v]) => <div key={k} className="flex gap-3 border-t border-[#d4e3f6] py-[7px]"><dt className="w-[72px] shrink-0 text-[#41556f]">{k}</dt><dd className="m-0 min-w-0 flex-1 break-words font-semibold">{v}</dd></div>)}</dl>
@@ -99,7 +102,7 @@ export default function IdentityAsk({ question: q }: { question: IdentityQuestio
   return <>
     {q.status === "open" ? <section aria-labelledby="identity-ask-h" className="mx-auto flex w-full max-w-xl flex-col gap-3.5 rounded-[22px] border-[3px] border-[#d4a634] bg-white p-5 text-[#0f3570]">
       <h2 id="identity-ask-h" className="text-[25px] font-bold leading-snug">ขอถามนิดเดียวค่ะ</h2>
-      <p className="text-lg leading-relaxed text-[#173f73]">เราเจอผลแข่งหมากล้อม {n} งาน {spelled ? <>ของชื่อ <b className="inline-block">{spelled}</b> ใช่คุณไหมคะ? อาจแค่เขียนชื่อผิด หรือเป็นคนละคนก็ได้</> : <>ที่ใช้ชื่อ <b className="inline-block">{q.name}</b> เหมือนกัน แต่ไม่แน่ใจว่าเป็นคนเดียวกันไหม เพราะบางทีก็มีคนชื่อซ้ำกัน</>}</p>
+      {firstOnly ? <FirstNameOnly title={q.events[0].title} date={q.events[0].date} division={q.events[0].divisions[0]?.name} name={q.other_name!} /> : <p className="text-lg leading-relaxed text-[#173f73]">เราเจอผลแข่งหมากล้อม {n} งาน {spelled ? <>ของชื่อ <b className="inline-block">{spelled}</b> ใช่คุณไหมคะ? อาจแค่เขียนชื่อผิด หรือเป็นคนละคนก็ได้</> : <>ที่ใช้ชื่อ <b className="inline-block">{q.name}</b> เหมือนกัน แต่ไม่แน่ใจว่าเป็นคนเดียวกันไหม เพราะบางทีก็มีคนชื่อซ้ำกัน</>}</p>}
       <p className="rounded-[14px] bg-[#e5f5ea] px-3.5 py-3 text-lg font-semibold leading-normal text-[#14532d]">คุณไม่ได้ทำอะไรผิดค่ะ<br />แค่ช่วยบอกเราว่าใช่หรือไม่ใช่</p>
       {later ? <p role="status" className="py-2 text-center text-[17px] font-semibold">ได้ค่ะ ใช้เว็บต่อได้ตามปกติ</p> : <>
         <button type="button" onClick={() => setStep(0)} className={gold}>เริ่มตอบ {n} ข้อ</button>

@@ -4,8 +4,9 @@
    ถ้ามีชื่อใกล้เคียง ถาม "ใช่คุณไหมคะ?" ก่อนเสมอ ระบบไม่ผูกหรือออกไอดีจากชื่อเอง */
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import { FirstNameOnly } from "@/components/FirstNameOnly";
 
-export type SimilarName = { go_id: string; name: string; how: string; events: number };
+export type SimilarName = { go_id: string; name: string; how: string; events: number; event?: { title: string; date: string | null; division: string } | null };
 const gold = "min-h-[52px] w-full rounded-xl bg-[#ffd34d] px-4 text-lg font-bold! text-[#3d2c00] disabled:opacity-60";
 const outline = "min-h-[52px] w-full rounded-xl border-2 border-[#2f6fc4] bg-white px-4 text-lg font-semibold text-[#0b3d91] disabled:opacity-60";
 const card = "space-y-3 rounded-2xl border-2 border-[#d4a634] bg-white p-4 text-left text-[#0f3570]";
@@ -41,6 +42,7 @@ export function IsThisYou({ name, people, onYes, onNone }: { name: string; peopl
     <button type="button" onClick={() => setAsking(false)} className={outline}>กลับ</button>
   </form>;
   return <div className={card} role="group" aria-label="ใช่คุณไหม">
+    {p.event && <FirstNameOnly title={p.event.title} date={p.event.date} division={p.event.division} name={p.name} />}
     <p className="text-xl font-bold">ใช่คุณไหมคะ?</p>
     <div className="rounded-xl bg-[#eef5ff] px-3.5 py-2.5"><p className="break-words text-lg font-bold">{p.name}</p><p className="text-base">รหัส {p.go_id}{p.events ? ` · เคยแข่ง ${p.events} งาน` : ""}</p></div>
     <button type="button" onClick={() => onYes(p)} className={gold}>ใช่ ฉันเอง</button>
