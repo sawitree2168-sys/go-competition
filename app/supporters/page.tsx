@@ -6,6 +6,7 @@ import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { SiteFooter } from "@/components/SiteDesign";
 import SupporterLevels from "@/components/supporters/SupporterLevels";
+import WhySupport from "@/components/supporters/WhySupport";
 import MySupporterCard from "@/components/supporters/MySupporterCard";
 import { SUPPORTER_LEVELS, badgeSrc, glowFor } from "@/lib/supporters.mjs";
 import "@/components/supporters/supporters.css";
@@ -26,6 +27,7 @@ export default async function SupportersPage() {
     <main className="su">
       <SupporterLevels />
       <div className="su-body">
+        <WhySupport />
         <MySupporterCard open={data?.open ?? false} />
         <section><h2>กติกา</h2><ul className="su-rules">
           <li>1 บาท = 1 Supporter XP</li>
