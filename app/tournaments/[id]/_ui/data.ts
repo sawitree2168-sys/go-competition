@@ -45,7 +45,11 @@ export function publicDb(): SupabaseClient | null {
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     // Give up after 10 s instead of hanging the page until Vercel's 300-second limit when the database is busy.
-    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000), next: { revalidate: PUBLIC_CACHE_SECONDS } }) },
+    global: { fetch: async (input, init) => {
+      const read = () => fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000), next: { revalidate: PUBLIC_CACHE_SECONDS } });
+      // The database closes idle connections; a request sent on one fails at once ("other side closed"). One more try opens a new one.
+      try { return await read(); } catch (e) { if (e instanceof TypeError) return read(); throw e; }
+    } },
   });
 }
 
