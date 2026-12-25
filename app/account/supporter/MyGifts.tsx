@@ -14,7 +14,7 @@ const STATUS = { pending: "รอตรวจสอบ", confirmed: "ยืน�
 export default function MyGifts() {
   const { state } = useMySupporter();
   return <>
-    <header className="su-hero"><h1>การสนับสนุนของฉัน</h1><p>หน้านี้เห็นได้เฉพาะคุณ</p></header>
+    <header className="su-hero"><h1>การสนับสนุนของฉัน</h1><p>เห็นได้เฉพาะคุณ และแอดมินที่ตรวจเงินเข้า</p></header>
     <div className="su-body">
       <Link href="/account" className="font-semibold underline">← บัญชีของฉัน</Link>
       {state === "loading" ? <p role="status">กำลังโหลด…</p>
