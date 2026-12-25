@@ -27,6 +27,7 @@ export default function AccountDashboard(p: Props) {
   const actions: Action[] = [
     ...(p.academy ? [{ title: "หน้าสถาบัน", body: "ดูแลนักเรียนและสมัครแข่งแบบกลุ่ม", href: "/institution", icon: "school" as const }] : []),
     { title: "เอกสารรับเงิน", body: "ค่ากรรมการและเงินรางวัล", href: "/account/payouts", icon: "documents" },
+    { title: "การสนับสนุนของฉัน", body: "ระดับผู้สนับสนุน เกียรติบัตร และสลิป", href: "/account/supporter", icon: "fan" },
     { title: "ส่งผลการแข่งขัน", body: "อัปเดตผลงานจากรายการอื่น", href: "/results/submit", icon: "upload" },
     { title: "การแข่งขัน", body: "สมัครแข่งขันและติดตามผล", href: "/tournaments", icon: "trophy" },
     { title: "สถานะการสมัคร", body: "ตรวจสอบและจัดการใบสมัคร", href: "/my-applications", icon: "register" },
