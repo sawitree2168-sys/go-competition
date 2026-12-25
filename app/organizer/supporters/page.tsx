@@ -29,7 +29,7 @@ function Admin() {
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     const r = await staffDb()!.rpc("gt_supporter_admin_v1");
-    if (r.error) setNote({ text: "ฐานข้อมูลผู้สนับสนุนยังไม่พร้อม: " + r.error.message, bad: true }); else setData(r.data as Data);
+    if (r.error) setNote({ text: r.error.message, bad: true }); else setData(r.data as Data);
   }, []);
   useEffect(() => { if (allowed) queueMicrotask(() => void load()); }, [allowed, load]);
   if (!allowed) return <p className="gt-card mt-6 p-6 text-center">หน้านี้สำหรับเจ้าของระบบเท่านั้น</p>;

@@ -44,3 +44,4 @@
 .su-hall{border:4px solid #ffe27a;border-radius:18px;background:radial-gradient(circle at 50% 40%,#ffe27a66,transparent 65%),#061a47;color:#fff;box-shadow:0 0 16px #ffe27a,0 0 48px #ffe27acc;padding:20px 16px;text-align:center}
 .su-hall h2{color:#ffe08a;font-size:24px}.su-hall div{margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:6px}.su-hall img{width:150px;height:150px;object-fit:contain}.su-hall strong{font-size:22px;line-height:1.35;overflow-wrap:anywhere}
 .su-names li.gold{border:2.5px solid #ffc93c;border-radius:14px;margin:8px 0;box-shadow:0 0 12px #ffc93c99}
+.su-slip{width:100%;max-width:340px;margin:8px auto 0;border:2px solid #2f6fc4;border-radius:12px;background:#fff}

@@ -8,11 +8,13 @@ await db.exec(`create role anon; create role authenticated; create schema auth; 
 grant usage on schema auth, storage to anon, authenticated;
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('t.uid', true), '')::uuid $$;
 create function public.gt_is_platform_admin_v1() returns boolean language sql stable as $$ select auth.uid() = '${A}' $$;
-create table public.gt_athletes(id uuid primary key, full_name text, claimed_by uuid);
+create table public.gt_athletes(id uuid primary key, full_name text, claimed_by uuid, go_id text, created_at timestamptz);
 create table storage.objects(bucket_id text, name text); alter table storage.objects enable row level security; grant select, insert on storage.objects to authenticated;
-insert into public.gt_athletes values ('${U}', 'นักกีฬา ก', '${U}');`);
+create table gt_private.easy_accounts_v1(user_id uuid primary key, using_default boolean not null default true);
+insert into public.gt_athletes values ('${U}', 'นักกีฬา ก', '${U}', 'GO1', now());`);
 const sql = await readFile(new URL("../supabase-migrations/gt_supporters_v1.sql", import.meta.url), "utf8");
-await db.exec(sql); await db.exec(sql); // safe to run twice
+const sql2 = await readFile(new URL("../supabase-migrations/gt_supporters_v2.sql", import.meta.url), "utf8");
+await db.exec(sql); await db.exec(sql2); await db.exec(sql2); // safe to run twice
 const as = async (uid, q, p = []) => { await db.exec(`set t.uid = '${uid ?? ""}'; set role ${uid ? "authenticated" : "anon"}`); try { return (await db.query(q, p)).rows; } finally { await db.exec("reset role"); } };
 const no = (p, re) => assert.rejects(p, re);
 const slip = (u, n) => `supporter/${u}/${String(n).padStart(8, "0")}-0000-4000-8000-000000000000.png`, qr = "supporter-qr/00000000-0000-4000-8000-000000000000.png";
@@ -46,5 +48,18 @@ await review(g.id, "undo"); assert.equal(await badge(), 3); await review(g.id, "
 await as(U, "select gt_supporter_set_name_v1('ผู้สนับสนุน ก', true)"); assert.equal(await badge(), null); assert.equal((await pub()).supporters[0].name, "ไม่ประสงค์ออกนาม");
 await put(V, slip(V, 3)); await send(V, 100, 3, 1, "ข"); assert.equal((await admin()).gifts[0].same_slip, true);
 assert.deepEqual((await as(V, "select name from storage.objects order by 1")).map((r) => r.name), [qr, slip(V, 3)].sort());
+// slip privacy: own slip yes, others never, and nothing while the shared default password is in use
+await as(U, "select gt_supporter_set_name_v1('ผู้สนับสนุน ก', false)");
+assert.equal((await as(null, "select gt_supporter_badge_by_go_v1('go1 ') r"))[0].r, 3);
+const seen = async (u) => (await as(u, "select name from storage.objects where name like 'supporter/%'")).map((r) => r.name);
+assert.ok((await mine(U)).gifts[0].slip_path.startsWith(`supporter/${U}/`)); assert.ok((await seen(U)).length > 0 && (await seen(U)).every((n) => n.includes(U)));
+await no(as(null, "select name from storage.objects"), /permission denied/);
+await db.query("insert into gt_private.easy_accounts_v1 values ($1, true)", [U]);
+assert.deepEqual(await seen(U), []); const m = await mine(U); assert.equal(m.locked, true); assert.deepEqual(m.gifts, []); assert.equal(m.total, 0); assert.equal(m.qr_path, null);
+await put(U, slip(U, 7)); await no(send(U, 100, 7), /ตั้งรหัสผ่าน/); assert.equal(await badge(), 3);
+await db.query("insert into gt_private.easy_accounts_v1 values ($1, true)", [A]);
+await no(admin(), /รหัสเริ่มต้น/); await no(as(A, "select gt_supporter_settings_save_v1(true,'x')"), /รหัสเริ่มต้น/); await no(review(g.id, "undo"), /รหัสเริ่มต้น/);
+await db.exec("create policy old_wide on storage.objects for select to authenticated using (auth.uid() = '" + A + "')"); assert.deepEqual(await seen(A), []);
+await db.query("update gt_private.easy_accounts_v1 set using_default = false"); assert.ok((await seen(A)).length > 2); assert.ok((await seen(U)).length > 0); await send(U, 100, 7);
 for (const [t, n] of [[99,0],[100,1],[299,1],[300,2],[500,3],[1000,4],[3000,5],[5000,6],[10000,7],[19999,7],[20000,8]]) assert.equal((await db.query("select gt_private.supporter_level_v1($1) n", [t])).rows[0].n, n);
 console.log("supporters database: all checks passed");

@@ -164,6 +164,7 @@ export default function AccountView() {
       {!me.athlete && !needsAthleteHelp && <Link href="/login/guide#athlete-profile-help" className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-[var(--gt-brand)] underline">หาโปรไฟล์นักกีฬาไม่เจอ?</Link>}
       {/* ประวัติเงินรางวัลนักกีฬา (own account only) — separate from ค่าตอบแทนกรรมการ below */}
       {me.athlete && <PrizeMoneyCards />}
+      {me.athlete && <section className="gt-card flex flex-wrap items-center justify-between gap-3 p-4"><div><h2 className="font-bold">การสนับสนุนของฉัน</h2><p className="text-sm text-[var(--gt-muted)]">ระดับผู้สนับสนุน เกียรติบัตร และสลิปที่เคยส่ง · เห็นได้เฉพาะคุณ</p></div><Link href="/account/supporter" className="gt-outline-btn inline-flex min-h-11 items-center px-5 font-semibold">เปิดดู →</Link></section>}
       {showReferee && <div id="referee" className="scroll-mt-4"><RefereeEvents events={me.referee} /></div>}
       {/* ค่าตอบแทนกรรมการ (own account only) — shown in the referee part, also for past events no longer in the list above */}
       {(!athleteMode || (typeof window !== "undefined" && window.location.hash === "#referee")) && <RefereePayCards />}

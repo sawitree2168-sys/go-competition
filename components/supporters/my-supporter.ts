@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 
-export type Gift = { id: string; amount: number; status: "pending" | "confirmed" | "rejected"; note: string; created_at: string };
-export type Mine = { open: boolean; qr_path: string | null; account_label: string; display_name: string; anonymous: boolean; total: number; gifts: Gift[] };
+export type Gift = { id: string; amount: number; status: "pending" | "confirmed" | "rejected"; note: string; created_at: string; slip_path: string };
+export type Mine = { open: boolean; locked: boolean; qr_path: string | null; account_label: string; display_name: string; anonymous: boolean; total: number; gifts: Gift[] };
 export type MineState = "loading" | "out" | "error" | Mine;
 
 /** The signed-in person's own supporter record. */

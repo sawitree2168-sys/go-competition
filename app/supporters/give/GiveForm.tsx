@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import NeedOwnPassword from "@/components/supporters/NeedOwnPassword";
 import { useMySupporter, type Mine } from "@/components/supporters/my-supporter";
 import { badgeSrc, glowFor, levelFor, thb } from "@/lib/supporters.mjs";
 
 const BUCKET = "gt-payment-slips";
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
-const STATUS = { pending: "รอตรวจสอบ", confirmed: "ยืนยันแล้ว", rejected: "ไม่ผ่าน" };
 
 export default function GiveForm() {
   const { state, load } = useMySupporter();
@@ -19,8 +19,9 @@ export default function GiveForm() {
       {state === "loading" ? <p role="status">กำลังโหลด…</p>
         : state === "out" ? <div className="su-step"><p>เข้าสู่ระบบก่อน เพื่อให้ XP และตราขึ้นในชื่อของคุณ</p><Link href="/login?next=/supporters/give" className="su-btn">เข้าสู่ระบบ</Link></div>
         : state === "error" ? <p role="alert" className="su-msg">ระบบนี้ยังไม่เปิดใช้งาน</p>
+        : state.open && state.locked ? <NeedOwnPassword />
         : <>{state.open ? <Form mine={state} reload={load} /> : <p className="su-msg">ยังไม่เปิดรับการสนับสนุน เร็ว ๆ นี้</p>}
-          {state.gifts.length > 0 && <section><h2>รายการของฉัน</h2><ul className="su-hist">{state.gifts.map((g) => <li key={g.id}><span>{new Date(g.created_at).toLocaleDateString("th-TH", { dateStyle: "medium", timeZone: "Asia/Bangkok" })} · {thb(g.amount)} บาท</span><b>{STATUS[g.status]}</b>{g.note && <span style={{ width: "100%" }}>{g.note}</span>}</li>)}</ul></section>}
+          {state.gifts.length > 0 && <Link href="/account/supporter" className="gt-outline-btn flex min-h-12 items-center justify-center font-semibold">ดูสลิปที่เคยส่ง ({state.gifts.length})</Link>}
         </>}
     </div>
   </>;

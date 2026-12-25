@@ -8,7 +8,7 @@ import { useMySupporter } from "./my-supporter";
 
 export default function MySupporterCard({ open }: { open: boolean }) {
   const { state } = useMySupporter();
-  const mine = typeof state === "object" ? state : null;
+  const mine = typeof state === "object" && !state.locked ? state : null;
   const p = progressFor(mine?.total ?? 0);
   const [cert, setCert] = useState<"" | "busy" | "error">("");
   const save = async () => {
