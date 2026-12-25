@@ -80,6 +80,7 @@ function Certificates({ id }: { id: string }) {
   );
 }
 
+type Slot = "bg" | "bg_participation" | "bg_en" | "bg_participation_en";
 function TemplateEditor({ id, event, division, onSaved }: { id: string; event: Event; division: string; onSaved: () => void }) {
   const saved = event.certificate_template;
   const [t, setT] = useState<Template | null>(saved);
@@ -87,6 +88,7 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
   const [src, setSrc] = useState("");
   const [note, setNote] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [english, setEnglish] = useState(false);
   const action = useAction();
   const fileRef = useRef<HTMLInputElement>(null);
   const changed = JSON.stringify(t) !== JSON.stringify(saved);
@@ -100,14 +102,14 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
       open: true, kind: sample.kind, pos: sample.pos, medal: sample.medal, pool: sample.pool, number: "GT-1A2B3C4D", signers: [], template: t,
     };
     const cv = document.createElement("canvas");
-    const timer = setTimeout(() => drawCertificate(cv, c, "ชื่อ นามสกุล ตัวอย่าง", "", 0.5).then(() => { if (live) setSrc(cv.toDataURL("image/jpeg", 0.85)); }), 120);
+    const timer = setTimeout(() => drawCertificate(cv, { ...c, name_en: "Name Surname" }, "ชื่อ นามสกุล ตัวอย่าง", "", 0.5, english ? "en" : "th").then(() => { if (live) setSrc(cv.toDataURL("image/jpeg", 0.85)); }), 120);
     return () => { live = false; clearTimeout(timer); };
-  }, [t, sample, id, event.title, event.event_date, event.venue, division]);
+  }, [t, sample, english, id, event.title, event.event_date, event.venue, division]);
 
   const set = <K extends keyof Template>(k: K, v: Template[K]) => { setNote(""); setT((x) => (x ? { ...x, [k]: v } : x)); };
 
-  const [slot, setSlot] = useState<"bg" | "bg_participation">("bg");
-  const upload = async (picked: File, which: "bg" | "bg_participation") => {
+  const [slot, setSlot] = useState<Slot>("bg");
+  const upload = async (picked: File, which: Slot) => {
     let f = picked;
     action.setError(""); setNote("");
     if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) {
@@ -124,7 +126,10 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
     setUploading(false);
     if (up.error) return action.setError("อัปโหลดรูปไม่สำเร็จ");
     const url = db.storage.from("gt-site-assets").getPublicUrl(path).data.publicUrl;
-    if (which === "bg_participation") {
+    if (which === "bg_en" || which === "bg_participation_en") {
+      setT((x) => (x ? { ...x, [which]: url } : x));
+      setSample(which === "bg_en" ? SAMPLES[0] : SAMPLES[SAMPLES.length - 1]); setEnglish(true);
+    } else if (which === "bg_participation") {
       setT((x) => (x ? { ...x, bg_participation: url } : { ...DEFAULT_TEMPLATE, bg: url, bg_participation: url }));
       setSample(SAMPLES[SAMPLES.length - 1]);
     } else {
@@ -162,7 +167,15 @@ function TemplateEditor({ id, event, division, onSaved }: { id: string; event: E
 
       {t && (
         <>
+          <details className="rounded-xl border border-[var(--gt-line)] p-3" open={Boolean(t.bg_en || t.bg_participation_en)}>
+            <summary className="min-h-11 cursor-pointer content-center font-semibold">แม่แบบภาษาอังกฤษ (ไม่บังคับ)</summary>
+            <p className="text-sm text-[var(--gt-muted)]">สำหรับนักกีฬาต่างชาติ และคนที่ขอใบอังกฤษ · ไม่ใส่ก็ได้ ระบบพิมพ์ชื่อและรางวัลอังกฤษลงบนแม่แบบไทย</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">{([["bg_en", "ได้รับรางวัล"], ["bg_participation_en", "เข้าร่วม"]] as const).map(([k, label]) => (
+              <button key={k} type="button" disabled={uploading} onClick={() => { setSlot(k); fileRef.current?.click(); }} className="gt-outline-btn min-h-12 px-3 text-sm font-semibold disabled:opacity-50">
+                {uploading && slot === k ? "กำลังอัปโหลด…" : `${t[k] ? "✓ เปลี่ยน" : "＋ อัปโหลด"} · ${label}`}</button>))}</div>
+          </details>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="ดูตัวอย่าง">
+            <button type="button" aria-pressed={english} onClick={() => setEnglish((x) => !x)} className={`min-h-10 rounded-full border px-3 text-sm ${english ? "border-[var(--gt-cta)] bg-[var(--gt-cta)] text-white" : "border-[var(--gt-line)]"}`}>English</button>
             {SAMPLES.map((s) => (
               <button key={s.key} type="button" aria-pressed={sample.key === s.key} onClick={() => setSample(s)}
                 className={`min-h-10 rounded-full border px-3 text-sm ${sample.key === s.key ? "border-[var(--gt-cta)] bg-[var(--gt-cta)] text-white" : "border-[var(--gt-line)]"}`}>{s.label}</button>

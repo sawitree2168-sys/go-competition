@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- local previews and storage URLs */
 
+import NameNotFound, { IsThisYou, similarNames, type SimilarName } from "@/components/NameNotFound";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
@@ -107,6 +108,8 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
   const [rank, setRank] = useState(""); const [rankSource, setRankSource] = useState<"self" | "results">("self");
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null); const [photoConsent, setPhotoConsent] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  // ชื่อใกล้เคียงกับคนที่มี GO ID แล้ว: ถามก่อนไปขั้นชำระเงิน
+  const [ask, setAsk] = useState<SimilarName[] | null>(null); const [notMe, setNotMe] = useState<string[]>([]);
   // existing athlete
   const [found, setFound] = useState<Found | null>(null);
   // both
@@ -146,10 +149,16 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
   const shown = errors.filter((c) => !CLIENT.includes(c) || live.has(c));
   const has = (c: string) => shown.includes(c);
 
-  const next = () => {
+  const next = async () => {
     const e = checkStep1(form);
     if (onSheet) e.push("SHEET_DUPLICATE");
     if (e.length) return fail(e);
+    if (tab === "new") {
+      setBusy(true);
+      const people = (await similarNames(name)).filter((p) => !notMe.includes(p.go_id));
+      setBusy(false);
+      if (people.length) { setErrors([]); setAsk(people); return; }
+    }
     setErrors([]); setStep(2); jumpTop();
   };
 
@@ -337,7 +346,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
               </Section>
             </>
           ) : (
-            <ExistingAthlete found={found} onFound={(f) => { setFound(f); setRank(f?.rank ?? ""); setErrors([]); }}
+            <ExistingAthlete onNew={(n, ids) => { const [a, ...b] = n.split(" "); setTab("new"); setFirst(a); setLast(b.join(" ")); setNotMe(ids); setErrors([]); jumpTop(); }} found={found} onFound={(f) => { setFound(f); setRank(f?.rank ?? ""); setErrors([]); }}
               rank={effRank} setRank={setRank} phone={phone} setPhone={setPhone} errors={shown} />
           )}
 
@@ -354,7 +363,10 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
             <Note>ข้อมูลระดับฝีมือปรับตามเกณฑ์ที่ผู้จัดกำหนด · ไม่แน่ใจรุ่น? <Link href="/kyu-check" target="_blank" className="font-semibold underline">เช็ครุ่นที่ควรแข่ง</Link></Note>
           </Section>
 
-          <button type="button" onClick={next} className="gt-cta-btn flex min-h-14 w-full items-center justify-center gap-2 text-lg">
+          {ask && tab === "new" && <IsThisYou key={name} name={name} people={ask}
+            onYes={async (p) => { const f = await foundByGoId(p); setAsk(null); if (!f) return fail(["NETWORK"]); setTab("existing"); setFound(f); setRank(rank || f.rank || ""); jumpTop(); }}
+            onNone={(ids) => { setNotMe((x) => [...x, ...ids]); setAsk(null); setErrors([]); setStep(2); jumpTop(); }} />}
+          <button type="button" onClick={() => void next()} disabled={busy} className="gt-cta-btn flex min-h-14 w-full items-center justify-center gap-2 text-lg">
             {tab === "new" ? "บันทึกและไปชำระเงิน" : "ไปชำระเงิน"} <span aria-hidden="true">→</span>
           </button>
         </>
@@ -376,14 +388,25 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
   );
 }
 
-function ExistingAthlete({ found, onFound, rank, setRank, phone, setPhone, errors }: {
-  found: Found | null; onFound: (f: Found | null) => void; rank: string; setRank: (r: string) => void;
+/** ข้อมูลของคนที่กด "ใช่ ฉันเอง" (ค้นด้วยชื่อในระบบ แล้วเลือกด้วยรหัส GO) */
+async function foundByGoId(p: SimilarName): Promise<Found | null> {
+  const r = await Promise.resolve(staffDb()?.rpc("gt_register_search_v1", { p_query: p.name })).catch(() => null);
+  return ((r?.data ?? []) as Found[]).find((f) => f.go_id === p.go_id) ?? null;
+}
+
+function ExistingAthlete({ found, onFound, onNew, rank, setRank, phone, setPhone, errors }: {
+  found: Found | null; onFound: (f: Found | null) => void; onNew: (name: string, notMe: string[]) => void; rank: string; setRank: (r: string) => void;
   phone: string; setPhone: (p: string) => void; errors: string[];
 }) {
   const [q, setQ] = useState("");
   const [list, setList] = useState<Found[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [missing, setMissing] = useState("");
+  const pickSimilar = useCallback(async (p: SimilarName) => {
+    const f = await foundByGoId(p);
+    if (f) { setMissing(""); setList([f]); onFound(f); } else setMsg("โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่");
+  }, [onFound]);
   const search = useCallback(async (e?: React.FormEvent) => {
     e?.preventDefault();
     const s = q.trim().replace(/\s+/g, " ");
@@ -395,7 +418,7 @@ function ExistingAthlete({ found, onFound, rank, setRank, phone, setPhone, error
     const rows = (data ?? []) as Found[];
     setList(rows);
     if (rows.length === 1) onFound(rows[0]);
-    if (!rows.length) setMsg("ไม่พบชื่อนี้ ลองพิมพ์ชื่อ-นามสกุลให้ตรงกับที่เคยสมัครแข่ง หรือใช้แท็บ “สมัครใหม่”");
+    setMissing(rows.length ? "" : s);
   }, [q, onFound]);
   const err = (c: string) => errors.includes(c);
   return (
@@ -407,6 +430,7 @@ function ExistingAthlete({ found, onFound, rank, setRank, phone, setPhone, error
         </form>
         <Note>ค้นด้วยชื่อจริงเต็มคำ (เช่น ธนวัฒน์) หรือชื่อ-นามสกุล · ข้อมูลส่วนตัวต้องยืนยันตัวตนก่อนดูหรือแก้ไข</Note>
         {msg && <Note tone="warn">{msg}</Note>}
+        {missing && <NameNotFound name={missing} hint="ลองพิมพ์แค่ชื่อจริง" onYes={pickSimilar} onNew={(ids) => onNew(missing, ids)} onSearchAgain={() => { setMissing(""); setQ(""); document.querySelector<HTMLInputElement>('input[type="search"]')?.focus(); }} />}
         {list && list.length > 0 && (
           <div>
             <p className="mb-2 font-semibold">ผลการค้นหา ({list.length} รายการ)</p>

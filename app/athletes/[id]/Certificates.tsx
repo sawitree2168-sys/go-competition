@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { awardOf } from "@/lib/certificate.mjs";
 import { thaiDate } from "@/lib/division-display";
 import { thaiYear } from "@/lib/event-list.mjs";
-import { certDivision, drawCertificate, downloadCertificate, type Cert } from "./certificate-draw";
+import { certDivision, drawCertificate, downloadCertificate, langsOf, type Cert, type CertLang } from "./certificate-draw";
 
 const keyOf = (c: Cert) => `${c.tournament_id}|${c.division_id}`;
 const CHIP: Record<string, string> = {
@@ -38,6 +38,9 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<Cert | null>(null);
   const [busy, setBusy] = useState("");
+  const both = certs.some((c) => langsOf(c).length > 1);
+  const [picked, setPicked] = useState<CertLang>("th");
+  const langFor = (c: Cert) => (langsOf(c).includes(picked) ? picked : langsOf(c)[0]);
   const [err, setErr] = useState("");
   const list = certs.filter((c) => year === "all" || String(thaiYear(c.event_date)) === year);
   const verify = typeof window === "undefined" ? "" : `${window.location.origin}/athletes/${athleteId}`;
@@ -50,18 +53,18 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
     (async () => {
       for (const c of certs.filter((x) => awardOf(x).ready)) {
         const cv = document.createElement("canvas");
-        await drawCertificate(cv, c, name, `${window.location.origin}/athletes/${athleteId}`, 0.4);
+        await drawCertificate(cv, c, name, `${window.location.origin}/athletes/${athleteId}`, 0.4, langsOf(c).includes(picked) ? picked : langsOf(c)[0]);
         if (!live) return;
         const url = cv.toDataURL("image/jpeg", 0.85);
         setThumbs((t) => ({ ...t, [keyOf(c)]: url }));
       }
     })();
     return () => { live = false; };
-  }, [certs, name, athleteId]);
+  }, [certs, name, athleteId, picked]);
 
-  const download = async (c: Cert, kind: "pdf" | "png") => {
-    setBusy(`${keyOf(c)}|${kind}`); setErr("");
-    try { await downloadCertificate(c, name, verify, kind, athleteId); } catch { setErr("สร้างไฟล์ไม่สำเร็จ กรุณาลองใหม่"); }
+  const download = async (c: Cert, kind: "pdf" | "png", lang: CertLang | "both" = langFor(c)) => {
+    setBusy(`${keyOf(c)}|${lang === "both" ? "both" : kind}`); setErr("");
+    try { await downloadCertificate(c, name, verify, kind, athleteId, null, lang); } catch { setErr("สร้างไฟล์ไม่สำเร็จ กรุณาลองใหม่"); }
     setBusy("");
   };
 
@@ -78,6 +81,9 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
             </button>
           ))}
         </div>
+        {langsOf(c).length > 1 && <button type="button" onClick={() => download(c, "pdf", "both")} disabled={Boolean(busy)}
+          className={`gt-outline-btn inline-flex items-center justify-center gap-1.5 font-medium disabled:opacity-60 ${size === "sm" ? "col-span-3" : ""} ${h}`}>
+          <Down />{busy === `${keyOf(c)}|both` ? "กำลังสร้าง…" : "PDF ทั้ง 2 ใบ ไทย + อังกฤษ"}</button>}
       </div>
     );
   };
@@ -98,6 +104,11 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
           </select>
         </label>
       </div>
+
+      {both && <div role="group" aria-label="ภาษาใบประกาศ" className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface-2)] p-1 sm:max-w-xs">
+        {([["th", "ภาษาไทย"], ["en", "English"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={picked === k} onClick={() => setPicked(k)}
+          className={`min-h-11 rounded-lg px-3 font-semibold ${picked === k ? "bg-[var(--gt-cta,#1565d8)] text-white" : ""}`}>{l}</button>)}
+      </div>}
 
       {!list.length && <p className="mt-5 rounded-xl bg-[var(--gt-surface-2)] px-4 py-8 text-center text-[var(--gt-muted)]">ยังไม่มีรายการแข่งขัน{year !== "all" ? "ในปีนี้" : ""}</p>}
 
@@ -160,20 +171,20 @@ export default function Certificates({ certs, name, athleteId }: { certs: Cert[]
         </picture>
       </div>
 
-      {preview && <Preview c={preview} name={name} verify={verify} onClose={() => setPreview(null)} onDownload={download} busy={busy} />}
+      {preview && <Preview lang={langFor(preview)} c={preview} name={name} verify={verify} onClose={() => setPreview(null)} onDownload={download} busy={busy} />}
     </section>
   );
 }
 
-function Preview({ c, name, verify, onClose, onDownload, busy }: { c: Cert; name: string; verify: string; onClose: () => void; onDownload: (c: Cert, k: "pdf" | "png") => void; busy: string }) {
+function Preview({ c, lang, name, verify, onClose, onDownload, busy }: { c: Cert; lang: CertLang; name: string; verify: string; onClose: () => void; onDownload: (c: Cert, k: "pdf" | "png") => void; busy: string }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
     const cv = document.createElement("canvas");
-    drawCertificate(cv, c, name, verify, 0.8).then(() => setSrc(cv.toDataURL("image/jpeg", 0.9)));
+    drawCertificate(cv, c, name, verify, 0.8, lang).then(() => setSrc(cv.toDataURL("image/jpeg", 0.9)));
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
-  }, [c, name, verify, onClose]);
+  }, [c, lang, name, verify, onClose]);
   const target = (document.querySelector(".gt") as HTMLElement | null) ?? document.body;
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={`ใบประกาศ ${c.title}`} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" onClick={onClose}>

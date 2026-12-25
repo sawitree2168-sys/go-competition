@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { ANSWER_LABEL, eventFacts, type Answer, type AskEvent } from "@/lib/identity-ask";
 
-export type IdentityQuestion = { id: number; name: string; events: AskEvent[]; status: "open" | "yes" | "no" | "review"; answers: Answer[] | null };
+export type IdentityQuestion = { id: number; name: string; other_name?: string | null; events: AskEvent[]; status: "open" | "yes" | "no" | "review"; answers: Answer[] | null };
 type Step = number | "check" | "done";
 
 const gold = "min-h-[60px] w-full rounded-2xl bg-[#ffd34d] px-4 text-xl font-bold! text-[#3d2c00] disabled:opacity-60";
@@ -17,6 +17,8 @@ const Icon = ({ d }: { d: string }) => <svg aria-hidden="true" width="30" height
 
 export default function IdentityAsk({ question: q }: { question: IdentityQuestion }) {
   const n = q.events.length;
+  // ชื่อในผลแข่งเขียนไม่เหมือนชื่อในโปรไฟล์ (สะกดต่าง หรือเขียนอังกฤษ)
+  const spelled = q.other_name && q.other_name !== q.name ? q.other_name : "";
   const [step, setStep] = useState<Step | null>(null);
   const [answers, setAnswers] = useState<(Answer | null)[]>(() => (q.answers?.length === n ? q.answers : q.events.map(() => null)));
   const [editing, setEditing] = useState(false);
@@ -61,6 +63,7 @@ export default function IdentityAsk({ question: q }: { question: IdentityQuestio
         {n > 1 && <span className="text-[17px] font-semibold text-[#41556f]">ข้อ {step + 1} จาก {n}</span>}
       </div>
       <h2 className="text-2xl font-bold leading-snug">{q.name}<br />เคยไปแข่งงานนี้ไหมคะ?</h2>
+      {spelled && <p className="rounded-[14px] bg-[#fff3cf] px-3.5 py-2.5 text-lg leading-snug text-[#5c430c]">ในผลแข่งเขียนว่า<br /><b className="break-words">{spelled}</b></p>}
       <div className="rounded-[20px] border-[3px] border-[#2f6fc4] bg-white px-4 pb-2 pt-3.5 text-[17px] leading-normal">
         <p className="break-words pb-2 text-xl font-bold leading-snug">{ev.title}</p>
         <dl className="m-0">{eventFacts(ev).map(([k, v]) => <div key={k} className="flex gap-3 border-t border-[#d4e3f6] py-[7px]"><dt className="w-[72px] shrink-0 text-[#41556f]">{k}</dt><dd className="m-0 min-w-0 flex-1 break-words font-semibold">{v}</dd></div>)}</dl>
@@ -68,6 +71,7 @@ export default function IdentityAsk({ question: q }: { question: IdentityQuestio
       <div className="flex flex-col gap-2.5">
         <button type="button" onClick={() => answer(step, "yes")} className={`${choice} border-[#2f9e57] bg-[#e5f5ea] text-[#14532d]`}><Icon d="M5 13l4.5 4.5L19 7" />{ANSWER_LABEL.yes}</button>
         <button type="button" onClick={() => answer(step, "no")} className={`${choice} border-[#d0637a] bg-[#fdeef1] text-[#7a1f33]`}><Icon d="M7 7l10 10M17 7L7 17" />{ANSWER_LABEL.no}</button>
+        <button type="button" onClick={() => answer(step, "sibling")} className={`${choice} border-[#c79a2b] bg-[#fff9e8] text-[#5c430c]`}><Icon d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c0-3 2-5 5-5s5 2 5 5M14 14.3c3-.9 7 .9 7 4.7" />{ANSWER_LABEL.sibling}</button>
         <button type="button" onClick={() => answer(step, "unsure")} className={`${choice} border-[#8fb6e8] bg-white text-[#0b3d91]`}><Icon d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.5v.1" />จำไม่ได้ / ไม่แน่ใจ</button>
       </div>
       <p className="text-center text-[17px] font-semibold text-[#41556f]">กดผิดไม่เป็นไร แก้ได้ค่ะ</p>
@@ -95,7 +99,7 @@ export default function IdentityAsk({ question: q }: { question: IdentityQuestio
   return <>
     {q.status === "open" ? <section aria-labelledby="identity-ask-h" className="mx-auto flex w-full max-w-xl flex-col gap-3.5 rounded-[22px] border-[3px] border-[#d4a634] bg-white p-5 text-[#0f3570]">
       <h2 id="identity-ask-h" className="text-[25px] font-bold leading-snug">ขอถามนิดเดียวค่ะ</h2>
-      <p className="text-lg leading-relaxed text-[#173f73]">เราเจอผลแข่งหมากล้อม {n} งาน ที่ใช้ชื่อ <b className="inline-block">{q.name}</b> เหมือนกัน แต่ไม่แน่ใจว่าเป็นคนเดียวกันไหม เพราะบางทีก็มีคนชื่อซ้ำกัน</p>
+      <p className="text-lg leading-relaxed text-[#173f73]">เราเจอผลแข่งหมากล้อม {n} งาน {spelled ? <>ของชื่อ <b className="inline-block">{spelled}</b> ใช่คุณไหมคะ? อาจแค่เขียนชื่อผิด หรือเป็นคนละคนก็ได้</> : <>ที่ใช้ชื่อ <b className="inline-block">{q.name}</b> เหมือนกัน แต่ไม่แน่ใจว่าเป็นคนเดียวกันไหม เพราะบางทีก็มีคนชื่อซ้ำกัน</>}</p>
       <p className="rounded-[14px] bg-[#e5f5ea] px-3.5 py-3 text-lg font-semibold leading-normal text-[#14532d]">คุณไม่ได้ทำอะไรผิดค่ะ<br />แค่ช่วยบอกเราว่าใช่หรือไม่ใช่</p>
       {later ? <p role="status" className="py-2 text-center text-[17px] font-semibold">ได้ค่ะ ใช้เว็บต่อได้ตามปกติ</p> : <>
         <button type="button" onClick={() => setStep(0)} className={gold}>เริ่มตอบ {n} ข้อ</button>

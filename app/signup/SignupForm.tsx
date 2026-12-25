@@ -22,7 +22,7 @@ export default function SignupForm() {
             className={`min-h-11 rounded-xl px-2 text-[15px] font-semibold ${kind === k ? "bg-[var(--gt-cta)] text-white" : "text-[var(--gt-ink)]"}`}>{l}</button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "นักกีฬาที่มีชื่อในทะเบียน ไม่ใช้อีเมล: ยืนยันด้วยชื่อ-นามสกุล แล้วตั้งรหัสผ่าน" : kind === "institution" ? "ไม่ต้องเคยแข่ง ไม่ต้องมีโปรไฟล์นักกีฬา · มีบัญชีนักกีฬาอยู่แล้ว ไม่ต้องสมัครใหม่ เข้าสู่ระบบแล้วเพิ่มที่ “หน้าที่ของฉัน”" : "สมัครด้วยอีเมล สำหรับผู้ปกครองและผู้จัดการแข่งขัน"}</p>
+      <p className="mt-2 text-sm text-[var(--gt-muted)]">{kind === "athlete" ? "พิมพ์ชื่อ แล้วตั้งรหัสผ่าน · ไม่ใช้อีเมล" : kind === "institution" ? "ไม่ต้องเคยแข่ง ไม่ต้องมีโปรไฟล์นักกีฬา · มีบัญชีนักกีฬาอยู่แล้ว ไม่ต้องสมัครใหม่ เข้าสู่ระบบแล้วเพิ่มที่ “หน้าที่ของฉัน”" : "สมัครด้วยอีเมล สำหรับผู้ปกครองและผู้จัดการแข่งขัน"}</p>
       <div className="mt-5">{kind === "athlete" ? <AthleteSignup /> : <EmailSignup key={kind} academy={kind === "institution"} />}</div>
       <p className="mt-6 text-center">มีบัญชีแล้ว? <Link href="/login" className="font-bold text-[var(--gt-cta)] hover:underline">เข้าสู่ระบบ</Link></p>
     </div>

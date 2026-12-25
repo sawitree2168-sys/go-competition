@@ -1,8 +1,8 @@
 import { thaiDate } from "@/lib/division-display";
 
-export type Answer = "yes" | "no" | "unsure";
+export type Answer = "yes" | "no" | "unsure" | "sibling";
 export type AskEvent = { event_id: string; title: string; date: string | null; year: number; divisions: { name: string; place: number | null; players: number | null }[]; opponents: string[] };
-export const ANSWER_LABEL: Record<Answer, string> = { yes: "ใช่ เคยไป", no: "ไม่เคยไป", unsure: "ไม่แน่ใจ" };
+export const ANSWER_LABEL: Record<Answer, string> = { yes: "ใช่ เคยไป", no: "ไม่เคยไป", unsure: "ไม่แน่ใจ", sibling: "เป็นของพี่น้อง / ฝาแฝด" };
 
 const division = (d: string) => d.replace(/^รุ่น\s*/, "").replace(/\bkyu\b/gi, "คิว").trim();
 

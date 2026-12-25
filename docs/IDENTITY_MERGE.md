@@ -29,3 +29,13 @@ Design approved by the owner. When results under the same name *may* belong to a
 - The dropped ID's kyu registry number (K…) is linked to the kept ID. Undo restores the IDs, both scores and the registry link.
 - Example: ภัทรดนัย จิระโชติตระกูล GO243260826 → จิรโชติตระกูล GO313260826 (merge 20).
 - SQL: `supabase-migrations/gt_dan_promotions_v1.sql`.
+
+## ผลที่ยังไม่มี GO ID และชื่อใกล้เคียง (25 ธ.ค. 2569)
+
+Owner rule: sure there is no duplicate → a new ID; not sure (spelling, siblings, twins, English spelling) → ask, never decide by name.
+
+- `gt_name_similar_v1(name)`: spelling (≤2 letters), swapped name, or Thai/English sound. Used only to ask. UI: `components/NameNotFound.tsx` (one card for every page).
+- `gt_new_person_v1(name, foreign, not_me)`: sign-up issues an ID only after "ไม่ใช่" to every similar name. "ไม่แน่ใจ" → `gt_name_help_v1` → `/organizer/platform#name-help`.
+- Results without an ID (`local:…`): `select gt_private.identity_ask_local_v1(local_id)` prepares questions (`kind = 'link'`); holders without an account are asked at first sign-in. ใช่ → joined; ไม่ใช่/พี่น้อง from everyone asked → new ID; anything else → owner decides. Undo log: `gt_private.local_person_moves_v1`.
+- Thai athletes: `full_name` is Thai and used for pairing. English names live in `gt_private.athlete_names_en_v1`; only foreign players have an English main name.
+- Test: `node tests/name-check.mjs`. SQL: `gt_athlete_names_en_v1.sql`, `gt_name_check_v1.sql`, `gt_identity_local_v1.sql` (run in this order, before merging the web change).

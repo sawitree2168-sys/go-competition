@@ -12,6 +12,7 @@ import AlbumAdmin from "./AlbumAdmin";
 import ResultsAdmin from "./ResultsAdmin";
 import AthleteLinkAdmin from "./AthleteLinkAdmin";
 import IdentityAnswersAdmin from "./IdentityAnswersAdmin";
+import NameHelpAdmin from "./NameHelpAdmin";
 import IdentityMergeAdmin from "./IdentityMergeAdmin";
 import NameChangesAdmin from "../_lib/NameChangesAdmin";
 import { ErrorNote, isPlatformAdmin, staffDb, useAction, useStaff } from "../_lib/staff";
@@ -91,6 +92,7 @@ function Platform() {
       <PhotoInbox/>
       <AthleteAccounts />
       <AthleteLinkAdmin />
+      <NameHelpAdmin />
       <IdentityAnswersAdmin />
       <IdentityMergeAdmin />
       <NameChangesAdmin />
