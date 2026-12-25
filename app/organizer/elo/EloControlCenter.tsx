@@ -96,7 +96,7 @@ function Control() {
         <div className="elo-cc-hero-top">
           <div>
             <p className="elo-cc-eyebrow">GO TOURNAMENT · แอดมิน</p>
-            <h1>ศูนย์ควบคุม ELO Rating</h1>
+            <h1>ศูนย์ควบคุม RATING POINT</h1>
           </div>
           <span className="elo-cc-draft">พื้นที่จัดการคะแนนฉบับร่าง</span>
         </div>
@@ -511,7 +511,7 @@ function PublishTab({ov,labels,reload}:{ov:Overview;labels:Record<string,string>
  useEffect(()=>{queueMicrotask(()=>void refresh());},[refresh]);
  async function act(action:"publish"|"unpublish"){
   if(!status||!selected||!confirm||reason.trim().length<5||busy)return;
-  if(!window.confirm(action==="publish"?`ยืนยันเผยแพร่คะแนน ${labels[selected.run_id]} ของนักกีฬา ${selected.athlete_count} คนสู่สาธารณะ? คะแนนระดับและสิทธิ์สมัครไม่เปลี่ยน`:"ยืนยันซ่อนคะแนน ELO สาธารณะทั้งหมด? ไม่ลบคะแนนฉบับร่าง"))return;
+  if(!window.confirm(action==="publish"?`ยืนยันเผยแพร่คะแนน ${labels[selected.run_id]} ของนักกีฬา ${selected.athlete_count} คนสู่สาธารณะ? คะแนนระดับและสิทธิ์สมัครไม่เปลี่ยน`:"ยืนยันซ่อนคะแนน RATING POINT สาธารณะทั้งหมด? ไม่ลบคะแนนฉบับร่าง"))return;
   setBusy(true);setError("");setMessage("");
   try{
    const args={p_expected_publication:status.last_action?.id??null,p_reason:reason.trim(),p_confirm:action==="publish"?"PUBLISH":"UNPUBLISH"};
@@ -522,7 +522,7 @@ function PublishTab({ov,labels,reload}:{ov:Overview;labels:Record<string,string>
   finally{setBusy(false);}
  }
  return <section className="elo-cc-panel" aria-labelledby="elo-publish-title">
- <h2 id="elo-publish-title">อนุมัติและเผยแพร่คะแนน ELO</h2>
+ <h2 id="elo-publish-title">อนุมัติและเผยแพร่คะแนน RATING POINT</h2>
  <p className="elo-cc-note">คะแนนฉบับร่างไม่เผยแพร่โดยอัตโนมัติ การอนุมัติจะคัดลอกเฉพาะชุดคะแนนที่เลือกไปยังโปรไฟล์สาธารณะ ไม่เปลี่ยนระดับนักกีฬาหรือสิทธิ์สมัครแข่งขัน</p>
  {error&&<p className="elo-cc-error" role="alert">{error} <button type="button" onClick={()=>void refresh()}>โหลดใหม่</button></p>}
  {message&&<p className="elo-cc-ok" role="status">{message}</p>}

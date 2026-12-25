@@ -87,7 +87,7 @@ const POST_LABEL:Record<NewsPost["category"],Notice["label"]>={announcement:"ป
 function newsItems(rows:Notice[],archive:ArchivePoster[],events:EventCard[],posts:NewsPost[]|null):Notice[]{
   // ข่าวที่แอดมินจัดการ (/organizer/news) · ตารางเปิดไม่ได้ → คงข่าว ELO เดิมไว้
   const managed:Notice[]=posts?posts.map(p=>({title:p.title,date:p.news_date,href:postHref(p),label:POST_LABEL[p.category],image:p.cover_url||"/event-hero-wide.webp",description:p.summary||null,pinned:p.pinned,feature:true}))
-    :[{title:"เปิดตัวระบบ ELO RATING นักกีฬาระดับคิว",date:"2026-12-17",href:"/elo-rating",label:"ประกาศ",image:"/images/elo-rating-cover.jpg",pinned:true}];
+    :[{title:"เปิดตัวระบบ RATING POINT นักกีฬาระดับคิว",date:"2026-12-17",href:"/elo-rating",label:"ประกาศ",image:"/images/rating-point-cover.jpg",pinned:true}];
   function image(title:string,choice?:PosterChoice|null,year?:number){
     if(choice?.mode==="original") return choice.url;
     return stockPosterUrl(choice?.mode==="stock"?choice.style:automaticPoster(title,year).style,"desktop");

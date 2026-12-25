@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { DEFAULT_AVATAR } from "@/app/tournaments/[id]/_ui/MatchCard";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
-import { decided, headToHead, isForfeit, opponents, outcome, percent, summary } from "@/lib/athlete-profile.mjs";
+import { counted, headToHead, isForfeit, opponents, outcome, percent, summary } from "@/lib/athlete-profile.mjs";
 import { thaiYear } from "@/lib/event-list.mjs";
 import Certificates from "./Certificates";
 import PhotoZoom from "@/components/PhotoZoom";
@@ -230,7 +230,7 @@ function History({ athlete, rows, years, today }: { athlete: Athlete; rows: Game
           <div className="mt-3 space-y-3">
             {list.map(({ key, games, first }, i) => {
               const open = closed[key] === undefined ? i === 0 && y === groups[0][0] : !closed[key];
-              const dec = decided(games, athlete.id) as Decided[];
+              const dec = counted(games, athlete.id) as Decided[];
               const w = dec.filter((g) => g.outcome === "win").length, l = dec.filter((g) => g.outcome === "loss").length, d = dec.filter((g) => g.outcome === "draw").length;
               const doneRounds = games.filter((g) => g.state === "verified").length;
               const status = first.event_date && first.event_date === today ? { t: "กำลังแข่งขัน", c: "bg-[var(--gt-cta)] text-white" }
@@ -374,7 +374,7 @@ function Stats({ athlete, rows, years }: { athlete: Athlete; rows: GameRow[]; ye
           </div>
         </>
       ) : <p className="mt-4 text-center text-[var(--gt-muted)]">ยังไม่มีเกมที่บันทึกผลในช่วงนี้</p>}
-      <p className="mt-4 text-sm text-[var(--gt-muted)]">ⓘ สถิติจากผลการแข่งขันที่บันทึกในระบบ ไม่นับรอบที่ได้บายและเกมที่ยังไม่มีผล{s.draws ? ` · เสมอ ${s.draws} เกม` : ""}</p>
+      <p className="mt-4 text-sm text-[var(--gt-muted)]">ⓘ สถิติจากผลการแข่งขันที่บันทึกในระบบ ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ) ไม่นับเกมที่ยังไม่มีผล{s.draws ? ` · เสมอ ${s.draws} เกม` : ""}</p>
     </section>
   );
 }

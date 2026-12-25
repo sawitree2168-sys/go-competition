@@ -1,13 +1,17 @@
 import type {AthleteHistoryProfile, Placing,HistoryOpponent} from './central-history';
 type Game=AthleteHistoryProfile['games'][number];
 export const isPlayedGame=(g:Game)=>g.kind==='played'&&['win','loss','draw'].includes(g.outcome);
+/** Owner's rule (25 Dec 2026): totals follow the wall list. A bye or walkover win is a win, a walkover loss is a loss.
+ *  Head-to-head (resultOpponents, meetingStats) still counts only games the two athletes really played. */
+export const isCountedGame=(g:Game)=>g.kind==='bye'||isPlayedGame(g)||(g.kind==='walkover'&&['win','loss'].includes(g.outcome));
+export const isWin=(g:Game)=>isCountedGame(g)&&(g.kind==='bye'||g.outcome==='win');
 export function resultTotals(games:Game[],placings:Placing[]=[]){
- const counted=games.filter(isPlayedGame),wins=counted.filter(g=>g.outcome==='win').length;
+ const counted=games.filter(isCountedGame),wins=counted.filter(isWin).length;
  const events=new Set([...games.map(g=>g.event_id),...placings.map(p=>p.event_id)]);
  const divisions=new Set([...games.map(g=>`${g.event_id}|${g.division_id??g.division}`),...placings.map(p=>`${p.event_id}|${p.division_id??p.division}`)]);
  const knownAwardDivisions=new Set(placings.filter(p=>p.award_confirmed).map(p=>`${p.event_id}|${p.division_id??p.division}`));
  const awarded=new Set(placings.filter(p=>p.award_confirmed&&p.award).map(p=>`${p.event_id}|${p.division_id??p.division}|${p.pool??''}`));
- return {games:counted.length,wins,losses:counted.filter(g=>g.outcome==='loss').length,draws:counted.filter(g=>g.outcome==='draw').length,
+ return {games:counted.length,wins,losses:counted.filter(g=>g.kind!=='bye'&&g.outcome==='loss').length,draws:counted.filter(g=>g.kind!=='bye'&&g.outcome==='draw').length,
   events:events.size,divisions:divisions.size,awards:awarded.size,awards_pending:placings.some(p=>p.award_confirmed!==true)||[...divisions].some(d=>!knownAwardDivisions.has(d)),
   byes:games.filter(g=>g.kind==='bye').length,walkovers:games.filter(g=>g.kind==='walkover').length,
   win_percent:counted.length?Math.round(10000*wins/counted.length)/100:null};
