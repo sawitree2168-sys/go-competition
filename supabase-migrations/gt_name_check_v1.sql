@@ -15,6 +15,27 @@ language sql immutable set search_path to 'pg_catalog' as $$
   from (select gt_private.name_letters_v1(p) s) x
 $$;
 
+-- คีย์ของชื่อที่คำนวณไว้แล้ว (ค้นสดทุกชื่อใช้ ~2 วินาที) · ชื่อที่ยังไม่มีในตารางคำนวณสด จึงไม่มีทางตกหล่น
+create table if not exists gt_private.name_keys_v1 (nm text primary key, l text not null, snd text not null);
+alter table gt_private.name_keys_v1 enable row level security;
+revoke all on gt_private.name_keys_v1 from public, anon, authenticated;
+
+create or replace view gt_private.name_people_v1 as
+  select r.go_id, r.full_name, r.full_name nm from gt_private.history_identity_registry_v1 r where r.full_name is not null
+  union select a.go_id, a.full_name, a.full_name from public.gt_athletes a where a.go_id is not null
+  union select p.go_id, p.full_name, p.full_name from public.gt_history_people p where p.go_id is not null
+  union select a.go_id, a.full_name, h.old_name from gt_private.athlete_name_history_v1 h join public.gt_athletes a on a.id = h.athlete_id where h.reverted_at is null and a.go_id is not null
+  union select a.go_id, a.full_name, e.name_en from gt_private.athlete_names_en_v1 e join public.gt_athletes a on a.id = e.athlete_id where e.name_en is not null and a.go_id is not null;
+revoke all on gt_private.name_people_v1 from public, anon, authenticated;
+
+create or replace function gt_private.name_keys_fill_v1() returns void
+language sql security definer set search_path to 'pg_catalog' as $$
+  insert into gt_private.name_keys_v1(nm, l, snd)
+  select x.nm, gt_private.name_letters_v1(x.nm), gt_private.name_sound_v1(x.nm)
+  from (select distinct nm from gt_private.name_people_v1) x where not exists (select 1 from gt_private.name_keys_v1 k where k.nm = x.nm)
+  on conflict (nm) do nothing
+$$;
+
 create or replace function gt_private.name_similar_v1(p_name text, p_limit int default 3)
 returns table(go_id text, full_name text, how text, dist int)
 language sql stable security definer set search_path to 'pg_catalog' as $$
@@ -22,13 +43,9 @@ language sql stable security definer set search_path to 'pg_catalog' as $$
     select l, gt_private.name_sound_v1(p_name) snd, l ~ '[ก-ฮ]' thai, char_length(l) n,
       gt_private.name_letters_v1(regexp_replace(gt_private.clean_name_v1(p_name), '^(\S+)\s+(.+)$', '\2 \1')) swapped
     from (select gt_private.name_letters_v1(p_name) l) z),
-  people as (
-    select r.go_id, r.full_name, r.full_name nm from gt_private.history_identity_registry_v1 r
-    union all select a.go_id, a.full_name, a.full_name from public.gt_athletes a where a.go_id is not null
-    union all select p.go_id, p.full_name, p.full_name from public.gt_history_people p where p.go_id is not null
-    union all select a.go_id, a.full_name, h.old_name from gt_private.athlete_name_history_v1 h join public.gt_athletes a on a.id = h.athlete_id where h.reverted_at is null
-    union all select a.go_id, a.full_name, e.name_en from gt_private.athlete_names_en_v1 e join public.gt_athletes a on a.id = e.athlete_id where e.name_en is not null),
-  k as materialized (select distinct p.go_id, p.full_name, p.nm, gt_private.name_letters_v1(p.nm) l from people p),
+  k as materialized (
+    select p.go_id, p.full_name, coalesce(c.l, gt_private.name_letters_v1(p.nm)) l, coalesce(c.snd, gt_private.name_sound_v1(p.nm)) snd
+    from gt_private.name_people_v1 p left join gt_private.name_keys_v1 c on c.nm = p.nm),
   hit as (
     select k.go_id, k.full_name,
       case when k.l = q.l then 'same' when k.l = q.swapped then 'swapped' else 'spelling' end how,
@@ -36,10 +53,9 @@ language sql stable security definer set search_path to 'pg_catalog' as $$
     from k, q where q.n between 6 and 80 and char_length(k.l) between 1 and 80 and (k.l ~ '[ก-ฮ]') = q.thai and abs(char_length(k.l) - q.n) <= 2
       and (k.l in (q.l, q.swapped) or extensions.levenshtein(k.l, q.l) <= case when q.n >= 10 then 2 else 1 end)
     union all
-    select k.go_id, k.full_name, 'sound', 3 + extensions.levenshtein(gt_private.name_sound_v1(k.nm), q.snd)
-    from k, q where (k.l ~ '[ก-ฮ]') <> q.thai and char_length(q.snd) between 6 and 80 and char_length(k.l) between 6 and 80
-      and left(gt_private.name_sound_v1(k.nm), 2) = left(q.snd, 2)
-      and extensions.levenshtein(gt_private.name_sound_v1(k.nm), q.snd) <= 1)
+    select k.go_id, k.full_name, 'sound', 3 + extensions.levenshtein(k.snd, q.snd)
+    from k, q where (k.l ~ '[ก-ฮ]') <> q.thai and char_length(q.snd) between 6 and 80 and char_length(k.snd) between 5 and 80
+      and left(k.snd, 2) = left(q.snd, 2) and extensions.levenshtein(k.snd, q.snd) <= 1)
   select x.go_id, x.full_name, x.how, x.d from (
     select distinct on (h.go_id) h.go_id, h.full_name, h.how, h.d from hit h
     where not exists (select 1 from gt_private.identity_merges_v1 m where m.drop_go_id = h.go_id and m.undone_at is null)
@@ -74,9 +90,12 @@ language sql stable security definer set search_path to 'pg_catalog' as $$
   from gt_private.name_similar_v1(p_name, 3) s
 $$;
 create or replace function public.gt_name_similar_v1(p_name text) returns jsonb
-language sql stable security definer set search_path to 'pg_catalog' as $$
-  select case when char_length(coalesce(p_name, '')) between 4 and 120 then gt_private.name_similar_json_v1(p_name) else '[]'::jsonb end
-$$;
+language plpgsql security definer set search_path to 'pg_catalog' as $$
+begin
+  if char_length(coalesce(p_name, '')) not between 4 and 120 then return '[]'::jsonb; end if;
+  perform gt_private.name_keys_fill_v1();
+  return gt_private.name_similar_json_v1(p_name);
+end $$;
 
 -- ออก GO ID ใหม่ให้คนที่ยังไม่มีในระบบ: ต้องตอบ "ไม่ใช่" กับทุกชื่อใกล้เคียงก่อน
 create or replace function public.gt_new_person_v1(p_name text, p_foreign boolean default false, p_not_me text[] default '{}') returns jsonb
@@ -135,8 +154,9 @@ begin
 end $$;
 
 revoke all on function gt_private.name_letters_v1(text), gt_private.name_sound_v1(text), gt_private.name_similar_v1(text, int), gt_private.request_source_v1(),
-  gt_private.name_similar_json_v1(text) from public, anon, authenticated;
+  gt_private.name_similar_json_v1(text), gt_private.name_keys_fill_v1() from public, anon, authenticated;
 revoke all on function public.gt_name_similar_v1(text), public.gt_new_person_v1(text, boolean, text[]), public.gt_name_help_v1(text, text),
   public.gt_admin_name_help_v1(), public.gt_admin_name_help_decide_v1(bigint, text) from public, anon;
 grant execute on function public.gt_name_similar_v1(text), public.gt_new_person_v1(text, boolean, text[]), public.gt_name_help_v1(text, text) to anon, authenticated;
 grant execute on function public.gt_admin_name_help_v1(), public.gt_admin_name_help_decide_v1(bigint, text) to authenticated;
+select gt_private.name_keys_fill_v1();
