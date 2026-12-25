@@ -14,6 +14,7 @@
    - เลขดั้งที่ประมูลแต่ยังไม่สอบผ่าน ไม่แสดง
 
 - Data: `gt_private.kyu_directory_v1.results` (ทำเนียบคิวสมาคม). One rule in two places, change both: `gt_private.kyu_exam_passes_v1` and `lib/kyu-exams.mjs` (tests beside it).
+- Web events count too: `gt_private.web_results_v1` (refreshed three times an hour by the `gt-rating-refresh` job, which also stores the RATING POINT ranking) feeds `history_level_timeline_v1`.
 - Level everywhere comes from `gt_private.kyu_levels_v1` (former rules: `kyu_levels_base_v1`) and `gt_private.elo_current_level_v1`; `source = 'exam'` means the exam set the level.
 - Speed (`gt_kyu_levels_speed_v1.sql`): keep `in (select unnest(p_go_ids))`, not `= any(p_go_ids)`, in these functions. Grade buttons in `AthleteLevelFilter` load on touch/hover only; never prefetch all 15 levels at once.
 - SQL: `supabase-migrations/gt_kyu_exam_passes_v1.sql`.
