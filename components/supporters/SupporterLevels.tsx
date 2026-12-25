@@ -27,6 +27,7 @@ export default function SupporterLevels() {
           <img src={badgeSrc(l.n)} alt="" /><b>LV.{l.n}</b><span>{thb(l.min)} ฿</span>
         </button>)}
       </div>
+      <p className="su-small">สิทธิ์ของแต่ละระดับอาจปรับเปลี่ยนตามความเหมาะสม</p>
     </section>
   </>;
 }

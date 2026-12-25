@@ -21,7 +21,8 @@ type Public = { open: boolean; supporters: { name: string; level: number }[] };
 
 export default async function SupportersPage() {
   const data = await publicDb()?.rpc("gt_supporters_public_v1").then((r) => (r.error ? null : (r.data as Public)), () => null) ?? null;
-  const people = data?.supporters ?? [];
+  const all = data?.supporters ?? [];
+  const hall = all.filter((p) => p.level === 8), people = all.filter((p) => p.level < 8);
   return <div className="min-h-screen"><Shell wide>
     <div className="relative left-1/2 w-screen -translate-x-1/2"><SiteBar current="/sponsors" /></div>
     <main className="su">
@@ -37,8 +38,9 @@ export default async function SupportersPage() {
           <li>ไม่มีผลต่อ RATING POINT ระดับฝีมือ การจับคู่ และผลแข่งขัน</li>
           <li>ไม่สนับสนุนก็ใช้เว็บไซต์พื้นฐานได้ตามปกติ</li>
         </ul></section>
+        {hall.length > 0 && <section className="su-hall"><h2>หอเกียรติยศ</h2>{hall.map((p, i) => <div key={i}><img src={badgeSrc(8)} alt="ตรา LV.8 GO Legacy" /><strong>{p.name}</strong></div>)}</section>}
         <section className="su-names"><h2>รายชื่อผู้สนับสนุน</h2>
-          {people.length ? <ul>{people.map((p, i) => <li key={i} className={p.level > 4 ? "top" : undefined}><img src={badgeSrc(p.level)} alt="" style={{ borderColor: SUPPORTER_LEVELS[p.level - 1].color, boxShadow: glowFor(p.level, 0.4) }} /><span>{p.name}</span><em>LV.{p.level}</em></li>)}</ul>
+          {people.length || hall.length ? <ul>{people.map((p, i) => <li key={i} className={p.level === 7 ? "top gold" : p.level > 4 ? "top" : undefined}><img src={badgeSrc(p.level)} alt="" style={{ borderColor: SUPPORTER_LEVELS[p.level - 1].color, boxShadow: glowFor(p.level, 0.4) }} /><span>{p.name}</span><em>LV.{p.level}</em></li>)}</ul>
             : <p style={{ marginTop: 8 }}>ยังไม่มีรายชื่อ</p>}
         </section>
         <Link href="/sponsors" className="gt-outline-btn flex min-h-12 items-center justify-center font-semibold">ดูสปอนเซอร์ที่เป็นบริษัท</Link>

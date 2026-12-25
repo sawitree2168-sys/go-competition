@@ -1,4 +1,4 @@
--- Supporter Rank (owner request, 26 Dec 2026). NOT APPLIED until the owner approves.
+-- Supporter Rank (owner request, 26 Dec 2026). Applied 26 Dec 2026 with the owner's approval.
 -- 1 baht = 1 XP, never expires. Only contributions an admin has confirmed count.
 -- New tables and functions only: no existing table, result, rating or level is changed.
 -- Starts closed (open = false): nobody can send a slip until the admin opens it and adds a QR.
@@ -166,7 +166,7 @@ begin
   if not coalesce(public.gt_is_platform_admin_v1(), false) then raise exception 'เฉพาะผู้ดูแลระบบ'; end if;
   if p_open and coalesce(p_qr, (select qr_path from public.gt_supporter_settings_v1)) is null then raise exception 'ต้องใส่รูป QR ก่อนเปิดรับ'; end if;
   update public.gt_supporter_settings_v1 set open = coalesce(p_open, false), account_label = left(trim(coalesce(p_label, '')), 120),
-    qr_path = coalesce(p_qr, qr_path), updated_at = now(), updated_by = auth.uid();
+    qr_path = coalesce(p_qr, qr_path), updated_at = now(), updated_by = auth.uid() where id;
 end $$;
 
 -- Private files, in the existing private bucket gt-payment-slips: slips under supporter/{user}/, the QR under supporter-qr/.
