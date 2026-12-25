@@ -14,7 +14,9 @@ create table gt_private.easy_accounts_v1(user_id uuid primary key, using_default
 insert into public.gt_athletes values ('${U}', 'นักกีฬา ก', '${U}', 'GO1', now());`);
 const sql = await readFile(new URL("../supabase-migrations/gt_supporters_v1.sql", import.meta.url), "utf8");
 const sql2 = await readFile(new URL("../supabase-migrations/gt_supporters_v2.sql", import.meta.url), "utf8");
-await db.exec(sql); await db.exec(sql2); await db.exec(sql2); // safe to run twice
+const sql3 = await readFile(new URL("../supabase-migrations/gt_supporters_v3.sql", import.meta.url), "utf8");
+await db.exec("create function gt_private.sync_token_ok_v1(p_token text) returns boolean language sql as $$ select p_token = 'server' $$");
+await db.exec(sql); await db.exec(sql2); await db.exec(sql2); await db.exec(sql3); await db.exec(sql3); // safe to run twice
 const as = async (uid, q, p = []) => { await db.exec(`set t.uid = '${uid ?? ""}'; set role ${uid ? "authenticated" : "anon"}`); try { return (await db.query(q, p)).rows; } finally { await db.exec("reset role"); } };
 const no = (p, re) => assert.rejects(p, re);
 const slip = (u, n) => `supporter/${u}/${String(n).padStart(8, "0")}-0000-4000-8000-000000000000.png`, qr = "supporter-qr/00000000-0000-4000-8000-000000000000.png";
@@ -61,5 +63,27 @@ await db.query("insert into gt_private.easy_accounts_v1 values ($1, true)", [A])
 await no(admin(), /รหัสเริ่มต้น/); await no(as(A, "select gt_supporter_settings_save_v1(true,'x')"), /รหัสเริ่มต้น/); await no(review(g.id, "undo"), /รหัสเริ่มต้น/);
 await db.exec("create policy old_wide on storage.objects for select to authenticated using (auth.uid() = '" + A + "')"); assert.deepEqual(await seen(A), []);
 await db.query("update gt_private.easy_accounts_v1 set using_default = false"); assert.ok((await seen(A)).length > 2); assert.ok((await seen(U)).length > 0); await send(U, 100, 7);
+// automatic checking
+const W = "33333333-3333-4333-8333-333333333333";
+const claim = async (u, id, tok = "server") => (await as(u, "select gt_supporter_auto_claim_v1($1,$2) r", [tok, id]))[0].r;
+const result = async (u, id, p, tok = "server") => (await as(u, "select gt_supporter_auto_result_v1($1,$2,$3) r", [tok, id, p]))[0].r;
+const fresh = async (n) => { await put(W, slip(W, n)); return (await send(W, 300, n, n % 10, "ค"))[0].gt_supporter_send_v1.id; };
+const ok = (ref, amount, more = {}) => ({ code: "ok", ref, amount, at: new Date().toISOString(), matched: true, ...more });
+let a = await fresh(31);
+assert.equal(await claim(W, a), null); // switched off
+await no(as(W, "select gt_supporter_set_auto_v1(true)"), /เฉพาะผู้ดูแล/); await as(A, "select gt_supporter_set_auto_v1(true)");
+await no(claim(W, a, "guess"), /not allowed/); await no(result(W, a, ok("R1", 5000), "guess"), /not allowed/); await no(claim(null, a), /permission denied/);
+assert.equal(await claim(V, a), null); assert.equal((await result(W, a, ok("R0", 9))).status, "pending"); // someone else; and no result without a claim
+assert.ok(await claim(W, a)); assert.equal(await claim(W, a), null); // one check a minute
+assert.equal((await result(W, a, ok("R1", 499.75))).status, "confirmed"); assert.equal((await mine(W)).total, 499); // real amount, not the 300 typed in
+let b = await fresh(32); await claim(W, b); let x = await result(W, b, ok("R1", 499)); assert.equal(x.status, "rejected"); assert.match(x.note, /เคยใช้/);
+b = await fresh(33); await claim(W, b); assert.equal((await result(W, b, ok("R2", 500, { matched: false }))).status, "rejected");
+b = await fresh(34); await claim(W, b); assert.equal((await result(W, b, ok("R3", 500, { at: "2026-01-01T00:00:00Z" }))).status, "pending"); assert.match((await admin()).gifts.find((y) => y.id === b).auto_result, /3 วัน/);
+b = await fresh(35); await claim(W, b); assert.equal((await result(W, b, { code: "error" })).status, "pending"); assert.equal((await result(W, b, { code: "not_found" })).status, "rejected");
+assert.equal((await mine(W)).total, 499); assert.equal((await admin()).gifts.find((y) => y.id === a).by_system, true);
+await review(a, "undo"); await db.exec("update gt_supporter_gifts_v1 set auto_checked_at = null"); assert.equal(await claim(W, a), null); assert.equal((await mine(W)).total, 0);
+for (const n of [36, 37]) { b = await fresh(n); await review(b, "reject"); }
+await db.exec("insert into gt_supporter_gifts_v1(user_id,amount,slip_path,slip_hash,status) select '" + W + "',1,'x'||i,repeat('e',64),'rejected' from generate_series(1,3) i");
+await put(W, slip(W, 38)); await no(send(W, 300, 38, 8), /10 ครั้ง/);
 for (const [t, n] of [[99,0],[100,1],[299,1],[300,2],[500,3],[1000,4],[3000,5],[5000,6],[10000,7],[19999,7],[20000,8]]) assert.equal((await db.query("select gt_private.supporter_level_v1($1) n", [t])).rows[0].n, n);
 console.log("supporters database: all checks passed");

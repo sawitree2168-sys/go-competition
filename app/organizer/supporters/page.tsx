@@ -7,8 +7,8 @@ import { isPlatformAdmin, staffDb, useStaff } from "../_lib/staff";
 import { levelFor, thb } from "@/lib/supporters.mjs";
 
 // ตรวจสลิปผู้สนับสนุน (owner request, 26 Dec 2026) — platform admin only. Every decision can be undone.
-type Gift = { id: string; amount: number; confirmed_amount: number | null; slip_path: string; status: "pending" | "confirmed" | "rejected"; note: string; created_at: string; display_name: string; anonymous: boolean; total: number; same_slip: boolean };
-type Data = { settings: { open: boolean; qr_path: string | null; account_label: string }; gifts: Gift[] };
+type Gift = { id: string; amount: number; confirmed_amount: number | null; slip_path: string; status: "pending" | "confirmed" | "rejected"; note: string; created_at: string; display_name: string; anonymous: boolean; total: number; same_slip: boolean; auto_result: string | null; by_system: boolean };
+type Data = { settings: { open: boolean; qr_path: string | null; account_label: string; auto_confirm: boolean }; gifts: Gift[] };
 const BUCKET = "gt-payment-slips";
 const TYPES: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
 const input = "min-h-11 w-full rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] px-3 text-base";
@@ -45,7 +45,7 @@ function Admin() {
   const pending = data?.gifts.filter((g) => g.status === "pending") ?? [], done = data?.gifts.filter((g) => g.status !== "pending") ?? [];
 
   return <div className="sp-admin space-y-4">
-    <header className="sp-admin-hero"><div><p className="sp-eyebrow">ผู้ดูแลระบบ</p><h1>ตรวจสลิปผู้สนับสนุน</h1><p>1. เปิดแอปธนาคารดูว่าเงินเข้าจริง → 2. ใส่ยอดที่เข้า → 3. กด “เงินเข้าแล้ว” ตราจะขึ้นเอง กดผิดย้อนกลับได้</p></div>
+    <header className="sp-admin-hero"><div><p className="sp-eyebrow">ผู้ดูแลระบบ</p><h1>ตรวจสลิปผู้สนับสนุน</h1><p>เปิด “ตรวจสลิปอัตโนมัติ” แล้วระบบทำให้เอง หน้านี้จะเหลือเฉพาะรายการที่ต้องให้คุณดู · ตรวจเอง: 1. เปิดแอปธนาคารดูว่าเงินเข้าจริง → 2. ใส่ยอดที่เข้า → 3. กด “เงินเข้าแล้ว” ตราจะขึ้นเอง กดผิดย้อนกลับได้</p></div>
       <Link href="/supporters" target="_blank" className="sp-btn-outline">เปิดหน้าระดับผู้สนับสนุน ↗</Link></header>
     {note && <p role={note.bad ? "alert" : "status"} className={note.bad ? "sp-note-bad" : "sp-note-ok"}>{note.text}</p>}
     {data && <>
@@ -73,6 +73,9 @@ function Settings({ s, busy, act }: { s: Data["settings"]; busy: boolean; act: (
     <label className="block text-sm font-semibold">ชื่อบัญชีที่ให้ผู้โอนเห็น<input className={input} maxLength={120} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
     <div className="flex flex-wrap gap-2"><button type="button" className="sp-btn-outline" disabled={busy || label === s.account_label} onClick={() => void save(s.open, null, "บันทึกชื่อบัญชีแล้ว")}>บันทึกชื่อบัญชี</button>
       <button type="button" className={s.open ? "sp-btn-danger" : "sp-btn-gold"} disabled={busy || (!s.open && !s.qr_path)} onClick={() => { if (window.confirm(s.open ? "ปิดรับการสนับสนุน?" : "เปิดรับการสนับสนุนบนเว็บจริง?")) void save(!s.open, null, s.open ? "ปิดรับแล้ว" : "เปิดรับแล้ว"); }}>{s.open ? "ปิดรับ" : "เปิดรับการสนับสนุน"}</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--gt-line)] pt-3">
+      <p className="min-w-0 flex-1 basis-56"><b>ตรวจสลิปอัตโนมัติ: {s.auto_confirm ? "เปิดอยู่" : "ปิดอยู่"}</b><br /><span className="text-sm">ระบบเช็กยอดเงิน บัญชีผู้รับ และสลิปซ้ำ แล้วให้ตราเอง ย้อนกลับได้ทุกรายการ · ควรใช้บัญชีที่รับเฉพาะเงินสนับสนุน เพื่อไม่ให้สลิปค่าเรียนหรือค่าสมัครถูกนับเป็นเงินสนับสนุน</span></p>
+      <button type="button" className={s.auto_confirm ? "sp-btn-outline" : "sp-btn-gold"} disabled={busy} onClick={() => { if (s.auto_confirm || window.confirm("เปิดตรวจสลิปอัตโนมัติ? ต้องสมัคร EasySlip และใส่กุญแจเชื่อมต่อในเว็บก่อน")) void act(() => staffDb()!.rpc("gt_supporter_set_auto_v1", { p_on: !s.auto_confirm }), s.auto_confirm ? "ปิดตรวจอัตโนมัติแล้ว" : "เปิดตรวจอัตโนมัติแล้ว"); }}>{s.auto_confirm ? "ปิด" : "เปิดใช้"}</button></div>
   </section>;
 }
 
@@ -86,12 +89,13 @@ function GiftCard({ g, busy, review }: { g: Gift; busy: boolean; review: (id: st
       <p className="text-lg font-bold break-words">{g.display_name}{g.anonymous ? " (ไม่ออกนาม)" : ""}</p>
       <p className="text-sm">แจ้งโอน {thb(g.amount)} บาท · {new Date(g.created_at).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}<br />ยอดที่ยืนยันแล้ว {thb(g.total)} บาท{now ? ` (LV.${now.n})` : ""}</p>
       {g.same_slip && <p className="sp-note-bad">รูปสลิปนี้เหมือนกับอีกรายการหนึ่ง กรุณาตรวจให้ดีก่อนยืนยัน</p>}
+      {g.status === "pending" && g.auto_result && <p className="sp-note-ok">ระบบไม่ตัดสินให้: {g.auto_result}</p>}
       {g.status === "pending" ? <>
         <label className="block text-sm font-semibold">ยอดที่เงินเข้าจริง (บาท)<input className={input} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 7))} /></label>
         <button type="button" className="sp-btn-gold" disabled={busy || !Number(amount)} onClick={() => void review(g.id, "confirm", `ยืนยัน ${thb(Number(amount))} บาทแล้ว`, Number(amount))}>เงินเข้าแล้ว{after ? ` → LV.${after.n}` : ""}</button>
         <label className="block text-sm font-semibold">ถ้าไม่ผ่าน บอกเหตุผลให้ผู้ส่งเห็น<input className={input} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น ยังไม่พบเงินเข้า" /></label>
         <button type="button" className="sp-btn-outline" disabled={busy || !reason.trim()} onClick={() => void review(g.id, "reject", "แจ้งไม่ผ่านแล้ว", null, reason.trim())}>ไม่ผ่าน</button>
-      </> : <><p className="font-semibold">{g.status === "confirmed" ? `ยืนยันแล้ว ${thb(g.confirmed_amount ?? 0)} บาท` : `ไม่ผ่าน: ${g.note}`}</p>
+      </> : <><p className="font-semibold">{g.status === "confirmed" ? `ยืนยันแล้ว ${thb(g.confirmed_amount ?? 0)} บาท` : `ไม่ผ่าน: ${g.note}`}{g.by_system ? " · โดยระบบ" : ""}</p>
         <button type="button" className="sp-btn-outline" disabled={busy} onClick={() => void review(g.id, "undo", "ย้อนกลับไปรอตรวจแล้ว")}>ย้อนกลับ</button></>}
     </div>
   </article>;

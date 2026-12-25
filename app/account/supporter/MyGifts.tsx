@@ -1,18 +1,27 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- private signed images */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import MySupporterCard from "@/components/supporters/MySupporterCard";
 import NeedOwnPassword from "@/components/supporters/NeedOwnPassword";
-import { useMySupporter, type Gift } from "@/components/supporters/my-supporter";
+import { checkSlip, useMySupporter, type Gift } from "@/components/supporters/my-supporter";
 import { thb } from "@/lib/supporters.mjs";
 
 const STATUS = { pending: "รอตรวจสอบ", confirmed: "ยืนยันแล้ว", rejected: "ไม่ผ่าน" };
 
 /** The signed-in person's own gifts and slips. Nobody else can open this data (enforced in the database). */
 export default function MyGifts() {
-  const { state } = useMySupporter();
+  const { state, load } = useMySupporter();
+  const checked = useRef(false);
+  // Slips still waiting (the bank had not confirmed them yet) are checked once more when the page is opened.
+  useEffect(() => {
+    if (checked.current || typeof state !== "object" || state.locked) return;
+    checked.current = true;
+    const waiting = state.gifts.filter((g) => g.status === "pending");
+    if (!waiting.length) return;
+    void Promise.all(waiting.map((g) => checkSlip(g.id))).then((r) => { if (r.some((x) => x.status !== "pending")) void load(); });
+  }, [state, load]);
   return <>
     <header className="su-hero"><h1>การสนับสนุนของฉัน</h1><p>เห็นได้เฉพาะคุณ และแอดมินที่ตรวจเงินเข้า</p></header>
     <div className="su-body">

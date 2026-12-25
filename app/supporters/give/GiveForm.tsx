@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import NeedOwnPassword from "@/components/supporters/NeedOwnPassword";
-import { useMySupporter, type Mine } from "@/components/supporters/my-supporter";
+import { checkSlip, useMySupporter, type Mine } from "@/components/supporters/my-supporter";
 import { badgeSrc, glowFor, levelFor, thb } from "@/lib/supporters.mjs";
 
 const BUCKET = "gt-payment-slips";
@@ -50,7 +50,7 @@ function Form({ mine, reload }: { mine: Mine; reload: () => Promise<void> }) {
   async function send() {
     if (value < 1 || value > 1000000) return setMsg({ text: "กรุณาใส่จำนวนเงิน", bad: true });
     if (!file) return setMsg({ text: "กรุณาแนบรูปสลิป", bad: true });
-    if (!TYPES[file.type] || file.size > 10e6) return setMsg({ text: "สลิปต้องเป็นรูป JPG, PNG หรือ WEBP ไม่เกิน 10 MB", bad: true });
+    if (!TYPES[file.type] || file.size > 4e6) return setMsg({ text: "สลิปต้องเป็นรูป JPG, PNG หรือ WEBP ไม่เกิน 4 MB", bad: true });
     if (!anonymous && !name.trim()) return setMsg({ text: "กรุณาใส่ชื่อที่จะแสดง", bad: true });
     if (!adult) return setMsg({ text: "กรุณาติ๊กยืนยันว่าผู้โอนเป็นผู้ใหญ่หรือผู้ปกครอง", bad: true });
     setBusy(true); setMsg(null);
@@ -66,7 +66,11 @@ function Form({ mine, reload }: { mine: Mine; reload: () => Promise<void> }) {
       const r = await db.rpc("gt_supporter_send_v1", { p_amount: value, p_slip: path, p_hash: hash, p_name: name.trim() || "ผู้สนับสนุน", p_anonymous: anonymous });
       if (r.error) throw new Error(r.error.message);
       setFile(null); setInputKey((k) => k + 1);
-      setMsg({ text: "ขอบคุณค่ะ ได้รับสลิปแล้ว เมื่อแอดมินยืนยันว่าเงินเข้า XP และตราจะขึ้นเอง" });
+      setMsg({ text: "ได้รับสลิปแล้ว กำลังตรวจ…" });
+      const check = await checkSlip((r.data as { id: string }).id);
+      setMsg(check.status === "confirmed" ? { text: "ขอบคุณมากค่ะ ได้รับเงินแล้ว XP และตราของคุณเพิ่มแล้ว" }
+        : check.status === "rejected" ? { text: check.note || "สลิปไม่ผ่านการตรวจ กรุณาส่งใหม่", bad: true }
+        : { text: "ขอบคุณค่ะ ได้รับสลิปแล้ว เมื่อตรวจว่าเงินเข้า XP และตราจะขึ้นเอง" });
       await reload();
     } catch (e) { setMsg({ text: e instanceof Error ? e.message : String(e), bad: true }); } finally { setBusy(false); }
   }
@@ -86,8 +90,9 @@ function Form({ mine, reload }: { mine: Mine; reload: () => Promise<void> }) {
       <p style={{ textAlign: "center" }}>นักกีฬาที่เป็นเด็ก ให้ผู้ปกครองเป็นผู้โอน</p>
     </section>
     <section className="su-step"><h2>3. แนบสลิป</h2>
-      <label htmlFor="su-slip">รูปสลิปการโอน (เห็นได้เฉพาะคุณและแอดมิน)</label>
+      <label htmlFor="su-slip">รูปสลิปเต็มใบ เห็น QR ชัด (คนนอกดูไม่ได้)</label>
       <input key={inputKey} id="su-slip" className="su-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+      <p style={{ fontSize: 14 }}>เราอาจส่งรูปสลิปให้บริการตรวจสลิป EasySlip เพื่อยืนยันว่าเงินเข้าจริง</p>
     </section>
     <section className="su-step"><h2>4. ชื่อที่จะแสดง</h2>
       <label className="su-check"><input type="radio" name="su-show" checked={!anonymous} onChange={() => setAnonymous(false)} />แสดงชื่อ</label>
