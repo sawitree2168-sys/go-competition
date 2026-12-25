@@ -39,3 +39,12 @@ Owner rule: sure there is no duplicate → a new ID; not sure (spelling, sibling
 - Results without an ID (`local:…`): `select gt_private.identity_ask_local_v1(local_id)` prepares questions (`kind = 'link'`); holders without an account are asked at first sign-in. ใช่ → joined; ไม่ใช่/พี่น้อง from everyone asked → new ID; anything else → owner decides. Undo log: `gt_private.local_person_moves_v1`.
 - Thai athletes: `full_name` is Thai and used for pairing. English names live in `gt_private.athlete_names_en_v1`; only foreign players have an English main name.
 - Test: `node tests/name-check.mjs`. SQL: `gt_athlete_names_en_v1.sql`, `gt_name_check_v1.sql`, `gt_identity_local_v1.sql` (run in this order, before merging the web change).
+
+## ผลแข่งที่มีแต่ชื่อต้น ไม่มีนามสกุล (26 ธ.ค. 2569)
+
+SQL: `supabase-migrations/gt_first_name_confirm_v1.sql`. Wording: `components/FirstNameOnly.tsx` (owner's text).
+
+- After importing such a sheet, note every row: `select gt_private.first_name_result_v1(event, division, sheet_name, go_id, guess, evidence)`.
+  - `guess = false`: nobody known; the ID holds only this result. Anyone with that first name is asked at sign-up, or on `/account` once they have an account (trigger on `gt_athletes`).
+  - `guess = true`: matched from nearby divisions; the ID's holder is asked. "ไม่เคยไป" takes the result back out automatically and it gets its own ID.
+- A later sheet with a full name whose first name equals a first-name-only person goes to review instead of getting a second ID.
