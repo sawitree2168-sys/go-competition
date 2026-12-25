@@ -75,7 +75,7 @@ function Settings({ s, busy, act }: { s: Data["settings"]; busy: boolean; act: (
       <button type="button" className={s.open ? "sp-btn-danger" : "sp-btn-gold"} disabled={busy || (!s.open && !s.qr_path)} onClick={() => { if (window.confirm(s.open ? "ปิดรับการสนับสนุน?" : "เปิดรับการสนับสนุนบนเว็บจริง?")) void save(!s.open, null, s.open ? "ปิดรับแล้ว" : "เปิดรับแล้ว"); }}>{s.open ? "ปิดรับ" : "เปิดรับการสนับสนุน"}</button></div>
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--gt-line)] pt-3">
       <p className="min-w-0 flex-1 basis-56"><b>ตรวจสลิปอัตโนมัติ: {s.auto_confirm ? "เปิดอยู่" : "ปิดอยู่"}</b><br /><span className="text-sm">ระบบเช็กยอดเงิน บัญชีผู้รับ และสลิปซ้ำ แล้วให้ตราเอง ย้อนกลับได้ทุกรายการ · ควรใช้บัญชีที่รับเฉพาะเงินสนับสนุน เพื่อไม่ให้สลิปค่าเรียนหรือค่าสมัครถูกนับเป็นเงินสนับสนุน</span></p>
-      <button type="button" className={s.auto_confirm ? "sp-btn-outline" : "sp-btn-gold"} disabled={busy} onClick={() => { if (s.auto_confirm || window.confirm("เปิดตรวจสลิปอัตโนมัติ? ต้องสมัคร EasySlip และใส่กุญแจเชื่อมต่อในเว็บก่อน")) void act(() => staffDb()!.rpc("gt_supporter_set_auto_v1", { p_on: !s.auto_confirm }), s.auto_confirm ? "ปิดตรวจอัตโนมัติแล้ว" : "เปิดตรวจอัตโนมัติแล้ว"); }}>{s.auto_confirm ? "ปิด" : "เปิดใช้"}</button></div>
+      <button type="button" className={s.auto_confirm ? "sp-btn-outline" : "sp-btn-gold"} disabled={busy} onClick={() => { if (s.auto_confirm || window.confirm("เปิดตรวจสลิปอัตโนมัติ? ต้องสมัคร SlipOK และใส่กุญแจเชื่อมต่อในเว็บก่อน")) void act(() => staffDb()!.rpc("gt_supporter_set_auto_v1", { p_on: !s.auto_confirm }), s.auto_confirm ? "ปิดตรวจอัตโนมัติแล้ว" : "เปิดตรวจอัตโนมัติแล้ว"); }}>{s.auto_confirm ? "ปิด" : "เปิดใช้"}</button></div>
   </section>;
 }
 

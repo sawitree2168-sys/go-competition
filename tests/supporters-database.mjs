@@ -14,9 +14,10 @@ create table gt_private.easy_accounts_v1(user_id uuid primary key, using_default
 insert into public.gt_athletes values ('${U}', 'นักกีฬา ก', '${U}', 'GO1', now());`);
 const sql = await readFile(new URL("../supabase-migrations/gt_supporters_v1.sql", import.meta.url), "utf8");
 const sql2 = await readFile(new URL("../supabase-migrations/gt_supporters_v2.sql", import.meta.url), "utf8");
+const sql4 = await readFile(new URL("../supabase-migrations/gt_supporters_v4.sql", import.meta.url), "utf8");
 const sql3 = await readFile(new URL("../supabase-migrations/gt_supporters_v3.sql", import.meta.url), "utf8");
 await db.exec("create function gt_private.sync_token_ok_v1(p_token text) returns boolean language sql as $$ select p_token = 'server' $$");
-await db.exec(sql); await db.exec(sql2); await db.exec(sql2); await db.exec(sql3); await db.exec(sql3); // safe to run twice
+await db.exec(sql); await db.exec(sql2); await db.exec(sql2); await db.exec(sql3); await db.exec(sql3); await db.exec(sql4); await db.exec(sql4); // safe to run twice
 const as = async (uid, q, p = []) => { await db.exec(`set t.uid = '${uid ?? ""}'; set role ${uid ? "authenticated" : "anon"}`); try { return (await db.query(q, p)).rows; } finally { await db.exec("reset role"); } };
 const no = (p, re) => assert.rejects(p, re);
 const slip = (u, n) => `supporter/${u}/${String(n).padStart(8, "0")}-0000-4000-8000-000000000000.png`, qr = "supporter-qr/00000000-0000-4000-8000-000000000000.png";
@@ -77,12 +78,13 @@ assert.equal(await claim(V, a), null); assert.equal((await result(W, a, ok("R0",
 assert.ok(await claim(W, a)); assert.equal(await claim(W, a), null); // one check a minute
 assert.equal((await result(W, a, ok("R1", 499.75))).status, "confirmed"); assert.equal((await mine(W)).total, 499); // real amount, not the 300 typed in
 let b = await fresh(32); await claim(W, b); let x = await result(W, b, ok("R1", 499)); assert.equal(x.status, "rejected"); assert.match(x.note, /เคยใช้/);
+b = await fresh(39); await claim(W, b); assert.equal((await result(W, b, { code: "quota" })).status, "pending"); assert.equal((await result(W, b, { code: "dup", ref: "NEW" })).status, "pending"); assert.equal((await result(W, b, { code: "dup", ref: "R1" })).status, "rejected");
 b = await fresh(33); await claim(W, b); assert.equal((await result(W, b, ok("R2", 500, { matched: false }))).status, "rejected");
 b = await fresh(34); await claim(W, b); assert.equal((await result(W, b, ok("R3", 500, { at: "2026-01-01T00:00:00Z" }))).status, "pending"); assert.match((await admin()).gifts.find((y) => y.id === b).auto_result, /3 วัน/);
 b = await fresh(35); await claim(W, b); assert.equal((await result(W, b, { code: "error" })).status, "pending"); assert.equal((await result(W, b, { code: "not_found" })).status, "rejected");
 assert.equal((await mine(W)).total, 499); assert.equal((await admin()).gifts.find((y) => y.id === a).by_system, true);
 await review(a, "undo"); await db.exec("update gt_supporter_gifts_v1 set auto_checked_at = null"); assert.equal(await claim(W, a), null); assert.equal((await mine(W)).total, 0);
-for (const n of [36, 37]) { b = await fresh(n); await review(b, "reject"); }
+for (const n of [36]) { b = await fresh(n); await review(b, "reject"); }
 await db.exec("insert into gt_supporter_gifts_v1(user_id,amount,slip_path,slip_hash,status) select '" + W + "',1,'x'||i,repeat('e',64),'rejected' from generate_series(1,3) i");
 await put(W, slip(W, 38)); await no(send(W, 300, 38, 8), /10 ครั้ง/);
 for (const [t, n] of [[99,0],[100,1],[299,1],[300,2],[500,3],[1000,4],[3000,5],[5000,6],[10000,7],[19999,7],[20000,8]]) assert.equal((await db.query("select gt_private.supporter_level_v1($1) n", [t])).rows[0].n, n);

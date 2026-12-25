@@ -92,7 +92,7 @@ function Form({ mine, reload }: { mine: Mine; reload: () => Promise<void> }) {
     <section className="su-step"><h2>3. แนบสลิป</h2>
       <label htmlFor="su-slip">รูปสลิปเต็มใบ เห็น QR ชัด (คนนอกดูไม่ได้)</label>
       <input key={inputKey} id="su-slip" className="su-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-      <p style={{ fontSize: 14 }}>เราอาจส่งรูปสลิปให้บริการตรวจสลิป EasySlip เพื่อยืนยันว่าเงินเข้าจริง</p>
+      <p style={{ fontSize: 14 }}>เราอาจส่งรูปสลิปให้บริการตรวจสลิป SlipOK เพื่อยืนยันว่าเงินเข้าจริง</p>
     </section>
     <section className="su-step"><h2>4. ชื่อที่จะแสดง</h2>
       <label className="su-check"><input type="radio" name="su-show" checked={!anonymous} onChange={() => setAnonymous(false)} />แสดงชื่อ</label>
