@@ -1,5 +1,5 @@
 // Draws one certificate on a canvas (A4 landscape, 2000 × 1414 at full size). Text uses the site font (Prompt).
-import { awardOf, groupLabel, jpegToPdf, fileName } from "@/lib/certificate.mjs";
+import { awardEn, awardOf, certLangs, divisionEn, groupLabel, jpegsToPdf, fileName } from "@/lib/certificate.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
 import { track } from "@/lib/track";
 import { saveFile } from "@/lib/save-file";
@@ -11,9 +11,14 @@ export type Cert = {
   template?: Template | null; pool?: string | null; pending?: boolean;
   /** ชื่อที่ผู้จัดยืนยันไว้ตอนยืนยันผล (ถ้ามี ใช้แทนชื่อปัจจุบันในโปรไฟล์) */
   name?: string | null;
+  /** มีค่าเมื่อขอใบประกาศภาษาอังกฤษไว้ หรือเป็นนักกีฬาต่างชาติ */
+  name_en?: string | null; foreign?: boolean;
 };
+export type CertLang = "th" | "en";
+export const langsOf = (c: Cert) => certLangs(c) as CertLang[];
+const enDate = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 /** The event's own certificate picture; the site only writes the name and award on it. y values are fractions of the page height. */
-export type Template = { bg: string; bg_participation?: string | null; name_y: number; award_y: number; size: number; color: string; division: boolean; number: boolean };
+export type Template = { bg: string; bg_participation?: string | null; bg_en?: string | null; bg_participation_en?: string | null; name_y: number; award_y: number; size: number; color: string; division: boolean; number: boolean };
 /** "รุ่น 7-8 คิว สาย A" (pool only for split divisions). */
 export const certDivision = (c: Pick<Cert, "division" | "pool">) => groupLabel(divisionLabel(c.division), c.pool ?? null);
 export const DEFAULT_TEMPLATE: Omit<Template, "bg"> = { name_y: 0.428, award_y: 0.495, size: 104, color: "#0b2a5b", division: true, number: false };
@@ -88,14 +93,17 @@ export function loadImage(src: string) {
 }
 
 /** Award text on an event's own design: winners get their place, everyone else "เข้าร่วมการแข่งขัน". */
-export function templateAward(c: Cert) {
+export function templateAward(c: Cert, lang: CertLang = "th") {
   const a = awardOf(c);
+  if (lang === "en") return { lead: "", award: awardEn(c) || "Certificate of Participation", tone: a.award ? a.tone : "none" };
   return a.award ? { lead: "ได้รับรางวัล ", award: a.award, tone: a.tone } : { lead: "", award: "เข้าร่วมการแข่งขัน", tone: "none" };
 }
 
-async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, personName: string, scale: number) {
+async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, personName: string, scale: number, lang: CertLang) {
   // winners → the event's award design · everyone else → its own participation design (with that design's own wording)
-  const img = await loadImage(awardOf(c).template === "participation" && t.bg_participation ? t.bg_participation : t.bg);
+  const part = awardOf(c).template === "participation";
+  const thai = part && t.bg_participation ? t.bg_participation : t.bg;
+  const img = await loadImage(lang === "en" ? (part ? t.bg_participation_en : null) || t.bg_en || thai : thai);
   const portrait = img.naturalHeight > img.naturalWidth;
   const PW = portrait ? H : W, PH = portrait ? W : H;
   canvas.width = Math.round(PW * scale); canvas.height = Math.round(PH * scale);
@@ -110,7 +118,7 @@ async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, p
   const text = (s: string, y: number, weight: number, px: number, color: string) => { fit(ctx, s, weight, px, max); ctx.fillStyle = color; ctx.textAlign = "center"; ctx.fillText(s, cx, y); };
 
   text(personName, t.name_y * PH, 600, size, t.color);
-  const aw = templateAward(c), ay = t.award_y * PH, asz = Math.round(size * 0.6);
+  const aw = templateAward(c, lang), ay = t.award_y * PH, asz = Math.round(size * 0.6);
   if (aw.lead) {
     fit(ctx, aw.lead + aw.award, 600, asz, max);
     const px = parseInt(ctx.font.split(" ")[1]);
@@ -120,17 +128,18 @@ async function drawOnTemplate(canvas: HTMLCanvasElement, c: Cert, t: Template, p
     ctx.font = `500 ${px}px Prompt, sans-serif`; ctx.fillStyle = t.color; ctx.fillText(aw.lead, x0, ay);
     ctx.font = `600 ${px}px Prompt, sans-serif`; ctx.fillStyle = TONE[aw.tone]?.[2] ?? t.color; ctx.fillText(aw.award, x0 + w1, ay);
   } else {
-    text(aw.award, ay, 500, asz, t.color);
+    text(aw.award, ay, aw.tone === "none" ? 500 : 600, asz, TONE[aw.tone]?.[2] ?? t.color);
   }
-  if (t.division) text(certDivision(c), ay + asz * 1.35, 500, Math.round(size * 0.48), t.color);
-  if (t.number && c.number) { ctx.font = `400 ${Math.round(PW * 0.013)}px Prompt, sans-serif`; ctx.fillStyle = t.color; ctx.textAlign = "left"; ctx.fillText(`เลขที่ ${c.number}`, PW * 0.055, PH * 0.955); }
+  if (t.division) text(lang === "en" ? divisionEn(c.division, c.pool) : certDivision(c), ay + asz * 1.35, 500, Math.round(size * 0.48), t.color);
+  if (t.number && c.number) { ctx.font = `400 ${Math.round(PW * 0.013)}px Prompt, sans-serif`; ctx.fillStyle = t.color; ctx.textAlign = "left"; ctx.fillText(`${lang === "en" ? "No." : "เลขที่"} ${c.number}`, PW * 0.055, PH * 0.955); }
 }
 
-export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, currentName: string, verifyUrl: string, scale = 1) {
-  const personName = c.name || currentName;
+export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, currentName: string, verifyUrl: string, scale = 1, lang: CertLang = langsOf(c)[0]) {
+  const en = lang === "en";
+  const personName = (en && c.name_en) || c.name || currentName;
   await loadFonts();
   if (c.template?.bg) {
-    try { return await drawOnTemplate(canvas, c, c.template, personName, scale); } catch { /* picture unavailable → built-in design */ }
+    try { return await drawOnTemplate(canvas, c, c.template, personName, scale, lang); } catch { /* picture unavailable → built-in design */ }
   }
   canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
   const ctx = canvas.getContext("2d")!;
@@ -150,13 +159,15 @@ export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, curren
   stone(ctx, W / 2 - 22, 168, 30, true); stone(ctx, W / 2 + 22, 168, 30, false);
   center(ctx, "GO TOURNAMENT", 238, 600, 34, NAVY);
 
-  center(ctx, "ใบประกาศนียบัตร", 380, 600, 124, NAVY);
-  center(ctx, "ขอมอบใบประกาศนียบัตรนี้เพื่อแสดงว่า", 470, 400, 46, MUTED);
+  center(ctx, en ? "Certificate" : "ใบประกาศนียบัตร", 380, 600, 124, NAVY);
+  center(ctx, en ? "This is to certify that" : "ขอมอบใบประกาศนียบัตรนี้เพื่อแสดงว่า", 470, 400, 46, MUTED);
   center(ctx, personName, 610, 600, 112, NAVY, 1400);
   // name underline
   ctx.strokeStyle = "#c8d6ee"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W / 2 - 520, 650); ctx.lineTo(W / 2 + 520, 650); ctx.stroke();
 
-  if (a.award) {
+  if (en) {
+    center(ctx, awardEn(c) || "participated in the tournament", 760, 600, 66, awardEn(c) ? TONE[a.tone]?.[2] ?? "#8a5a00" : NAVY);
+  } else if (a.award) {
     fit(ctx, "ได้รับรางวัล ", 500, 62, 1400);
     const lead = "ได้รับรางวัล ", w1 = ctx.measureText(lead).width;
     ctx.font = `600 66px Prompt, sans-serif`; const w2 = ctx.measureText(a.award).width;
@@ -166,9 +177,9 @@ export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, curren
   } else {
     center(ctx, a.line, 760, 500, 62, NAVY);
   }
-  center(ctx, certDivision(c), 845, 500, 52, NAVY);
-  center(ctx, `ในการแข่งขัน ${c.title}`, 925, 400, 46, NAVY, 1500);
-  const when = [c.event_date ? `เมื่อวันที่ ${thaiDate(c.event_date)}` : "", c.venue ? `ณ ${c.venue}` : ""].filter(Boolean).join(" ");
+  center(ctx, en ? divisionEn(c.division, c.pool) : certDivision(c), 845, 500, 52, NAVY);
+  center(ctx, en ? c.title : `ในการแข่งขัน ${c.title}`, 925, 400, 46, NAVY, 1500);
+  const when = en ? [c.event_date ? enDate(c.event_date) : "", c.venue ?? ""].filter(Boolean).join(" · ") : [c.event_date ? `เมื่อวันที่ ${thaiDate(c.event_date)}` : "", c.venue ? `ณ ${c.venue}` : ""].filter(Boolean).join(" ");
   if (when) center(ctx, when, 990, 400, 38, MUTED, 1500);
 
   // ถ้วยสำหรับอันดับ 1–3 (ทอง/เงิน/ทองแดง พร้อมเลขอันดับ) · เหรียญสำหรับรุ่นเฟรนชิพ · ใบเข้าร่วมไม่มีสัญลักษณ์
@@ -181,11 +192,11 @@ export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, curren
     ctx.beginPath(); for (let i = 0; i < 48; i++) { const ang = (i / 48) * Math.PI * 2, rr = i % 2 ? r : r + 9; ctx.lineTo(sx + Math.cos(ang) * rr, sy + Math.sin(ang) * rr); } ctx.closePath(); ctx.fillStyle = g; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = ink; ctx.beginPath(); ctx.arc(sx, sy, r - 14, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    center(ctx, a.award.replace("เหรียญ", ""), sy + 14, 600, 40, ink, 120);
+    center(ctx, en ? awardEn(c).replace(" Medal", "") : a.award.replace("เหรียญ", ""), sy + 14, 600, 40, ink, 120);
   }
 
   // signers (typed by the organiser) — or the organiser's name
-  const signers = c.signers.length ? c.signers : [{ name: c.organizer ?? "", title: "ผู้จัดการแข่งขัน" }];
+  const signers = c.signers.length ? c.signers : [{ name: c.organizer ?? "", title: en ? "Organizer" : "ผู้จัดการแข่งขัน" }];
   const xs = signers.length === 1 ? [W / 2 + (TONE[a.tone] ? 520 : 0)] : [W / 2 - 560, W / 2 + 560];
   signers.forEach((s, i) => {
     const x = xs[i];
@@ -197,8 +208,8 @@ export async function drawCertificate(canvas: HTMLCanvasElement, c: Cert, curren
 
   // number + verification
   ctx.font = `400 26px Prompt, sans-serif`; ctx.fillStyle = MUTED;
-  ctx.textAlign = "left"; if (c.number) ctx.fillText(`เลขที่ ${c.number}`, 110, H - 108);
-  ctx.textAlign = "right"; ctx.fillText(`ตรวจสอบผลได้ที่ ${verifyUrl.replace(/^https?:\/\//, "").split("/")[0]}`, W - 110, H - 108);
+  ctx.textAlign = "left"; if (c.number) ctx.fillText(`${en ? "No." : "เลขที่"} ${c.number}`, 110, H - 108);
+  ctx.textAlign = "right"; ctx.fillText(`${en ? "Verify at" : "ตรวจสอบผลได้ที่"} ${verifyUrl.replace(/^https?:\/\//, "").split("/")[0]}`, W - 110, H - 108);
 }
 
 // Direct download in normal browsers; a save sheet inside LINE / Facebook in-app browsers (lib/save-file.ts).
@@ -206,13 +217,16 @@ const save = (blob: Blob, name: string) => saveFile(blob, name);
 const toBlob = (canvas: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((ok, bad) => canvas.toBlob((b) => (b ? ok(b) : bad(new Error("canvas"))), type, q));
 
-export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png", athleteId: string | null = null, by: "institution" | null = null) {
-  const canvas = document.createElement("canvas");
-  await drawCertificate(canvas, c, personName, verifyUrl, 1);
-  const name = fileName(c.name || personName, c.title);
+/** lang "both" = one PDF, Thai page then English page. */
+export async function downloadCertificate(c: Cert, personName: string, verifyUrl: string, kind: "pdf" | "png", athleteId: string | null = null, by: "institution" | null = null, lang: CertLang | "both" = langsOf(c)[0]) {
+  const langs: CertLang[] = lang === "both" ? ["th", "en"] : [lang];
+  const canvases: HTMLCanvasElement[] = [];
+  for (const l of langs) { const cv = document.createElement("canvas"); await drawCertificate(cv, c, personName, verifyUrl, 1, l); canvases.push(cv); }
+  const name = fileName((lang === "en" && c.name_en) || c.name || personName, c.title, lang === "en" ? "en" : "th");
   // Counted for the organizer (award vs participation); 7th+ placings use the participation design.
   track("cert_download", { tournament: c.tournament_id, athlete: athleteId, detail: { grp: awardOf(c).template === "award" ? "award" : "participation", format: kind, div: c.division_id, ...(by ? { by } : {}) } });
-  if (kind === "png") return save(await toBlob(canvas, "image/png"), `${name}.png`);
-  const jpeg = new Uint8Array(await (await toBlob(canvas, "image/jpeg", 0.92)).arrayBuffer());
-  save(new Blob([jpegToPdf(jpeg, canvas.width, canvas.height) as BlobPart], { type: "application/pdf" }), `${name}.pdf`);
+  if (kind === "png" && lang !== "both") return save(await toBlob(canvases[0], "image/png"), `${name}.png`);
+  const pages = [];
+  for (const cv of canvases) pages.push({ jpeg: new Uint8Array(await (await toBlob(cv, "image/jpeg", 0.92)).arrayBuffer()), w: cv.width, h: cv.height });
+  save(new Blob([jpegsToPdf(pages) as BlobPart], { type: "application/pdf" }), `${name}${lang === "both" ? " TH-EN" : ""}.pdf`);
 }

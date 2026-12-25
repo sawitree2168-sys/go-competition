@@ -199,16 +199,17 @@ export default function LoginForm({ stay, heading = "เข้าสู่ระ
 /** Name box with suggestions (institutions, teams, athletes with photo and GO ID). */
 function WhoField({ value, picked, onChange, onPick }: { value: string; picked: Suggestion | null; onChange: (v: string) => void; onPick: (s: Suggestion) => void }) {
   const [list, setList] = useState<Suggestion[]>([]);
+  const [missing, setMissing] = useState("");
   const [open, setOpen] = useState(false);
   const seq = useRef(0);
 
   useEffect(() => {
     const q = value.trim();
-    if (picked || q.length < 2 || looksLikeEmail(q)) { queueMicrotask(() => setList([])); return; }
+    if (picked || q.length < 2 || looksLikeEmail(q)) { queueMicrotask(() => { setList([]); setMissing(""); }); return; }
     const n = ++seq.current;
     const t = setTimeout(async () => {
       const { data } = await staffDb()!.rpc("gt_easy_suggest_v1", { p_query: q });
-      if (n === seq.current) setList((data ?? []) as Suggestion[]);
+      if (n === seq.current) { setList((data ?? []) as Suggestion[]); setMissing(Array.isArray(data) && !data.length && q.length >= 4 ? q : ""); }
     }, 250);
     return () => clearTimeout(t);
   }, [value, picked]);
@@ -219,6 +220,7 @@ function WhoField({ value, picked, onChange, onPick }: { value: string; picked: 
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder="พิมพ์ 2–3 ตัวอักษรแล้วเลือกชื่อ" autoComplete="username" autoCapitalize="none" spellCheck={false}
         hint={picked ? `เลือกแล้ว: ${picked.label} (${rankText(picked.sub)})` : "ชื่อซ้ำกัน ดูรูปและรหัส GO ในรายการแล้วเลือกให้ถูกคน"} />
+      {missing && missing === value.trim() && <p role="status" className="mt-2 rounded-xl border border-[#d4a634] bg-[#fff8e6] px-3 py-2 text-base text-[#4a3608]"><b>ไม่พบชื่อนี้</b> ลองพิมพ์แค่ชื่อจริง หรือรหัส GO<br /><Link href="/signup" className="inline-flex min-h-11 items-center font-bold underline">นักกีฬาใหม่ สมัครที่นี่ →</Link></p>}
       {open && list.length > 0 && (
         <ul role="listbox" className="absolute left-0 right-0 z-20 mt-1 max-h-80 overflow-auto rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] shadow-lg">
           {list.map((s) => (

@@ -5,7 +5,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import { awardOf } from "@/lib/certificate.mjs";
 import { track } from "@/lib/track";
 import { saveFile } from "@/lib/save-file";
-import { certDivision, drawCertificate, downloadCertificate, type Cert } from "@/app/athletes/[id]/certificate-draw";
+import { certDivision, drawCertificate, downloadCertificate, langsOf, type Cert } from "@/app/athletes/[id]/certificate-draw";
 import { Avatar, Chip, Empty, SectionTitle, selectCls } from "./bits";
 import { DisplayModeToggle, useInstitutionDisplayMode } from "./DisplayMode";
 import css from "./CertificateCenter.module.css";
@@ -55,7 +55,7 @@ export function StudentCertificates({ academyId, athleteId }: { academyId: strin
   if (!mine.length) return null;
   async function get(i: CertItem) {
     setBusy(key(i)); setFailed(false);
-    try { await downloadCertificate(i.cert, i.name, verify(i), "png", i.athlete_id, "institution"); } catch { setFailed(true); }
+    try { await downloadCertificate(i.cert, i.name, verify(i), langsOf(i.cert).length > 1 ? "pdf" : "png", i.athlete_id, "institution", langsOf(i.cert).length > 1 ? "both" : undefined); } catch { setFailed(true); }
     setBusy("");
   }
   return <section className={css.mine} aria-label="ใบประกาศของนักเรียน" data-export-ignore="true">
@@ -99,7 +99,7 @@ export default function CertificateCenter({ academyId, academyName }: { academyI
   }
   async function one(i: CertItem) {
     setBusy(key(i)); setNote("");
-    try { await downloadCertificate(i.cert, i.name, verify(i), "png", i.athlete_id, "institution"); setTimeout(() => void load(), 1200); } catch { setNote("สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
+    try { await downloadCertificate(i.cert, i.name, verify(i), langsOf(i.cert).length > 1 ? "pdf" : "png", i.athlete_id, "institution", langsOf(i.cert).length > 1 ? "both" : undefined); setTimeout(() => void load(), 1200); } catch { setNote("สร้างไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง"); }
     setBusy("");
   }
   async function all() {
@@ -109,11 +109,13 @@ export default function CertificateCenter({ academyId, academyName }: { academyI
       const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
       const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
       for (let n = 0; n < files.length; n++) {
+        for (const [l, lang] of langsOf(files[n].cert).entries()) {
         const canvas = document.createElement("canvas");
-        await drawCertificate(canvas, files[n].cert, files[n].name, verify(files[n]), 0.75);
+        await drawCertificate(canvas, files[n].cert, files[n].name, verify(files[n]), 0.75, lang);
         const ratio = Math.min(pw / canvas.width, ph / canvas.height), w = canvas.width * ratio, h = canvas.height * ratio;
-        if (n) pdf.addPage();
+        if (n || l) pdf.addPage();
         pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", (pw - w) / 2, (ph - h) / 2, w, h);
+        }
         setNote(`กำลังสร้าง ${n + 1}/${files.length}…`);
       }
       saveFile(pdf.output("blob"), `ใบประกาศ ${title}.pdf`.replace(/[<>:"/\\|?*]/g, "-"));

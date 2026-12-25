@@ -51,7 +51,7 @@ function SearchableResults({ wall, view, date }: { wall: HistoryWall; view: Wall
         }
         actionsAtTop exportWidth={view === "overview" ? Math.max(1000, 580 + wall.rounds * 48) : 1200} disableDownload={!rows.length}>
         {rows.length ? <HistoryWallTable wall={wall} rows={rows} view={view} />
-          : <p role="status">ไม่พบชื่อนักกีฬาในข้อมูลรุ่นนี้ สามารถส่งหลักฐานเพิ่มได้ค่ะ</p>}
+          : <p role="status">ไม่พบชื่อนี้ในรุ่นนี้ · ลองพิมพ์แค่ชื่อจริง หรือรหัส GO</p>}
       </CompetitionPanel>
     </div>
   );

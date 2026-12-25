@@ -1,5 +1,6 @@
 "use client";
 
+import NameNotFound from "@/components/NameNotFound";
 import { useEffect, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { thaiDate } from "@/lib/division-display";
@@ -52,7 +53,7 @@ export default function KyuCheck() {
       </section>
 
       {busy && <p className="text-sm text-[#556]">กำลังค้นหา…</p>}
-      {rows && rows.length === 0 && !busy && <p className="rounded-xl bg-white p-4 text-sm">ไม่พบชื่อในทำเนียบคิว · ลองพิมพ์ชื่อจริงอย่างเดียว หรือนักกีฬาอาจยังไม่มีชื่อในทำเนียบ</p>}
+      {rows && rows.length === 0 && !busy && <NameNotFound name={q} hint="ลองพิมพ์แค่ชื่อจริง หรือเลขที่คิว" onSearchAgain={() => { setQ(""); document.querySelector<HTMLInputElement>("label input")?.focus(); }} />}
 
       <ul className="space-y-3">
         {(rows ?? []).map((p) => {

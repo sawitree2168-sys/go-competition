@@ -61,7 +61,7 @@ export default function AccountView() {
       });
       if (!athlete) return;
       // Results under the same name that may be theirs; asked first, and never blocks the page.
-      void Promise.resolve(db.rpc("gt_my_identity_question_v1")).then(({ data: ask, error: failed }) => { if (active && !failed && ask?.events?.length) setQuestion(ask as IdentityQuestion); }).catch(() => {});
+      void Promise.resolve(db.rpc("gt_my_identity_question_v2")).then(({ data: ask, error: failed }) => { if (active && !failed && ask?.events?.length) setQuestion(ask as IdentityQuestion); }).catch(() => {});
       const [photo, level, history, summary, academies, kyu, danExam] = await Promise.all([
         db.rpc("gt_my_photo_v1"),
         db.rpc("gt_my_level_v1"),
