@@ -63,7 +63,7 @@ export default function AthleteEventResults({profile,mode}:{profile:AthleteHisto
        <GameOpponent game={g} goId={profile.go_id}/>
        <b className={g.outcome==='win'?'text-[#17643a]':g.outcome==='loss'?'text-[#a2283f]':'text-[#36577f]'}>{outcome(g)}</b>
       </li>)}</ol>}
-      <p className="mb-2 text-xs text-[#5b6f88]">ชนะ {d.totals.win_percent==null?'—':`${d.totals.win_percent}%`} · บาย {d.totals.byes} · ชนะผ่าน/แพ้ผ่าน {d.totals.walkovers}</p>
+      <p className="mb-2 text-xs text-[#5b6f88]">ชนะ {d.totals.win_percent==null?'—':`${d.totals.win_percent}%`} {d.totals.byes>0&&` · รวมบาย ${d.totals.byes}`}{d.totals.walkovers>0&&` · รวมชนะผ่าน/แพ้ผ่าน ${d.totals.walkovers}`}</p>
       <Link href={wall(e.id,d.games[0]?.source_division??d.name)} className="inline-flex min-h-10 items-center rounded-lg border border-[#c9daf1] px-3 text-sm font-semibold text-[#1357a2]">ดูวอลิสฉบับเต็ม →</Link>
      </div>
     </details>)}

@@ -48,8 +48,8 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
     return [...n].sort((a, b) => (a[0] ?? 99) - (b[0] ?? 99));
   }, [ranked]);
 
-  if (!rows) return <p role="alert" className="gt-card p-6">ยังโหลดอันดับคะแนน ELO ไม่ได้ กรุณาลองใหม่อีกครั้ง</p>;
-  if (!rows.length) return <p className="gt-card p-6 text-center">ยังไม่มีคะแนน ELO ที่เผยแพร่</p>;
+  if (!rows) return <p role="alert" className="gt-card p-6">ยังโหลดอันดับคะแนน RATING POINT ไม่ได้ กรุณาลองใหม่อีกครั้ง</p>;
+  if (!rows.length) return <p className="gt-card p-6 text-center">ยังไม่มีคะแนน RATING POINT ที่เผยแพร่</p>;
 
   const byLevel = level !== "all";
   const found = ranked.filter((r) => (!byLevel || String(r.kyu ?? "none") === level) && (!q.trim() || norm(r.name + " " + r.go).includes(norm(q))));
@@ -82,13 +82,13 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
         </label>
       </div>
 
-      <CompetitionPanel className="rank-panel" title="อันดับคะแนน ELO ระดับคิว" context={`GO TOURNAMENT · อันดับคะแนน ELO · ${levelName} · หน้าที่ ${cur}`}>
+      <CompetitionPanel className="rank-panel" title="อันดับคะแนน RATING POINT ระดับคิว" context={`GO TOURNAMENT · อันดับคะแนน RATING POINT · ${levelName} · หน้าที่ ${cur}`}>
         <div id="elo-results" className="dan-results scroll-mt-20">
           <div className="rank-strip" data-export-ignore="true">
             <div><strong aria-live="polite">ผู้มีคะแนน {found.length} คน</strong>
               <div role="group" aria-label="มุมมอง"><button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>☷ {narrow ? "ลิสต์" : "ตาราง"}</button><button type="button" aria-pressed={view === "cards"} onClick={() => setView("cards")}>▦ การ์ด</button></div></div>
             <details><summary><span>อัปเดต {updated}</span><span>ⓘ วิธีคิดคะแนน</span></summary>
-              <aside className="dan-help"><strong>คะแนน ELO ใช้ดูพัฒนาการ ไม่ใช้กำหนดรุ่น</strong>
+              <aside className="dan-help"><strong>คะแนน RATING POINT ใช้ดูพัฒนาการ ไม่ใช้กำหนดรุ่น</strong>
                 <p>แสดงเฉพาะคะแนนที่อนุมัติให้เผยแพร่ และยังไม่ครบทุกรายการแข่งขัน · คะแนนเท่ากันใช้อันดับเดียวกัน · ▲▼ คือคะแนนที่เปลี่ยนจากรายการล่าสุด</p>
                 <p>ขึ้นระดับเมื่อได้ที่ 1–3 หรือสอบวัดระดับฝีมือผ่านเท่านั้น · ผู้ที่เป็นดั้งแล้วดูอันดับที่ “ระดับดั้ง” (GAT POINT ของสมาคม)</p>
                 <p><Link href="/elo-rating">ดูกติกาและทดลองคำนวณคะแนน ›</Link></p></aside></details>
@@ -101,8 +101,8 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
             </div>
           ) : table ? (
             <div className="dan-rank-table" data-mobile-preview="false">
-              <div className="dan-rank-head" aria-hidden="true"><span>{byLevel ? "อันดับรุ่น" : "อันดับ"}</span><span>นักกีฬา</span><span>ระดับฝีมือ</span><span>คะแนน ELO</span><span>เปลี่ยนแปลง</span><span>เกณฑ์คะแนนระดับ</span><span>รายการล่าสุด</span></div>
-              <ol className="dan-rank-list" aria-label="อันดับคะแนน ELO ระดับคิว">
+              <div className="dan-rank-head" aria-hidden="true"><span>{byLevel ? "อันดับรุ่น" : "อันดับ"}</span><span>นักกีฬา</span><span>ระดับฝีมือ</span><span>คะแนน RATING POINT</span><span>เปลี่ยนแปลง</span><span>เกณฑ์คะแนนระดับ</span><span>รายการล่าสุด</span></div>
+              <ol className="dan-rank-list" aria-label="อันดับคะแนน RATING POINT ระดับคิว">
                 {shown.map((r) => (
                   <li key={r.go} className="dan-rank-row" data-podium={pos(r) <= 3 ? pos(r) : undefined}>
                     <div className="dan-rank-position gt-num"><span className="dan-rank-medal"><span className="sr-only">อันดับ </span>{pos(r)}</span></div>
@@ -120,7 +120,7 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
               </ol>
             </div>
           ) : (
-            <ol className={view === "cards" ? "score-items tiles" : "score-items"} aria-label="อันดับคะแนน ELO ระดับคิว">
+            <ol className={view === "cards" ? "score-items tiles" : "score-items"} aria-label="อันดับคะแนน RATING POINT ระดับคิว">
               {shown.map((r) => (
                 <li key={r.go} data-place={pos(r)}>
                   <div className="score-photo"><AthleteAvatar src={r.photo} name={r.name} zoom variant="portrait" /></div>
@@ -143,7 +143,7 @@ export default function EloRankBoard({ rows }: { rows: EloRow[] | null }) {
         <header><div><h3>{detail.name}</h3><p>ระดับฝีมือ {levelLabel(detail.kyu)} · {detail.go}</p></div><button type="button" aria-label="ปิด" onClick={() => setOpen(null)}>✕</button></header>
         <dl>
           <div className="key"><dt>อันดับระดับคิว</dt><dd>{detail.rank}</dd></div>
-          <div className="key"><dt>คะแนน ELO</dt><dd>{fmtScore(detail.score)}</dd></div>
+          <div className="key"><dt>คะแนน RATING POINT</dt><dd>{fmtScore(detail.score)}</dd></div>
           {detail.kyu !== null && <><div><dt>อันดับใน {levelLabel(detail.kyu)}</dt><dd>{detail.levelRank}</dd></div>
             <div className="gold"><dt>เกณฑ์คะแนน {levelLabel(detail.kyu)}</dt><dd>{band(detail.kyu)}</dd></div></>}
           {detail.date && <div className="wide"><dt>รายการล่าสุด</dt><dd>{thaiDate(detail.date)}{detail.event && <small>{detail.event}</small>}</dd></div>}

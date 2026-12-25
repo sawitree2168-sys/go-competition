@@ -7,6 +7,7 @@ import CompetitionPanel from './CompetitionPanel';
 import LevelTimeline from './LevelTimeline';
 import { markInAppNav } from './BackLink';
 import { historyWallHref } from '@/lib/history-wall-href';
+import { resultTotals } from '@/lib/results-statistics';
 const percent = (wins: number, games: number) =>
   games ? `${((wins / games) * 100).toLocaleString('th-TH', { maximumFractionDigits: 2 })}%` : '—';
 const outcome = (v: string, kind: string) =>
@@ -77,7 +78,7 @@ export default function CentralHistory({
         <details className="space-y-1 border-t border-[var(--gt-line)] pt-2 text-sm text-[var(--gt-muted)]">
           <summary className="cursor-pointer py-1 font-semibold">ข้อมูลที่ใช้คำนวณ</summary>
           <p>{p.coverage.note} • ยังไม่ใช่ประวัติการแข่งขันทั้งหมด</p>
-          <p>นับเปอร์เซ็นต์จากเกมที่เล่นจริง: ชนะ ÷ (ชนะ + แพ้ + เสมอ) ไม่รวมบายและการปรับคะแนน GAT</p>
+          <p>ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ): ชนะ ÷ (ชนะ + แพ้ + เสมอ) ไม่รวมการปรับคะแนน GAT</p>
           <GameExceptions games={p.games} />
         </details>
       </section>
@@ -152,10 +153,7 @@ export default function CentralHistory({
             ) : (
               events.map((event) => {
                 const first = event.games[0],
-                  played = event.games.filter((g) => g.kind === 'played'),
-                  wins = played.filter((g) => g.outcome === 'win').length,
-                  losses = played.filter((g) => g.outcome === 'loss').length,
-                  draws = played.filter((g) => g.outcome === 'draw').length;
+                  { games: played, wins, losses, draws } = resultTotals(event.games);
                 return (
                   <article
                     className="gt-card flex min-w-0 flex-col overflow-hidden"
@@ -196,10 +194,10 @@ export default function CentralHistory({
                     {view === 'summary' ? (
                       <div className="space-y-1 px-4 py-3 text-sm leading-relaxed">
                         <p>
-                          แข่งจริง {played.length} เกม ·{' '}
+                          ทั้งหมด {played} เกม ·{' '}
                           <strong className="text-[var(--gt-win-ink)]">ชนะ {wins}</strong> ·{' '}
                           <strong className="text-[var(--gt-loss-ink)]">แพ้ {losses}</strong>
-                          {draws > 0 && ` · เสมอ ${draws}`} · อัตราชนะ {percent(wins, played.length)}
+                          {draws > 0 && ` · เสมอ ${draws}`} · อัตราชนะ {percent(wins, played)}
                         </p>
                         <p className="text-sm">
                           รุ่น: {Array.from(new Set(event.games.map((g) => g.division))).join(' / ')}
@@ -299,7 +297,7 @@ function HistoryStats({
     <>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
-          ['แข่งจริง', stats.games],
+          ['เกม', stats.games],
           ['ชนะ', stats.wins],
           ['แพ้', stats.losses],
           ['อัตราชนะ', percent(stats.wins, stats.games)],
@@ -321,7 +319,7 @@ function HistoryStats({
 function GameExceptions({ games }: { games: AthleteHistoryProfile['games'] }) {
   return (
     <p className="text-sm text-[var(--gt-muted)]">
-      รายการแยกจากเกมที่เล่นจริง: บาย {games.filter((g) => g.kind === 'bye').length} · ชนะ/แพ้ผ่าน{' '}
+      ในจำนวนนี้: บาย {games.filter((g) => g.kind === 'bye').length} · ชนะ/แพ้ผ่าน{' '}
       {games.filter((g) => g.kind === 'walkover').length} · ไม่ได้แข่งขัน{' '}
       {games.filter((g) => g.kind === 'not_played').length}
     </p>

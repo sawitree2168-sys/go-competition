@@ -78,7 +78,7 @@ export default async function DanPage({ searchParams }: {
             </nav>
             {tab === 'rank' && <nav aria-label="ประเภทอันดับคะแนน" className="rank-switch">
               <Link href="/dan?tab=rank" scroll={false} aria-current={kyuRank ? undefined : "page"}><b>ระดับดั้ง</b><span>GAT POINT</span></Link>
-              <Link href="/dan?tab=rank&board=kyu" scroll={false} aria-current={kyuRank ? "page" : undefined}><b>ระดับคิว</b><span>คะแนน ELO</span></Link>
+              <Link href="/dan?tab=rank&board=kyu" scroll={false} aria-current={kyuRank ? "page" : undefined}><b>ระดับคิว</b><span>คะแนน RATING POINT</span></Link>
             </nav>}
             {tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
               : kyuRank ? <EloRankBoard rows={elo} />

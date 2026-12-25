@@ -2,7 +2,7 @@
 import {Fragment,useEffect,useMemo,useState} from 'react';
 import {publicDb} from '@/app/tournaments/[id]/_ui/data';
 import AthleteEventResults,{GameOpponent} from './AthleteEventResults';
-import {resultTotals,resultOpponents,resultDevelopment,registryAwardCount} from '@/lib/results-statistics';
+import {isCountedGame,isWin,resultTotals,resultOpponents,resultDevelopment,registryAwardCount} from '@/lib/results-statistics';
 import Link from 'next/link';
 import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
@@ -20,7 +20,6 @@ const thDate=(d:string|null,year:number)=>d?new Date(`${d}T00:00:00+07:00`).toLo
 /** history outcome -> the colour keys used by RoundCell */
 const key=(g:Game)=>g.kind==='bye'?'bye':g.kind==='not_played'?'draw':g.outcome==='win'?'win':g.outcome==='loss'?'loss':g.outcome==='draw'?'draw':'pending';
 const label=(g:Game)=>g.kind==='walkover'?(g.outcome==='win'?'ชนะผ่าน':'แพ้ผ่าน'):g.kind==='not_played'?'ไม่ได้แข่ง':LABEL[key(g)];
-const played=(g:Game)=>g.kind==='played';
 
 type Event={id:string;title:string;date:string|null;year:number;division:string;games:Game[];placing?:Placing;wins:number;losses:number;rate:number|null;delta:number|null};
 
@@ -103,9 +102,9 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
   const events=useMemo<Event[]>(()=>{
     const m=new Map<string,Event>();
     for(const g of p.games){const k=`${g.event_id}|${g.division}`;const e=m.get(k)??{id:g.event_id,title:g.title,date:g.event_date,year:g.event_year,division:g.division,games:[],wins:0,losses:0,rate:null,delta:null,placing:p.placings?.find(x=>x.event_id===g.event_id&&x.division===g.division)};
-      e.games.push(g);if(played(g)&&g.outcome==='win')e.wins++;if(played(g)&&g.outcome==='loss')e.losses++;m.set(k,e);}
+      e.games.push(g);if(isWin(g))e.wins++;else if(isCountedGame(g)&&g.outcome==='loss')e.losses++;m.set(k,e);}
     const list=[...m.values()];
-    for(const e of list){e.games.sort((a,b)=>(Number(a.round_label)||0)-(Number(b.round_label)||0));const n=e.games.filter(played).length;e.rate=n?Math.round(e.wins/n*100):null;}
+    for(const e of list){e.games.sort((a,b)=>(Number(a.round_label)||0)-(Number(b.round_label)||0));const n=e.games.filter(isCountedGame).length;e.rate=n?Math.round(e.wins/n*100):null;}
     // development: win rate of this event compared with the event before it
     const asc=[...list].sort((a,b)=>String(a.date??'').localeCompare(String(b.date??'')));
     asc.forEach((e,i)=>{const prev=asc.slice(0,i).reverse().find(x=>x.rate!=null);e.delta=prev&&e.rate!=null?e.rate-prev.rate!:null;});
@@ -149,7 +148,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#1b7f47] text-white':growth<0?'bg-[#c23650] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
       {growth!=null&&path.length>1&&strength(path.at(-1)!)>strength(path[0])&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.map(l=>l.replace(' · ดั้งเพชร','เพชร')).join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
-      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · จำนวนกระดานไม่นับบายและผลผ่าน{s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
+      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ){s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
     </section>
 
     <EloProfileCard key={all.go_id} goId={all.go_id||null} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>

@@ -13,7 +13,7 @@ const GROUPS: Record<string, { label: string; icon: MenuIconName; href?: string 
   tournaments: { label: "รายการแข่งขัน", icon: "trophy", href: "/tournaments" },
   live: { label: "ผลสดและการจับคู่", icon: "entrants" },
   results: { label: "ผลการแข่งขัน", icon: "results", href: "/results" },
-  stats: { label: "อันดับ สถิติ และ ELO", icon: "stats", href: "/stats" },
+  stats: { label: "อันดับ สถิติ และ RATING POINT", icon: "stats", href: "/stats" },
   go_fan: { label: "GO FAN", icon: "fan", href: "/go-fan" },
   news: { label: "ข่าวสาร", icon: "news", href: "/news" },
   gallery: { label: "อัลบั้มภาพ", icon: "gallery", href: "/gallery" },

@@ -4,7 +4,7 @@ import {eventCover,eventPoster} from './event-organizers';
 import {loadNewsPosts} from './site-news-load';
 import {DEFAULT_COVER,postHref,type NewsPost} from './site-news-posts';
 export type Story={id:string;title:string;event:string;division:string|null;date:string|null;body:string;complete:boolean;kind:'results'|'announcement'|'registration'|'article';href:string;poster:string;people:ResultPerson[];pinned?:boolean;managed?:boolean};
-const ELO_FALLBACK:Story={id:'elo-rating-launch',title:'เปิดตัวระบบ ELO RATING นักกีฬาระดับคิว',event:'GO TOURNAMENT',division:null,date:'2026-12-17',body:'ติดตามพัฒนาการจากการแข่งขัน พร้อมตัวอย่างการคำนวณคะแนนสำหรับผู้ปกครองและนักกีฬา',complete:true,kind:'announcement',href:'/elo-rating',poster:'/images/elo-rating-cover.jpg',people:[],pinned:true};
+const ELO_FALLBACK:Story={id:'elo-rating-launch',title:'เปิดตัวระบบ RATING POINT นักกีฬาระดับคิว',event:'GO TOURNAMENT',division:null,date:'2026-12-17',body:'ติดตามพัฒนาการจากการแข่งขัน พร้อมตัวอย่างการคำนวณคะแนนสำหรับผู้ปกครองและนักกีฬา',complete:true,kind:'announcement',href:'/elo-rating',poster:'/images/rating-point-cover.jpg',people:[],pinned:true};
 const KIND:Record<NewsPost['category'],Story['kind']>={announcement:'announcement',activity:'announcement',article:'article',registration:'registration',results:'results'};
 /** Admin-managed post (/organizer/news) → story card; never grouped with automatic results. */
 export const postStory=(p:NewsPost):Story=>({id:'post-'+p.id,title:p.title,event:'GO TOURNAMENT',division:null,date:p.news_date,body:p.summary,complete:true,kind:KIND[p.category]??'announcement',href:postHref(p),poster:p.cover_url||DEFAULT_COVER,people:[],pinned:p.pinned,managed:true});

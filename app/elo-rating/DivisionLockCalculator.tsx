@@ -94,7 +94,7 @@ export default function DivisionLockCalculator(){
  <div className="elo-outcomes" style={{marginTop:12}}>
  <article className="elo-win"><h3>มากกว่า 10 วัน</h3><strong>เปลี่ยนรุ่น</strong><p>หากรุ่นใหม่มีที่ว่าง</p></article>
  <article style={{background:"#fff8e7",borderColor:"#c9a34c",color:"#12376b"}}><h3>ภายใน 10 วัน</h3><strong>ล็อกรุ่นเดิม</strong><p>ต้องแจ้งผู้จัดตามจริง</p></article></div>
- <p className="elo-note">ไม่แจ้งข้อมูลอาจถูก Challenge · รายการถัดไปสมัครตามระดับใหม่ · คะแนน ELO อย่างเดียวไม่บังคับเปลี่ยนรุ่น</p>
+ <p className="elo-note">ไม่แจ้งข้อมูลอาจถูก Challenge · รายการถัดไปสมัครตามระดับใหม่ · คะแนน RATING POINT อย่างเดียวไม่บังคับเปลี่ยนรุ่น</p>
  <h2 style={{marginTop:18}}>ทดลองนับวันก่อนแข่งขัน</h2><p>ตัวอย่าง ZEER GO KYU WAR 2026 หรือเลือกวันของรายการอื่นได้</p>
  <div onPointerDown={unlockAudio} onKeyDown={unlockAudio} className="elo-inputs" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))"}}>
  <label style={{gridColumn:"auto"}}>วันแข่งขัน<input type="date" value={event} onChange={v=>changeDate(setEvent,v.target.value,v.currentTarget)}/></label>
