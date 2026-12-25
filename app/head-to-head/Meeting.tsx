@@ -80,7 +80,7 @@ function Picker({side,selected,other,level,onLevel,onPick}:{
     <label htmlFor={`player-${side}`}>นักกีฬาคนที่ {side} <span className="meeting-side">({sideName})</span></label>
     <input id={`player-${side}`} type="search" value={query}
      onFocus={()=>setShowResults(true)} onChange={e=>{setQuery(e.target.value);setPage(1);setShowResults(true);}}
-     placeholder={selected?.full_name??'พิมพ์ชื่อ หรือรหัส GO'} autoComplete="off"/>
+     placeholder={selected?.full_name??'พิมพ์ชื่อนักกีฬา'} autoComplete="off"/>
    </div>
    <div className="meeting-picker-level">
     <label htmlFor={`player-level-${side}`}>ระดับฝีมือ</label>
@@ -121,7 +121,7 @@ function Picker({side,selected,other,level,onLevel,onPick}:{
  </div>;
 }
 function Card({athlete,wins,losses,draws,total}:{athlete:MeetingAthlete|null;wins:number;losses:number;draws:number;total:number}){
- return <article className="meeting-player">{athlete?<><div className="meeting-portrait"><AthleteAvatar src={athlete.photo} name={athlete.full_name} zoom variant="portrait"/></div><div className="meeting-player-info"><Link href={`/athletes/history/${athlete.go_id}`} className="meeting-name">{athlete.full_name}</Link><p className="meeting-level">{athlete.rank??'ยังไม่ระบุระดับ'}</p>{rankOrigin(athlete)&&<p className="meeting-rank-source">{rankOrigin(athlete)}</p>}<small>{athlete.go_id}</small>{athlete.institution&&<p className="meeting-school">{athlete.institution}</p>}<div className="meeting-counts">{[['ชนะ',wins,'win'],['แพ้',losses,'loss'],['เสมอ',draws,'draw']].map(([label,n,cls])=><div key={label} className={String(cls)}><span>{label}</span><strong>{total?n:'—'}</strong><small>{pct(Number(n),total)}</small></div>)}</div><p className="meeting-rate">อัตราชนะ <strong>{pct(wins,total)}</strong></p></div></>:<div className="meeting-unselected">เลือกนักกีฬาจากช่องด้านล่าง</div>}</article>;
+ return <article className="meeting-player">{athlete?<><div className="meeting-portrait"><AthleteAvatar src={athlete.photo} name={athlete.full_name} zoom variant="portrait"/></div><div className="meeting-player-info"><Link href={`/athletes/history/${athlete.go_id}`} className="meeting-name">{athlete.full_name}</Link><p className="meeting-level">{athlete.rank??'ยังไม่ระบุระดับ'}</p>{rankOrigin(athlete)&&<p className="meeting-rank-source">{rankOrigin(athlete)}</p>}<small>{athlete.go_id}</small>{athlete.institution&&<p className="meeting-school">{athlete.institution}</p>}<div className="meeting-counts">{[['ชนะ',wins,'win'],['แพ้',losses,'loss'],['เสมอ',draws,'draw']].map(([label,n,cls])=><div key={label} className={String(cls)}><span>{label}</span><strong>{total?n:'—'}</strong><small>{pct(Number(n),total)}</small></div>)}</div><p className="meeting-rate">อัตราชนะ <strong>{pct(wins,total)}</strong></p></div></>:<div className="meeting-unselected">เลือกนักกีฬาด้านล่าง</div>}</article>;
 }
 export default function Meeting({left,right,history,error,pairHistory,pairError,initialYear,initialLevels}:{
  left:MeetingAthlete|null;

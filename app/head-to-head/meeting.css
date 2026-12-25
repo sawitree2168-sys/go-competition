@@ -53,4 +53,5 @@
   .meeting-picker label{margin-bottom:4px;font-size:14px}
   .meeting-picker input,.meeting-picker-level select{padding-inline:8px;font-size:16px}
   .meeting-unselected{min-height:120px}
+  .meeting-pair:not(:has(.meeting-portrait)) .meeting-vs{top:50%;transform:translate(-50%,-50%)}
 }
