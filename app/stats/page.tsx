@@ -26,8 +26,8 @@ export default async function StatsPage() {
   const range = data.from && data.to ? ` · ${thaiDate(data.from, "short")} – ${thaiDate(data.to, "short")}` : "";
   return (
     <PublicPage icon="stats" title="อันดับและสถิติ" sub={`เรียงตามคะแนน · ผลแข่งปี ${year}${range}`}>
-      <StatsUpdatesLink className="mb-4" />
       <StatsBoard data={data} scores={scores} />
+      <StatsUpdatesLink className="mx-auto mt-4 max-w-3xl" />
     </PublicPage>
   );
 }

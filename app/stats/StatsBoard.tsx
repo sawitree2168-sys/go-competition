@@ -57,19 +57,11 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
   }, [data.players, grp, level, scores]);
 
   const pick = (g: "dan" | "kyu", lv = -1) => { setGrp(g); setLevel(lv); setShown(PAGE); setOpen(null); };
-  const chip = (on: boolean) =>
-    `inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 px-4 text-sm font-bold transition-colors ${on ? "border-[var(--gt-gold)] bg-[var(--gt-gold-soft)] text-[var(--gt-brand)]" : "border-[var(--gt-line)] bg-[var(--gt-surface)]"}`;
   const range = data.from && data.to ? `${thaiDate(data.from, "short")} – ${thaiDate(data.to, "short")}` : "";
 
   return (
     <div className="mx-auto max-w-3xl">
-      <ul className="grid grid-cols-3 gap-2">
-        {[["รายการแข่งขัน", data.events.length], ["เกมที่มีผล", data.games], ["นักกีฬา", data.players.length]].map(([l, v]) => (
-          <li key={l as string} className="gt-card p-3 text-center"><span className="gt-num block text-2xl font-bold">{n(Number(v))}</span><span className="text-sm text-[var(--gt-muted)]">{l}</span></li>
-        ))}
-      </ul>
-
-      <div role="tablist" className="gt-tabs mt-4 grid grid-cols-2 gap-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-1.5">
+      <div role="tablist" className="gt-tabs grid grid-cols-2 gap-2 rounded-2xl border-2 border-[var(--gt-gold)] bg-[var(--gt-surface)] p-1.5">
         {(["dan", "kyu"] as const).map((g) => (
           <button key={g} type="button" role="tab" aria-selected={grp === g} onClick={() => pick(g)}
             className={`flex min-h-12 items-center justify-center gap-2 rounded-xl font-bold ${grp === g ? "bg-[var(--gt-gold-soft)]" : ""}`}>
@@ -78,18 +70,20 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
         ))}
       </div>
 
-      <nav className="mt-3 flex flex-wrap gap-2" aria-label="เลือกระดับ">
-        {levels.map((lv) => (
-          <button key={lv} type="button" aria-pressed={lv === level} onClick={() => pick(grp, lv)} className={chip(lv === level)}>
-            {lv === -1 ? "ทั้งหมด" : lv === 0 ? "ไม่ทราบระดับ" : `${lv} ${unit(grp)}`}
-            <span className="font-normal text-[var(--gt-muted)]">{n(counts.get(`${grp}:${lv}`) ?? 0)}</span>
-          </button>
-        ))}
-      </nav>
+      <label className="relative mt-3 block">
+        <span className="sr-only">เลือกระดับ</span>
+        <select value={level} onChange={(e) => pick(grp, Number(e.target.value))}
+          className="block min-h-12 w-full appearance-none rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] pl-4 pr-11 text-base font-bold text-[var(--gt-brand)]">
+          {levels.map((lv) => (
+            <option key={lv} value={lv}>{lv === -1 ? `ทุกระดับ${unit(grp)}` : lv === 0 ? "ไม่ทราบระดับ" : `${lv} ${unit(grp)}`} ({n(counts.get(`${grp}:${lv}`) ?? 0)} คน)</option>
+          ))}
+        </select>
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gt-brand)]" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </label>
 
       {!scores && <p role="alert" className="gt-card mt-3 p-3 text-sm">ยังโหลดคะแนนไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
-      <p className="mt-3 text-sm text-[var(--gt-muted)]">
-        เรียงตามคะแนน <b className="text-[var(--gt-text)]">{SCORE_NAME[grp]}</b>{grp === "dan" ? " ของสมาคม" : <> · <Link href="/elo-rating" className="font-semibold text-[var(--gt-cta)] underline">วิธีคิดคะแนน</Link></>} · แข่งครบ {MIN_GAMES} เกมจึงมีเลขอันดับ · แตะชื่อเพื่อดูที่มา
+      <p className="mt-2 text-sm text-[var(--gt-muted)]">
+        เรียงตาม <b className="text-[var(--gt-text)]">{SCORE_NAME[grp]}</b>{grp === "dan" ? " ของสมาคม" : <> · <Link href="/elo-rating" className="font-semibold text-[var(--gt-cta)] underline">วิธีคิดคะแนน</Link></>}
       </p>
 
       {rows.length ? (
@@ -107,7 +101,7 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
                   <span className={`gt-num w-8 shrink-0 whitespace-nowrap text-center font-bold ${pos !== null && pos > 99 ? "text-base" : "text-lg"}`}>{pos ?? "–"}</span>
                   <AthleteAvatar src={photo} name={name} zoom className="h-11 w-11" />
                   <span className="min-w-0 flex-1">
-                    <span className="block break-words font-semibold leading-snug">{name}</span>
+                    <span className="block break-words font-semibold leading-snug">{name.split(/\s+/).map((w, k) => <span key={k}>{k > 0 && " "}<span className="inline-block max-w-full">{w}</span></span>)}</span>
                     <span className="block text-xs text-[var(--gt-muted)]">{lv ? `${lv} ${unit(g)} · ` : ""}{n(list.length)} รายการ <span className="text-[var(--gt-cta)]">· {isOpen ? "ซ่อน ▴" : "ดูที่มา ▾"}</span></span>
                     <span className="gt-num block text-xs text-[var(--gt-muted)]">ชนะ {n(w)} แพ้ {n(l)} · {pctText(w, l)}</span>
                   </span>
@@ -146,13 +140,13 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
       )}
 
       <details className="gt-card mt-4 p-3 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold">ที่มาของสถิติ: {n(data.events.length)} รายการ{range ? ` (${range})` : ""} ▾</summary>
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">ที่มาของสถิติ: {n(data.events.length)} รายการ · {n(data.games)} เกม{range ? ` (${range})` : ""} ▾</summary>
         <ul className="mt-1 space-y-1">
           {data.events.map((e) => (
             <li key={e.id} className="flex justify-between gap-3"><Link href={eventHref(e.id)} className="min-w-0 hover:underline">{e.title}</Link><span className="shrink-0 text-xs text-[var(--gt-muted)]">{shortDate(e.date, e.year)}</span></li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-[var(--gt-muted)]">ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ) · GAT POINT เป็นคะแนนของสมาคม · RATING POINT เป็นคะแนนของเว็บนี้ ไม่ใช่ Elo ของยุโรป · ระดับดั้งจากทำเนียบดั้งสมาคม ระดับคิวจากทำเนียบนักกีฬา</p>
+        <p className="mt-2 text-xs text-[var(--gt-muted)]">แข่งครบ {MIN_GAMES} เกมจึงมีเลขอันดับ · ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ) · GAT POINT เป็นคะแนนของสมาคม · RATING POINT เป็นคะแนนของเว็บนี้ ไม่ใช่ Elo ของยุโรป · ระดับดั้งจากทำเนียบดั้งสมาคม ระดับคิวจากทำเนียบนักกีฬา</p>
       </details>
     </div>
   );
