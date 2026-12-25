@@ -71,13 +71,16 @@ function Picker({side,selected,other,level,onLevel,onPick}:{
   return()=>{clearTimeout(timer);controller.abort();};
  },[canSearch,level,page,queryKey,searchKey,term]);
 
- return <div className="meeting-picker">
+ const sideName=side===1?'ซ้าย':'ขวา';
+ // The two forms sit left / right under their own card; search results use the full width below both.
+ return <div className="meeting-picker" data-side={side}>
+  <div className="meeting-picker-form">
   <div className="meeting-picker-fields">
    <div className="meeting-picker-name">
-    <label htmlFor={`player-${side}`}>นักกีฬาคนที่ {side}</label>
+    <label htmlFor={`player-${side}`}>นักกีฬาคนที่ {side} <span className="meeting-side">({sideName})</span></label>
     <input id={`player-${side}`} type="search" value={query}
      onFocus={()=>setShowResults(true)} onChange={e=>{setQuery(e.target.value);setPage(1);setShowResults(true);}}
-     placeholder={selected?.full_name??'ค้นหาชื่อ นามสกุล หรือรหัส GO'} autoComplete="off"/>
+     placeholder={selected?.full_name??'พิมพ์ชื่อนักกีฬา'} autoComplete="off"/>
    </div>
    <div className="meeting-picker-level">
     <label htmlFor={`player-level-${side}`}>ระดับฝีมือ</label>
@@ -90,6 +93,9 @@ function Picker({side,selected,other,level,onLevel,onPick}:{
    </div>
   </div>
   <p className="meeting-picker-current">{selected?`เลือกแล้ว ${selected.full_name} · ${selected.go_id}`:'ยังไม่ได้เลือกนักกีฬา'}</p>
+  </div>
+  <div className="meeting-picker-results">
+  {message&&<p className="meeting-results-title">ผลค้นหานักกีฬาคนที่ {side} ({sideName})</p>}
   <span role="status" className="meeting-search-note">{message}</span>
   {canSearch&&pageCount>1&&<div className="meeting-page-nav" role="group" aria-label={`เปลี่ยนหน้ารายชื่อนักกีฬาคนที่ ${side}`}>
    <button type="button" disabled={loading||displayedPage<=1} onClick={()=>setPage(displayedPage-1)}>ก่อนหน้า</button>
@@ -111,10 +117,11 @@ function Picker({side,selected,other,level,onLevel,onPick}:{
     </button>
    </li>)}
   </ul>}
+  </div>
  </div>;
 }
 function Card({athlete,wins,losses,draws,total}:{athlete:MeetingAthlete|null;wins:number;losses:number;draws:number;total:number}){
- return <article className="meeting-player">{athlete?<><div className="meeting-portrait"><AthleteAvatar src={athlete.photo} name={athlete.full_name} zoom variant="portrait"/></div><div className="meeting-player-info"><Link href={`/athletes/history/${athlete.go_id}`} className="meeting-name">{athlete.full_name}</Link><p className="meeting-level">{athlete.rank??'ยังไม่ระบุระดับ'}</p>{rankOrigin(athlete)&&<p className="meeting-rank-source">{rankOrigin(athlete)}</p>}<small>{athlete.go_id}</small>{athlete.institution&&<p className="meeting-school">{athlete.institution}</p>}<div className="meeting-counts">{[['ชนะ',wins,'win'],['แพ้',losses,'loss'],['เสมอ',draws,'draw']].map(([label,n,cls])=><div key={label} className={String(cls)}><span>{label}</span><strong>{total?n:'—'}</strong><small>{pct(Number(n),total)}</small></div>)}</div><p className="meeting-rate">อัตราชนะ <strong>{pct(wins,total)}</strong></p></div></>:<div className="meeting-unselected">เลือกนักกีฬาจากช่องค้นหาด้านบน</div>}</article>;
+ return <article className="meeting-player">{athlete?<><div className="meeting-portrait"><AthleteAvatar src={athlete.photo} name={athlete.full_name} zoom variant="portrait"/></div><div className="meeting-player-info"><Link href={`/athletes/history/${athlete.go_id}`} className="meeting-name">{athlete.full_name}</Link><p className="meeting-level">{athlete.rank??'ยังไม่ระบุระดับ'}</p>{rankOrigin(athlete)&&<p className="meeting-rank-source">{rankOrigin(athlete)}</p>}<small>{athlete.go_id}</small>{athlete.institution&&<p className="meeting-school">{athlete.institution}</p>}<div className="meeting-counts">{[['ชนะ',wins,'win'],['แพ้',losses,'loss'],['เสมอ',draws,'draw']].map(([label,n,cls])=><div key={label} className={String(cls)}><span>{label}</span><strong>{total?n:'—'}</strong><small>{pct(Number(n),total)}</small></div>)}</div><p className="meeting-rate">อัตราชนะ <strong>{pct(wins,total)}</strong></p></div></>:<div className="meeting-unselected">เลือกนักกีฬาด้านล่าง</div>}</article>;
 }
 export default function Meeting({left,right,history,error,pairHistory,pairError,initialYear,initialLevels}:{
  left:MeetingAthlete|null;
@@ -150,10 +157,14 @@ export default function Meeting({left,right,history,error,pairHistory,pairError,
  }
  function filter(v:string){setYear(v);const q=new URLSearchParams(window.location.search);if(v==='all')q.delete('year');else q.set('year',v);window.history.replaceState(null,'',`/head-to-head?${q}`);}
  async function share(){try{await navigator.clipboard.writeText(window.location.href);setShareNote('คัดลอกลิงก์แล้ว');}catch{setShareNote('คัดลอก URL จากแถบที่อยู่เพื่อแชร์ได้เลย');}}
- return <div className="meeting-page" aria-busy={pending}><div className="meeting-searches"><Picker side={1} selected={left} other={right?.go_id??''} level={levels[1]} onLevel={level=>setLevel(1,level)} onPick={id=>choose(1,id)}/><Picker side={2} selected={right} other={left?.go_id??''} level={levels[2]} onLevel={level=>setLevel(2,level)} onPick={id=>choose(2,id)}/><p className="meeting-level-note">ระดับคิวจากการแข่งขันอ้างอิงรุ่นคิวล่าสุดที่มีข้อมูล การรับรองระดับฝีมือให้ยึดผลสอบวัดระดับค่ะ</p></div>{pending&&<p role="status">กำลังโหลดสถิติ…</p>}{error&&<p role="alert">{error}</p>}{same&&<p role="alert">กรุณาเลือกนักกีฬาคนละคน</p>}
- {left&&!right&&history?.opponents.some(o=>o.opponent_go_id)&&<div className="meeting-recent"><p>เลือกจากคู่แข่งที่เคยพบกัน</p><div>{history.opponents.filter(o=>o.opponent_go_id&&o.opponent_go_id!==left.go_id).slice(0,12).map(o=><button key={o.opponent_key} onClick={()=>choose(2,o.opponent_go_id!)}>{o.opponent_name}</button>)}</div></div>}
+ return <div className="meeting-page" aria-busy={pending}>{pending&&<p role="status">กำลังโหลดสถิติ…</p>}{error&&<p role="alert">{error}</p>}{same&&<p role="alert">กรุณาเลือกนักกีฬาคนละคน</p>}
  <CompetitionPanel title="สถิติการพบกัน" context={`${left?.full_name??'นักกีฬาคนที่ 1'} พบ ${right?.full_name??'นักกีฬาคนที่ 2'} · ${year==='all'?'ทุกปีในระบบ':Number(year)+543}`}>
  <div className="meeting-pair"><Card athlete={left} wins={stats.wins} losses={stats.losses} draws={stats.draws} total={stats.played}/><span className="meeting-vs" aria-label="พบกับ">VS</span><Card athlete={right} wins={stats.losses} losses={stats.wins} draws={stats.draws} total={stats.played}/></div>
+ <div className="meeting-searches" data-export-ignore="true">
+  <Picker side={1} selected={left} other={right?.go_id??''} level={levels[1]} onLevel={level=>setLevel(1,level)} onPick={id=>choose(1,id)}/>
+  <Picker side={2} selected={right} other={left?.go_id??''} level={levels[2]} onLevel={level=>setLevel(2,level)} onPick={id=>choose(2,id)}/>
+  <p className="meeting-level-note">ระดับคิวจากการแข่งขันอ้างอิงรุ่นคิวล่าสุดที่มีข้อมูล การรับรองระดับฝีมือให้ยึดผลสอบวัดระดับค่ะ</p></div>
+ {left&&!right&&history?.opponents.some(o=>o.opponent_go_id)&&<div className="meeting-recent" data-export-ignore="true"><p>เลือกจากคู่แข่งที่เคยพบกัน</p><div>{history.opponents.filter(o=>o.opponent_go_id&&o.opponent_go_id!==left.go_id).slice(0,12).map(o=><button key={o.opponent_key} onClick={()=>choose(2,o.opponent_go_id!)}>{o.opponent_name}</button>)}</div></div>}
  {pairPlayer&&!same&&<div className="meeting-history-title meeting-year" data-export-ignore="true"><label>ปีการแข่งขัน <select value={year} onChange={e=>filter(e.target.value)}><option value="all">ทุกปีที่มีข้อมูล</option>{years.map(y=><option key={y} value={y}>{y+543}</option>)}</select></label></div>}
  {pairPlayer&&!same&&<PairGoHistory games={pairGoGames(pairHistory,year)} playerName={pairPlayer.full_name} playerGoId={pairPlayer.go_id} opponentGoId={ready?right.go_id:undefined} error={pairError}/>}
  {ready&&!error&&<><div className="meeting-summary"><h2>พบกันทั้งหมด <strong>{stats.played}</strong> เกมที่เล่นจริง</h2>{stats.played>0?<div className="meeting-bar" aria-label="สัดส่วนผลการพบกัน">{[[stats.wins,'a','ฝั่งซ้ายชนะ'],[stats.draws,'draw','เสมอ'],[stats.losses,'b','ฝั่งขวาชนะ']].map(([n,c,label])=>Number(n)>0&&<div key={c} className={String(c)} style={{flexGrow:Number(n)}}><span>{label} {pct(Number(n),stats.played)}</span></div>)}</div>:<p>ยังไม่พบประวัติการพบกันที่เล่นจริงและมีผลยืนยันในระบบ{year!=='all'?'สำหรับปีที่เลือก':''}</p>}</div>

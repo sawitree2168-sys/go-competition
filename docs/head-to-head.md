@@ -8,6 +8,8 @@ Exports use the existing CompetitionPanel PNG/PDF with athlete photo toggle. Fil
 
 Checks: node tests/head-to-head.mjs, npx tsc --noEmit, npm run build. Real database sanity case GO41250826 versus GO443250826: 2 played games, 1 win, 1 loss, 50% each at time of implementation.
 
+Layout (owner, 26 Dec 2026): the VS cards come first; the two athlete pickers sit directly under them, left and right on every screen size (never stacked), with search results full width below. The pickers are inside the panel but marked data-export-ignore.
+
 ## Pair Go
 
 Apply `supabase/migrations/202611190002_history_pair_go.sql` after the central history schema. Import optional Pair Go games into `gt_history_pair_matches` only when the source records all four players and the game outcome. Use `gt_history_people.id` for each verified player and a stable source match ID. The partner or opposing pair may include a named player without a GO ID. A missing round or board can be left null. GP is not needed and these records never feed individual statistics.
