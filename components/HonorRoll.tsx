@@ -7,11 +7,10 @@ type Card = { name: string; role: string; photo?: string; goId?: string; dan?: s
 const CARDS: Card[] = [...HONOR_ROLL.slice(0, FIRST_ROW), ...COMMITTEE, ...HONOR_ROLL.slice(FIRST_ROW)];
 
 function PersonCard({ p }: { p: Card }) {
-  const name = p.name.split(" ").map(part => <span key={part}>{part}</span>);
   return (
     <li>
       <div className="honor-photo"><AthleteAvatar src={p.photo ?? null} name={p.name} variant="portrait" /></div>
-      <h3>{p.goId ? <Link href={`/athletes/history/${p.goId}`} prefetch={false}>{name}</Link> : name}</h3>
+      <h3>{p.goId ? <Link href={`/athletes/history/${p.goId}`} prefetch={false}>{p.name}</Link> : p.name}</h3>
       <p className="honor-role">{p.role.split(" · ").map(part => <span key={part}>{part}</span>)}</p>
       {p.dan && <p className="honor-dan">{p.dan.split(" · ").map(part => <span key={part}>{part}</span>)}</p>}
     </li>
