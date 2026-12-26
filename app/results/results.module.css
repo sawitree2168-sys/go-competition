@@ -1,4 +1,4 @@
-.hero{width:calc(100% - 32px);max-width:1280px;height:240px;margin:16px auto 0;border:1px solid #c6d9ed;border-bottom:3px solid #dfbb59;border-radius:18px;background:#eff7ff url('/banners/results-approved.webp') center/contain no-repeat}
+.hero{width:calc(100% - 56px);max-width:1524px;height:auto;aspect-ratio:2048/682;margin:16px auto 0;border:1px solid #c6d9ed;border-bottom:3px solid #dfbb59;border-radius:18px;background:#eff7ff url('/banners/results-approved.webp') center/cover no-repeat}
 .tools{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-bottom:20px}
 .submit{margin:0!important;box-shadow:none!important}
 .submit img{height:92px!important}
@@ -30,5 +30,6 @@
 .divisionName small{display:block;color:var(--gt-muted,#536b80);font-size:11px;margin-bottom:3px}
 .divisionName strong{display:block;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 .people{white-space:nowrap;font-size:13px;color:var(--gt-muted,#536b80)}
-@media(max-width:1023px){.divisions{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{grid-template-columns:1fr}.hero{height:auto;aspect-ratio:2048/684}.event{padding:18px}}
-@media(max-width:599px){.hero{width:calc(100% - 24px);margin-top:12px;border-radius:12px}.divisions{grid-template-columns:1fr;gap:9px;margin-top:14px}.event{padding:14px;border-radius:14px}.eventHeader{gap:10px;padding-bottom:12px}.eventHeader h2{font-size:18px}.eventBadge{padding:5px 8px;font-size:12px}.summary{min-height:66px;padding:10px 12px}.tools{gap:10px;margin-bottom:14px}.submit img{height:88px!important}.submit b{font-size:16px!important}.submit span span{font-size:12px!important}}
+@media(max-width:1023px){.divisions{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{grid-template-columns:1fr}.hero{width:calc(100% - 56px)}.event{padding:18px}}
+@media(max-width:767px){.hero{width:calc(100% - 24px);margin-top:12px;border-radius:12px}}
+@media(max-width:599px){.divisions{grid-template-columns:1fr;gap:9px;margin-top:14px}.event{padding:14px;border-radius:14px}.eventHeader{gap:10px;padding-bottom:12px}.eventHeader h2{font-size:18px}.eventBadge{padding:5px 8px;font-size:12px}.summary{min-height:66px;padding:10px 12px}.tools{gap:10px;margin-bottom:14px}.submit img{height:88px!important}.submit b{font-size:16px!important}.submit span span{font-size:12px!important}}
