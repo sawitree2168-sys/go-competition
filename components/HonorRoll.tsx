@@ -4,20 +4,17 @@ import { COMMITTEE, COMMITTEE_CHECKED, COMMITTEE_URL, FIRST_ROW, GO_TIMELINE, HO
 import "./HonorRoll.css";
 
 type Card = { name: string; role: string; photo?: string; goId?: string; dan?: string };
-const GROUPS: Card[][] = [HONOR_ROLL.slice(0, FIRST_ROW), COMMITTEE, HONOR_ROLL.slice(FIRST_ROW)];
+const CARDS: Card[] = [...HONOR_ROLL.slice(0, FIRST_ROW), ...COMMITTEE, ...HONOR_ROLL.slice(FIRST_ROW)];
 
-function PersonCard({ p, startsGroup }: { p: Card; startsGroup: boolean }) {
+function PersonCard({ p }: { p: Card }) {
   const name = p.name.split(" ").map(part => <span key={part}>{part}</span>);
   return (
-    <>
-      {startsGroup && <li className="honor-break" aria-hidden="true" />}
-      <li>
-        <div className="honor-photo"><AthleteAvatar src={p.photo ?? null} name={p.name} variant="portrait" /></div>
-        <h3>{p.goId ? <Link href={`/athletes/history/${p.goId}`} prefetch={false}>{name}</Link> : name}</h3>
-        <p className="honor-role">{p.role.split(" · ").map(part => <span key={part}>{part}</span>)}</p>
-        {p.dan && <p className="honor-dan">{p.dan.split(" · ").map(part => <span key={part}>{part}</span>)}</p>}
-      </li>
-    </>
+    <li>
+      <div className="honor-photo"><AthleteAvatar src={p.photo ?? null} name={p.name} variant="portrait" /></div>
+      <h3>{p.goId ? <Link href={`/athletes/history/${p.goId}`} prefetch={false}>{name}</Link> : name}</h3>
+      <p className="honor-role">{p.role.split(" · ").map(part => <span key={part}>{part}</span>)}</p>
+      {p.dan && <p className="honor-dan">{p.dan.split(" · ").map(part => <span key={part}>{part}</span>)}</p>}
+    </li>
   );
 }
 
@@ -29,7 +26,7 @@ export default function HonorRoll() {
       <p className="honor-lead"><span>กว่าจะมีสนามแข่งให้เราในวันนี้</span> <span>มีคนวางหมากเม็ดแรกไว้ก่อน</span></p>
       <a className="honor-skip" href="#athlete-list">ไปที่รายชื่อนักกีฬา ↓</a>
       <ul className="honor-people">
-        {GROUPS.map((group, g) => group.map((p, i) => <PersonCard key={p.name} p={p} startsGroup={g > 0 && i === 0} />))}
+        {CARDS.map(p => <PersonCard key={p.name} p={p} />)}
       </ul>
       <details>
         <summary>อ่านเรื่องราวของท่าน</summary>
