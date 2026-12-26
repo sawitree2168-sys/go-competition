@@ -1,3 +1,4 @@
+import Link from "next/link";
 import AthleteAvatar from "./AthleteAvatar";
 import { COMMITTEE, COMMITTEE_CHECKED, COMMITTEE_URL, GO_TIMELINE, HONOR_ROLL } from "@/lib/honor-roll";
 import "./HonorRoll.css";
@@ -30,7 +31,16 @@ export default function HonorRoll() {
       <details>
         <summary>คณะกรรมการบริหารสมาคม {COMMITTEE.length} ท่าน</summary>
         <ul className="honor-committee">
-          {COMMITTEE.map(p => <li key={p.name}><span>{p.role}</span><b>{p.name}</b>{p.dan && <small>{p.dan}</small>}</li>)}
+          {COMMITTEE.map(p => (
+            <li key={p.name}>
+              <div className="honor-photo"><AthleteAvatar src={p.photo ?? null} name={p.name} variant="portrait" /></div>
+              <div>
+                <span>{p.role}</span>
+                {p.goId ? <Link href={`/athletes/history/${p.goId}`} prefetch={false}><b>{p.name}</b></Link> : <b>{p.name}</b>}
+                {p.dan && <small>{p.dan}</small>}
+              </div>
+            </li>
+          ))}
         </ul>
         <p className="honor-source">ที่มา: <a href={COMMITTEE_URL} target="_blank" rel="noopener noreferrer">เว็บไซต์สมาคมกีฬาหมากล้อมแห่งประเทศไทย</a> · ตรวจเมื่อ {COMMITTEE_CHECKED}</p>
       </details>

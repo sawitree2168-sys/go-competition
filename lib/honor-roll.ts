@@ -25,9 +25,10 @@ export const GO_TIMELINE: [string, string][] = [
 /** Executive committee as listed on thaigo.org on 26 Dec 2569; surnames follow the association's dan registry. */
 export const COMMITTEE_CHECKED = "26 ธ.ค. 2569";
 export const COMMITTEE_URL = "https://www.thaigo.org/%e0%b8%84%e0%b8%93%e0%b8%b0%e0%b8%81%e0%b8%a3%e0%b8%a3%e0%b8%a1%e0%b8%81%e0%b8%b2%e0%b8%a3%e0%b8%9a%e0%b8%a3%e0%b8%b4%e0%b8%ab%e0%b8%b2%e0%b8%a3%e0%b8%aa%e0%b8%a1%e0%b8%b2%e0%b8%84%e0%b8%a1%e0%b8%81/";
-export const COMMITTEE: { role: string; name: string; dan?: string }[] = [
-  { role: "ผู้ก่อตั้งสมาคม", name: "ก่อศักดิ์ ไชยรัศมีศักดิ์", dan: "7 ดั้ง" },
-  { role: "นายกสมาคม", name: "วิเชียร จึงวิโรจน์", dan: "1 ดั้ง" },
+/** `goId`: Go players only, opens their profile. `photo`: "/honor/committee/<file>.webp", 4:5, allowed photos only. */
+export const COMMITTEE: { role: string; name: string; dan?: string; goId?: string; photo?: string }[] = [
+  { role: "ผู้ก่อตั้งสมาคม", name: "ก่อศักดิ์ ไชยรัศมีศักดิ์", dan: "เลขดั้ง 2 · 7 ดั้ง", goId: "GO2250826", photo: "/honor/korsak.webp" },
+  { role: "นายกสมาคม", name: "วิเชียร จึงวิโรจน์", dan: "เลขดั้ง 888 · 1 ดั้ง", goId: "GO888250826" },
   { role: "อุปนายก", name: "สุวิทย์ กิ่งแก้ว" },
   { role: "อุปนายก", name: "วันทนีย์ นามะสนธิ" },
   { role: "อุปนายก", name: "ณรงค์ศักดิ์ ภูมิศรีสอาด" },
@@ -37,13 +38,13 @@ export const COMMITTEE: { role: string; name: string; dan?: string }[] = [
   { role: "ประชาสัมพันธ์", name: "ธานี ลิมปนารมณ์" },
   { role: "นายทะเบียน", name: "ดิษฐพร ดีวัฒนกุล" },
   { role: "เหรัญญิก", name: "อิศราชัย นวพาณิชย์เจริญ" },
-  { role: "กรรมการ", name: "สุรพล อินทรเทศ", dan: "1 ดั้ง" },
+  { role: "กรรมการ", name: "สุรพล อินทรเทศ", dan: "เลขดั้ง 17 · 1 ดั้ง", goId: "GO17250826", photo: "/honor/surapol.webp" },
   { role: "กรรมการ", name: "ภภัสสร ธนสร" },
-  { role: "กรรมการ", name: "นัฐพล กิติไพศาลนนท์", dan: "5 ดั้ง · ดั้งเพชร" },
-  { role: "กรรมการ", name: "สุภกิจ เจริญกุล", dan: "3 ดั้ง" },
-  { role: "กรรมการ", name: "สราวุฒิ เลิศธนพันธุ์", dan: "4 ดั้ง" },
-  { role: "กรรมการ", name: "วีรโชติ งามจรัสศรีวิชัย", dan: "5 ดั้ง" },
-  { role: "กรรมการ", name: "หัสดินทร์ เอกสิงหชัย", dan: "5 ดั้ง" },
-  { role: "กรรมการ", name: "รัชชยุต ภูวัชร์เตชากร", dan: "4 ดั้ง" },
-  { role: "กรรมการ", name: "สัจจา ชัยภิบาล", dan: "3 ดั้ง" },
+  { role: "กรรมการ", name: "นัฐพล กิติไพศาลนนท์", dan: "เลขดั้ง 23 · 5 ดั้ง · ดั้งเพชร", goId: "GO23250826" },
+  { role: "กรรมการ", name: "สุภกิจ เจริญกุล", dan: "เลขดั้ง 7 · 3 ดั้ง", goId: "GO7250826" },
+  { role: "กรรมการ", name: "สราวุฒิ เลิศธนพันธุ์", dan: "เลขดั้ง 6 · 4 ดั้ง", goId: "GO6250826" },
+  { role: "กรรมการ", name: "วีรโชติ งามจรัสศรีวิชัย", dan: "เลขดั้ง 3 · 5 ดั้ง", goId: "GO3250826" },
+  { role: "กรรมการ", name: "หัสดินทร์ เอกสิงหชัย", dan: "เลขดั้ง 5 · 5 ดั้ง", goId: "GO5250826" },
+  { role: "กรรมการ", name: "รัชชยุต ภูวัชร์เตชากร", dan: "เลขดั้ง 58 · 4 ดั้ง", goId: "GO58250826" },
+  { role: "กรรมการ", name: "สัจจา ชัยภิบาล", dan: "เลขดั้ง 176 · 3 ดั้ง", goId: "GO176250826" },
 ];
