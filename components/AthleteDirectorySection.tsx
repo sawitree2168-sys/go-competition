@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import AthleteDirectory, { type DirectoryAthlete } from '@/components/AthleteDirectory';
 import { publicDb } from '@/app/tournaments/[id]/_ui/data';
-import { unstable_cache } from 'next/cache';
+import { freshCache } from '@/lib/fresh-cache';
 import AthletePaging, { AthletePageSize } from '@/components/AthletePaging';
 import { loadHistoryStats } from '@/lib/central-history';
 import { ATHLETE_GRADES } from '@/lib/athlete-directory-ranks';
@@ -16,13 +16,13 @@ const LEVELS = [
 
 type DirectoryPage = { total: number; page: number; page_size: number; rows: DirectoryAthlete[] };
 // Shared for 60 s per search/page/level, so many parents opening the directory cost one database read.
-const loadDirectory = unstable_cache(async (q: string, page: number, size: number, level: string) => {
+const loadDirectory = freshCache(async (q: string, page: number, size: number, level: string) => {
   const result = await publicDb()?.rpc('gt_public_athlete_directory_v2', { p_query: q, p_page: page, p_size: size, p_level: level });
   if (!result || result.error) throw new Error('directory unavailable'); // errors are not cached
   const data = (result.data ?? null) as DirectoryPage | null;
   const stats = await loadHistoryStats((data?.rows ?? []).map(athlete => athlete.go_id));
   return { data, stats };
-}, ['athlete-directory-v2'], { revalidate: 60 });
+}, ['athlete-directory-v3'], { revalidate: 60, maxAge: 300 });
 
 export default async function AthleteDirectorySection({ searchParams }: {
   searchParams: Promise<{ q?: string; page?: string; view?: string; size?: string; level?: string }>;
