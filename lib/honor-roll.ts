@@ -4,24 +4,24 @@
  * Order set by the owner: president right after the founder.
  * `photo`: only a file the person or the association allowed us to use, placed in public/honor/.
  */
-export type HonorPerson = { goId: string; name: string; dan: string; role: string; story?: string; photo?: string };
+export type HonorPerson = { goId: string; name: string; danNo: number; dan: string; role: string; story?: string; photo?: string };
 
 export const HONOR_ROLL: HonorPerson[] = [
-  { goId: "GO1250826", name: "โฆษา อารียา", dan: "ดั้งอันดับ 1 · เลขดั้ง 1 · 6 ดั้ง", role: "ครูของผู้ก่อตั้ง",
+  { goId: "GO1250826", name: "โฆษา อารียา", danNo: 1, dan: "6 ดั้ง", role: "ครูของผู้ก่อตั้ง",
     story: "อาจารย์โฆษาเป็นครูสอนหนังสือชาวไทยในญี่ปุ่น ฝีมือหมากล้อมถึงแชมป์จังหวัดนารา ท่านถ่ายทอดวิชาให้คุณก่อศักดิ์ และความรู้นั้นเองที่ต่อยอดมาเป็นสมาคมหมากล้อมของไทย" },
-  { goId: "GO2250826", photo: "/honor/korsak.webp", name: "ก่อศักดิ์ ไชยรัศมีศักดิ์", dan: "เลขดั้ง 2 · 7 ดั้ง", role: "ผู้ก่อตั้ง",
+  { goId: "GO2250826", photo: "/honor/korsak.webp", name: "ก่อศักดิ์ ไชยรัศมีศักดิ์", danNo: 2, dan: "7 ดั้ง", role: "ผู้ก่อตั้ง",
     story: "คุณก่อศักดิ์ตั้งชมรมหมากล้อมขึ้นเมื่อ 25 สิงหาคม 2536 วันแรก ๆ มีสมาชิกราว 10–15 คน ท่านออกค่าหนังสือและอุปกรณ์เอง จากชั้นสองของร้านเซเว่นฯ กลายเป็นสมาคมระดับประเทศ" },
-  { goId: "GO888250826", photo: "/honor/committee/wichian.webp", name: "วิเชียร จึงวิโรจน์", dan: "เลขดั้ง 888 · 1 ดั้ง", role: "นายกสมาคม",
+  { goId: "GO888250826", photo: "/honor/committee/wichian.webp", name: "วิเชียร จึงวิโรจน์", danNo: 888, dan: "1 ดั้ง", role: "นายกสมาคม",
     story: "คุณวิเชียรเป็นนายกสมาคมคนปัจจุบัน ท่านวางแผนพัฒนาหมากล้อมไทยไว้ 5 ด้าน ตั้งแต่ชวนคนรุ่นใหม่มาเล่น ไปจนถึงปั้นนักกีฬาดาวรุ่ง" },
-  { goId: "GO17250826", photo: "/honor/surapol.webp", name: "สุรพล อินทรเทศ", dan: "เลขดั้ง 17 · 1 ดั้ง", role: "“อาจารย์ขวด” · ครูผู้ร่วมบุกเบิก",
+  { goId: "GO17250826", photo: "/honor/surapol.webp", name: "สุรพล อินทรเทศ", danNo: 17, dan: "1 ดั้ง", role: "“อาจารย์ขวด” · ครูผู้ร่วมบุกเบิก",
     story: "คนในวงการเรียกท่านว่า “อาจารย์ขวด” ท่านยืนสอนหมากล้อมเคียงข้างคุณก่อศักดิ์ และวันนี้ยังทำหน้าที่กรรมการสมาคม" },
-  { goId: "GO3250826", photo: "/honor/committee/weerachot.webp", name: "วีรโชติ งามจรัสศรีวิชัย", dan: "เลขดั้ง 3 · 5 ดั้ง", role: "ประธาน TGF · กรรมการสมาคม" },
-  { goId: "GO5250826", photo: "/honor/committee/hatsadin.webp", name: "หัสดินทร์ เอกสิงหชัย", dan: "เลขดั้ง 5 · 5 ดั้ง", role: "กรรมการสมาคม" },
-  { goId: "GO6250826", photo: "/honor/committee/sarawut.webp", name: "สราวุฒิ เลิศธนพันธุ์", dan: "เลขดั้ง 6 · 4 ดั้ง", role: "ประธาน TGA · กรรมการสมาคม" },
-  { goId: "GO7250826", photo: "/honor/committee/supakit.webp", name: "สุภกิจ เจริญกุล", dan: "เลขดั้ง 7 · 3 ดั้ง", role: "กรรมการสมาคม" },
-  { goId: "GO23250826", photo: "/honor/committee/nattapon.webp", name: "นัฐพล กิติไพศาลนนท์", dan: "เลขดั้ง 23 · 5 ดั้ง · ดั้งเพชร", role: "กรรมการสมาคม" },
-  { goId: "GO58250826", photo: "/honor/committee/ratchayut.webp", name: "รัชชยุต ภูวัชร์เตชากร", dan: "เลขดั้ง 58 · 4 ดั้ง", role: "กรรมการสมาคม" },
-  { goId: "GO176250826", photo: "/honor/committee/sajja.webp", name: "สัจจา ชัยภิบาล", dan: "เลขดั้ง 176 · 3 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO3250826", photo: "/honor/committee/weerachot.webp", name: "วีรโชติ งามจรัสศรีวิชัย", danNo: 3, dan: "5 ดั้ง", role: "ประธาน TGF · กรรมการสมาคม" },
+  { goId: "GO5250826", photo: "/honor/committee/hatsadin.webp", name: "หัสดินทร์ เอกสิงหชัย", danNo: 5, dan: "5 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO6250826", photo: "/honor/committee/sarawut.webp", name: "สราวุฒิ เลิศธนพันธุ์", danNo: 6, dan: "4 ดั้ง", role: "ประธาน TGA · กรรมการสมาคม" },
+  { goId: "GO7250826", photo: "/honor/committee/supakit.webp", name: "สุภกิจ เจริญกุล", danNo: 7, dan: "3 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO23250826", photo: "/honor/committee/nattapon.webp", name: "นัฐพล กิติไพศาลนนท์", danNo: 23, dan: "5 ดั้ง · ดั้งเพชร", role: "กรรมการสมาคม" },
+  { goId: "GO58250826", photo: "/honor/committee/ratchayut.webp", name: "รัชชยุต ภูวัชร์เตชากร", danNo: 58, dan: "4 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO176250826", photo: "/honor/committee/sajja.webp", name: "สัจจา ชัยภิบาล", danNo: 176, dan: "3 ดั้ง", role: "กรรมการสมาคม" },
 ];
 
 export const GO_TIMELINE: [string, string][] = [
