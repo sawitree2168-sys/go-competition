@@ -4,7 +4,7 @@
  * Order set by the owner: president right after the founder.
  * `photo`: only a file the person or the association allowed us to use, placed in public/honor/.
  */
-export type HonorPerson = { goId: string; name: string; dan: string; role: string; story: string; photo?: string };
+export type HonorPerson = { goId: string; name: string; dan: string; role: string; story?: string; photo?: string };
 
 export const HONOR_ROLL: HonorPerson[] = [
   { goId: "GO1250826", name: "โฆษา อารียา", dan: "ดั้งอันดับ 1 · เลขดั้ง 1 · 6 ดั้ง", role: "ครูของผู้ก่อตั้ง",
@@ -15,6 +15,13 @@ export const HONOR_ROLL: HonorPerson[] = [
     story: "คุณวิเชียรเป็นนายกสมาคมคนปัจจุบัน ท่านวางแผนพัฒนาหมากล้อมไทยไว้ 5 ด้าน ตั้งแต่ชวนคนรุ่นใหม่มาเล่น ไปจนถึงปั้นนักกีฬาดาวรุ่ง" },
   { goId: "GO17250826", photo: "/honor/surapol.webp", name: "สุรพล อินทรเทศ", dan: "เลขดั้ง 17 · 1 ดั้ง", role: "“อาจารย์ขวด” ครูผู้ร่วมบุกเบิก",
     story: "คนในวงการเรียกท่านว่า “อาจารย์ขวด” ท่านยืนสอนหมากล้อมเคียงข้างคุณก่อศักดิ์ และวันนี้ยังทำหน้าที่กรรมการสมาคม" },
+  { goId: "GO3250826", photo: "/honor/committee/weerachot.webp", name: "วีรโชติ งามจรัสศรีวิชัย", dan: "เลขดั้ง 3 · 5 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO5250826", photo: "/honor/committee/hatsadin.webp", name: "หัสดินทร์ เอกสิงหชัย", dan: "เลขดั้ง 5 · 5 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO6250826", photo: "/honor/committee/sarawut.webp", name: "สราวุฒิ เลิศธนพันธุ์", dan: "เลขดั้ง 6 · 4 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO7250826", photo: "/honor/committee/supakit.webp", name: "สุภกิจ เจริญกุล", dan: "เลขดั้ง 7 · 3 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO23250826", photo: "/honor/committee/nattapon.webp", name: "นัฐพล กิติไพศาลนนท์", dan: "เลขดั้ง 23 · 5 ดั้ง · ดั้งเพชร", role: "กรรมการสมาคม" },
+  { goId: "GO58250826", photo: "/honor/committee/ratchayut.webp", name: "รัชชยุต ภูวัชร์เตชากร", dan: "เลขดั้ง 58 · 4 ดั้ง", role: "กรรมการสมาคม" },
+  { goId: "GO176250826", photo: "/honor/committee/sajja.webp", name: "สัจจา ชัยภิบาล", dan: "เลขดั้ง 176 · 3 ดั้ง", role: "กรรมการสมาคม" },
 ];
 
 export const GO_TIMELINE: [string, string][] = [
@@ -28,10 +35,8 @@ export const GO_TIMELINE: [string, string][] = [
 /** Executive committee as listed on thaigo.org on 26 Dec 2569; surnames follow the association's dan registry. */
 export const COMMITTEE_CHECKED = "26 ธ.ค. 2569";
 export const COMMITTEE_URL = "https://www.thaigo.org/%e0%b8%84%e0%b8%93%e0%b8%b0%e0%b8%81%e0%b8%a3%e0%b8%a3%e0%b8%a1%e0%b8%81%e0%b8%b2%e0%b8%a3%e0%b8%9a%e0%b8%a3%e0%b8%b4%e0%b8%ab%e0%b8%b2%e0%b8%a3%e0%b8%aa%e0%b8%a1%e0%b8%b2%e0%b8%84%e0%b8%a1%e0%b8%81/";
-/** `goId`: Go players only, opens their profile. `photo`: "/honor/committee/<file>.webp", 4:5, allowed photos only. */
-export const COMMITTEE: { role: string; name: string; dan?: string; goId?: string; photo?: string }[] = [
-  { role: "ผู้ก่อตั้งสมาคม", name: "ก่อศักดิ์ ไชยรัศมีศักดิ์", dan: "เลขดั้ง 2 · 7 ดั้ง", goId: "GO2250826", photo: "/honor/korsak.webp" },
-  { role: "นายกสมาคม", name: "วิเชียร จึงวิโรจน์", dan: "เลขดั้ง 888 · 1 ดั้ง", goId: "GO888250826", photo: "/honor/committee/wichian.webp" },
+/** Only people without a dan number: dan holders are in HONOR_ROLL (owner, 26 Dec 2026). `photo`: "/honor/committee/<file>.webp", 4:5, allowed photos only. */
+export const COMMITTEE: { role: string; name: string; photo?: string }[] = [
   { role: "อุปนายก", name: "สุวิทย์ กิ่งแก้ว", photo: "/honor/committee/suwit.webp" },
   { role: "อุปนายก", name: "วันทนีย์ นามะสนธิ", photo: "/honor/committee/wantanee.webp" },
   { role: "อุปนายก", name: "ณรงค์ศักดิ์ ภูมิศรีสอาด", photo: "/honor/committee/narongsak.webp" },
@@ -41,13 +46,8 @@ export const COMMITTEE: { role: string; name: string; dan?: string; goId?: strin
   { role: "ประชาสัมพันธ์", name: "ธานี ลิมปนารมณ์", photo: "/honor/committee/thanee.webp" },
   { role: "นายทะเบียน", name: "ดิษฐพร ดีวัฒนกุล", photo: "/honor/committee/ditthaporn.webp" },
   { role: "เหรัญญิก", name: "อิศราชัย นวพาณิชย์เจริญ", photo: "/honor/committee/issarachai.webp" },
-  { role: "กรรมการ", name: "สุรพล อินทรเทศ", dan: "เลขดั้ง 17 · 1 ดั้ง", goId: "GO17250826", photo: "/honor/surapol.webp" },
   { role: "กรรมการ", name: "ภภัสสร ธนสร", photo: "/honor/committee/papatsorn.webp" },
-  { role: "กรรมการ", name: "นัฐพล กิติไพศาลนนท์", dan: "เลขดั้ง 23 · 5 ดั้ง · ดั้งเพชร", goId: "GO23250826", photo: "/honor/committee/nattapon.webp" },
-  { role: "กรรมการ", name: "สุภกิจ เจริญกุล", dan: "เลขดั้ง 7 · 3 ดั้ง", goId: "GO7250826", photo: "/honor/committee/supakit.webp" },
-  { role: "กรรมการ", name: "สราวุฒิ เลิศธนพันธุ์", dan: "เลขดั้ง 6 · 4 ดั้ง", goId: "GO6250826", photo: "/honor/committee/sarawut.webp" },
-  { role: "กรรมการ", name: "วีรโชติ งามจรัสศรีวิชัย", dan: "เลขดั้ง 3 · 5 ดั้ง", goId: "GO3250826", photo: "/honor/committee/weerachot.webp" },
-  { role: "กรรมการ", name: "หัสดินทร์ เอกสิงหชัย", dan: "เลขดั้ง 5 · 5 ดั้ง", goId: "GO5250826", photo: "/honor/committee/hatsadin.webp" },
-  { role: "กรรมการ", name: "รัชชยุต ภูวัชร์เตชากร", dan: "เลขดั้ง 58 · 4 ดั้ง", goId: "GO58250826", photo: "/honor/committee/ratchayut.webp" },
-  { role: "กรรมการ", name: "สัจจา ชัยภิบาล", dan: "เลขดั้ง 176 · 3 ดั้ง", goId: "GO176250826", photo: "/honor/committee/sajja.webp" },
 ];
+
+/** Used in the athlete directory when the person has not set a photo of their own. */
+export const HONOR_PHOTOS: Record<string, string> = Object.fromEntries(HONOR_ROLL.flatMap(p => p.photo ? [[p.goId, p.photo]] : []));
