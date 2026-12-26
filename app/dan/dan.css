@@ -931,6 +931,7 @@
 .dan-page-content {width:min(calc(100% - 24px),1440px);}
 .dan-page-content .presentation-banner {height:auto;aspect-ratio:2164/727;background-size:cover;}
 .dan-page-content .directory-nav a {min-height:44px;}
+.dan-page-content .directory-nav .directory-nav-wide{grid-column:1/-1}
 .dan-page-content .rank-switch {border-width:1px;border-radius:12px;}
 .dan-page-content .rank-switch a {min-height:44px;}
 .dan-page-content .dan-rank-photo,.dan-page-content .dan-card-picture,.dan-page-content .new-dans:not(.is-list) .new-dan-photo {aspect-ratio:1;}
