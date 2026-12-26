@@ -3,7 +3,6 @@
 .gt .honor h2{margin:0;text-align:center;font-size:19px;font-weight:700;line-height:1.4;color:#ffe08a}
 .honor-lead{margin:4px 0 14px;text-align:center;font-size:14px;line-height:1.55;text-wrap:balance}
 .honor-people{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
-.honor-people .honor-break{display:none}
 .honor-people li{width:calc((100% - 16px)/3);min-width:0;padding:6px 5px 10px;border:2px solid #e9c55a;border-radius:13px;background:#fff;text-align:center;color:#102e55}
 .honor-photo{aspect-ratio:4/5;overflow:hidden;border-radius:8px;background:#edf3fc}
 .gt .honor-people h3{margin:8px 0 0;font-size:14px;font-weight:700;line-height:1.4;color:#102e55}
@@ -28,15 +27,19 @@
  .honor{padding:22px 24px 18px}
  .gt .honor h2{font-size:26px}
  .honor-lead{font-size:17px}
- .honor-people{max-width:960px;margin:0 auto;gap:16px}
- .honor-people li{width:calc((100% - 48px)/4);padding:10px 10px 14px}
- .gt .honor-people h3{font-size:18px}.honor-role,.honor-dan{font-size:15px}
+ .honor-people{gap:12px}
+ .honor-people li{width:calc((100% - 24px)/3);padding:10px 10px 14px}
+ .gt .honor-people h3{font-size:24px}.honor-role,.honor-dan{font-size:20px}
 }
 .honor-lead span{display:inline-block}
 .honor-skip{display:flex;align-items:center;justify-content:center;width:max-content;min-height:40px;margin:-6px auto 12px;padding:0 16px;border:1.5px solid #e9c55a;border-radius:99px;color:#ffe08a;font-size:14px;font-weight:600}
 .gt .honor-people h3{color:#124980}
 .gt .honor-people h3 a{color:#124980;text-decoration:none}
 @media(hover:hover){.honor-people h3 a:hover{text-decoration:underline}}
-/* Wide screens: each group starts its own row. Phones: 21 cards fill 7 rows of 3. */
-@media(min-width:700px){.honor-people .honor-break{display:block;width:100%;height:0;margin:0 0 -16px;padding:0;border:0}}
+/* Owner, 26 Dec 2026: no gaps. 21 cards = 7 rows of 3, or 3 rows of 7 on a wide computer screen. */
+@media(min-width:1200px){
+ .honor-people{max-width:none;gap:12px}
+ .honor-people li{width:calc((100% - 72px)/7);padding:8px 6px 12px}
+ .gt .honor-people h3{font-size:16px}.honor-role,.honor-dan{font-size:14px}
+}
 @media(max-width:359px){.honor-role{font-size:11px}}
