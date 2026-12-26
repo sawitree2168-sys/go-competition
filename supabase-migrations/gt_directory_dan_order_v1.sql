@@ -1,5 +1,5 @@
 -- 26 Dec 2026: in the dan lists, the real dan level comes first (7 → 6 → 5), then athletes with results, then the score.
--- NOT RUN YET: run together with the web change of feat/honor-section, after the owner approves the sample.
+-- Run on 26 Dec 2026.
 do $do$
 declare s text; a text := 'm.grp, m.score desc nulls last,';
 begin
