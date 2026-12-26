@@ -1,3 +1,4 @@
+import styles from "./results.module.css";
 import {filterAthleteResults} from "@/lib/athlete-results.mjs";
 import SubmitResultsBanner from "@/components/SubmitResultsBanner";
 import NewsDivisionResults from "@/components/NewsDivisionResults";
@@ -48,10 +49,10 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const upcomingLabel = upcomingTitles.join(" / ");
 
   return (
-    <PublicPage icon="results" title="ผลการแข่งขัน" sub="อันดับและผลชนะ–แพ้ของทุกรุ่น จากผลการแข่งขันที่บันทึกไว้" current="/results">
-      <SubmitResultsBanner className="mb-4" />
-      <Link href="/results/history" className="gt-card mb-4 block border-l-4 border-blue-600 p-4 font-bold text-blue-900">ดูวอลล์ลิสต์ย้อนหลังทุกรายการ (ผลรายรอบ · SOS · SOSOS) →</Link>
-      <StatsUpdatesLink className="mb-4" />
+    <PublicPage icon="results" title="ผลการแข่งขัน" sub="อันดับและผลชนะ–แพ้ของทุกรุ่น จากผลการแข่งขันที่บันทึกไว้" current="/results" hero={<header className={styles.hero}><h1 className="sr-only">ผลการแข่งขัน</h1><p className="sr-only">อันดับและผลการแข่งขันหมากล้อม</p></header>}>
+      <div className={styles.tools}><SubmitResultsBanner className={styles.submit} /><nav className={styles.links} aria-label="ข้อมูลผลการแข่งขัน">
+      <Link href="/results/history" className={styles.history}><strong>วอลิสต์ย้อนหลังทุกรายการ →</strong><span>ผลรายรอบ · SOS · SOSOS</span></Link>
+      <StatsUpdatesLink /></nav></div>
       {(athleteName||goId)&&<div className="gt-card mb-4 p-5"><h2 className="text-xl font-bold">ผลงานของ {athleteName||goId}</h2><p>{goId} · {events.length} รายการที่มีผลเผยแพร่ในระบบ</p><Link href="/athletes" className="text-blue-800 underline">กลับรายชื่อนักกีฬา</Link></div>}
       <div className="flex flex-wrap gap-2">
         {selectedEvent && <Link href="/results" className="gt-outline-btn inline-flex min-h-11 items-center px-4 font-semibold">ผลการแข่งขันทุกรายการ</Link>}
@@ -83,24 +84,25 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
             if (onlyUpcoming && !divisions.length) return null;
             const wallHref = organizerHistoryWallHref(e.title, e.date);
             return (
-              <section key={e.title} id={encodeURIComponent(e.title)} className="scroll-mt-4">
-                <h2 className="text-xl font-bold">{e.title}</h2>
+              <section key={e.title} id={encodeURIComponent(e.title)} className={styles.event}>
+                <header className={styles.eventHeader}><div><h2>{e.title}</h2>
                 <EventOrganizer title={e.title} />
                 <p className="text-sm text-[var(--gt-muted)]">
                   {thaiDate(e.date) ?? "ไม่ระบุวันที่"} · {e.divisions.length} รุ่น · {athleteName||goId ? `แสดงผลงานเฉพาะนักกีฬาที่เลือก ${all} คน` : e.complete ? `ผู้เข้าแข่งขันทั้งหมด ${all} คน` : `${all} คนที่บันทึกไว้`}
                   {marked > 0 && <> · <span className="font-semibold text-[var(--gt-chip-near-ink)]">★ สมัครครั้งนี้ {marked} คน</span></>}
                 </p>
+                </div><span className={styles.eventBadge}>{divisions.length} รุ่น</span></header>
                 {wallHref && <Link href={wallHref} className="gt-cta-btn mt-3 inline-flex min-h-11 items-center px-4 font-semibold">เปิดวอลล์ลิสต์ทุกรุ่น</Link>}
-                <div className="mt-3 space-y-4">
+                <div className={styles.divisions}>
                   {divisions.map((d) => {
                     const m = d.people.filter(isUpcoming).length;
                     return (
-                      <details key={d.division} className="gt-card overflow-hidden" open={onlyUpcoming || divisions.length <= 2}>
-                        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 bg-[var(--gt-table-head)] px-4 py-2 font-semibold text-white">
-                          <span>{d.division}</span>
+                      <details key={d.division} className={styles.division} open={onlyUpcoming || divisions.length <= 2}>
+                        <summary className={styles.summary}>
+                          <span className={styles.divisionName}><small>รุ่นแข่งขัน</small><strong>{d.division}</strong></span>
                           <span className="flex items-center gap-2 text-sm font-normal">
                             {m > 0 && !onlyUpcoming && <span className="rounded-full bg-[var(--gt-chip-near-bg)] px-2 py-0.5 font-semibold text-[var(--gt-chip-near-ink)]">★ {m}</span>}
-                            <span className="opacity-80">{d.people.length} คน</span>
+                            <span className={styles.people}>{d.people.length} คน</span>
                           </span>
                         </summary>
                         <NewsDivisionResults showAwards={false} story={{id:`${e.title}::${d.division}`,title:"สรุปผลการแข่งขัน",event:e.title,date:e.date,division:d.division,complete:!!e.complete,kind:"results",body:"",href:"",poster:"",people:d.people}} games={walls.get(`${e.title}|${e.date}`)?.games??[]} unavailable={walls.get(`${e.title}|${e.date}`)?.unavailable??false}/>
