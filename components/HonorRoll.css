@@ -26,8 +26,6 @@
 .honor-committee li>div:last-child>*{display:block}
 .honor-committee span{font-size:13px;color:#4a5f7d}
 .honor-committee b{font-size:15.5px}
-.honor-committee a{color:#124980;text-decoration:underline;text-underline-offset:4px}
-.honor-committee small{font-size:13px;color:#7a5200}
 .honor-source{margin:8px 14px 14px;font-size:12.5px;line-height:1.6;color:#4a5f7d}
 .honor-source a{text-decoration:underline}
 @media(min-width:700px){
@@ -40,3 +38,6 @@
  .honor-committee{grid-template-columns:1fr 1fr}
 }
 .honor-lead span{display:inline-block}
+.honor-skip{display:flex;align-items:center;justify-content:center;width:max-content;min-height:40px;margin:-6px auto 12px;padding:0 16px;border:1.5px solid #e9c55a;border-radius:99px;color:#ffe08a;font-size:14px;font-weight:600}
+.gt .honor-people h3 a{color:#124980;text-decoration:none}
+@media(hover:hover){.honor-people h3 a:hover{text-decoration:underline}}

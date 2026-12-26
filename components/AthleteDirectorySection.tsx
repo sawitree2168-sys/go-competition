@@ -5,6 +5,7 @@ import { freshCache } from '@/lib/fresh-cache';
 import AthletePaging, { AthletePageSize } from '@/components/AthletePaging';
 import { loadHistoryStats } from '@/lib/central-history';
 import { ATHLETE_GRADES } from '@/lib/athlete-directory-ranks';
+import { HONOR_PHOTOS } from '@/lib/honor-roll';
 import HonorRoll from '@/components/HonorRoll';
 import AthleteLevelFilter from '@/components/AthleteLevelFilter';
 
@@ -45,6 +46,7 @@ export default async function AthleteDirectorySection({ searchParams }: {
   const { data, stats } = await loadDirectory(q, page, size, grouped ? `${family}-overview` : skillFilter).catch(() => ({ data: null, stats: null }));
   const rows = (data?.rows ?? []).map(athlete => ({
     ...athlete,
+    photo: athlete.photo ?? HONOR_PHOTOS[athlete.go_id] ?? null,
     events: stats?.[athlete.go_id]?.events ?? 0,
     wins: stats?.[athlete.go_id]?.wins ?? 0,
     losses: stats?.[athlete.go_id]?.losses ?? 0,
