@@ -1,12 +1,12 @@
 /* หมวดผู้ก่อตั้งและผู้อาวุโส: กรอบทอง พื้นน้ำเงิน แท็บแยกในหน้าทำเนียบ */
-.honor{margin:12px 0 18px;padding:16px 10px 10px;border:3px solid #d4a72c;border-radius:18px;background:linear-gradient(160deg,#0b3f95,#062a6e);color:#fff}
+.honor{margin:12px 0 18px;padding:16px 8px 10px;border:3px solid #d4a72c;border-radius:18px;background:linear-gradient(160deg,#0b3f95,#062a6e);color:#fff}
 .gt .honor h2{margin:0;text-align:center;font-size:19px;font-weight:700;line-height:1.4;color:#ffe08a}
 .honor-lead{margin:4px 0 14px;text-align:center;font-size:14px;line-height:1.55;text-wrap:balance}
-.honor-people{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
-.honor-people li{width:calc((100% - 16px)/3);min-width:0;padding:6px 5px 10px;border:2px solid #e9c55a;border-radius:13px;background:#fff;text-align:center;color:#102e55}
+.honor-people{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin:0;padding:0;list-style:none}
+.honor-people li{container-type:inline-size;width:calc((100% - 7px)/2);min-width:0;padding:6px 5px 12px;border:2px solid #e9c55a;border-radius:13px;background:#fff;text-align:center;color:#102e55}
 .honor-photo{aspect-ratio:4/5;overflow:hidden;border-radius:8px;background:#edf3fc}
-.gt .honor-people h3{margin:8px 0 0;font-size:14px;font-weight:700;line-height:1.4;color:#102e55}
-.honor-people h3 span,.honor-dan span,.honor-role span{display:block}
+.gt .honor-people h3{margin:8px 0 0;font-size:min(16px,8.9cqi);font-weight:700;line-height:1.4;color:#102e55}
+.honor-dan span,.honor-role span{display:block}
 .honor-role{margin:4px 0 6px;font-size:12.5px;font-weight:600;line-height:1.4;color:#7a5200;text-wrap:balance}
 .honor-dan{margin:0;font-size:12.5px;line-height:1.5;color:#124980}
 .honor-box{padding-top:12px;margin-top:10px;border:1.5px solid #e9c55a;border-radius:12px;background:#fff;color:#102e55}
@@ -25,17 +25,25 @@
  .honor-lead{font-size:17px}
  .honor-people{gap:12px}
  .honor-people li{width:calc((100% - 24px)/3);padding:10px 10px 14px}
- .gt .honor-people h3{font-size:24px}.honor-role,.honor-dan{font-size:20px}
+ .gt .honor-people h3{font-size:min(22px,8.9cqi)}.honor-role,.honor-dan{font-size:20px}
 }
 .honor-lead span{display:inline-block}
 .gt .honor-people h3{color:#124980}
 .gt .honor-people h3 a{color:#124980;text-decoration:none}
 @media(hover:hover){.honor-people h3 a:hover{text-decoration:underline}}
-/* Owner, 26 Dec 2026: no gaps. 21 cards = 7 rows of 3, or 3 rows of 7 on a wide computer screen. */
+/* Owner, 26 Dec 2026: no gaps. Phones: 1 wide card + 10 rows of 2. Tablets: 7 rows of 3. Wide computer screens: 3 rows of 7. */
+@media(max-width:699px){
+ .honor-role,.honor-dan{font-size:14px}
+ .honor-people li:first-child{display:grid;grid-template-columns:calc(50% - 8px) 1fr;grid-template-rows:1fr auto auto 1fr;column-gap:8px;width:100%;padding-bottom:6px}
+ .honor-people li:first-child .honor-photo{grid-row:1/-1}
+ .honor-people li:first-child>:not(.honor-photo){grid-column:2}
+ .honor-people li:first-child h3{align-self:end;font-size:18px}
+}
 @media(min-width:1200px){
  .honor-people{max-width:none;gap:12px}
  .honor-people li{width:calc((100% - 72px)/7);padding:8px 6px 12px}
- .gt .honor-people h3{font-size:16px}.honor-role,.honor-dan{font-size:14px}
+ .gt .honor-people h3{font-size:min(16px,8.9cqi)}.honor-role,.honor-dan{font-size:14px}
 }
-@media(max-width:359px){.honor-role{font-size:11px}}
 @media(min-width:700px){.honor-stories{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}}
+/* Thai full names stay on one line (owner, 26 Dec 2026). 8.9cqi: the longest name is 10.95 times its font size. */
+.honor-people h3{white-space:nowrap}
