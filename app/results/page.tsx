@@ -11,15 +11,15 @@ import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { loadResults, type ResultPerson } from "@/lib/public-site";
 import { thaiDate } from "@/lib/division-display";
 import { organizerHistoryWallHref } from "@/lib/history-wall-href";
-import { unstable_cache } from "next/cache";
+import { freshCache } from "@/lib/fresh-cache";
 
 // The page reads the URL (search, filters), so it renders per visit; the data underneath is shared for 60 s.
-const cachedResults = unstable_cache(async () => {
+const cachedResults = freshCache(async () => {
   const rows = await loadResults(publicDb());
   if (!rows.length) throw new Error("no results"); // a failed read returns [] — don't keep that for 60 s
   return rows;
-}, ["public-results-v1"], { revalidate: 60 });
-const cachedWall = unstable_cache(async (title: string, date: string | null) => loadNewsWall(title, date), ["news-wall-v1"], { revalidate: 60 });
+}, ["public-results-v2"], { revalidate: 60, maxAge: 300 });
+const cachedWall = freshCache(async (title: string, date: string | null) => loadNewsWall(title, date), ["news-wall-v2"], { revalidate: 60, maxAge: 300 });
 
 export const revalidate = 60;
 export const metadata: Metadata = { title: "ผลการแข่งขัน" };

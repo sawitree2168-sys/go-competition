@@ -48,3 +48,11 @@ SQL: `supabase-migrations/gt_first_name_confirm_v1.sql`. Wording: `components/Fi
   - `guess = false`: nobody known; the ID holds only this result. Anyone with that first name is asked at sign-up, or on `/account` once they have an account (trigger on `gt_athletes`).
   - `guess = true`: matched from nearby divisions; the ID's holder is asked. "ไม่เคยไป" takes the result back out automatically and it gets its own ID.
 - A later sheet with a full name whose first name equals a first-name-only person goes to review instead of getting a second ID.
+
+## งานเดียวกันถูกนำเข้าสองครั้ง (26 ธ.ค. 2569)
+
+The association may post an event in its sheet that we already have from the organizer (TGS SUPER FINAL, 164 games counted twice).
+
+- The nightly sync now skips an event when 90% of its games (4+) are already in the history: `gt_private.sync_duplicate_events_v1`. Skipped IDs are in `association_sync_log_v1.summary.duplicate_event_ids`.
+- Take out a duplicate: `select gt_private.history_event_dedupe_v1(event_id, array['event that stays', …], reason)`. It refuses unless every game exists in the events that stay. Undo: `gt_private.history_event_restore_v1(event_id)`.
+- SQL: `supabase-migrations/gt_history_duplicate_events_v1.sql`.

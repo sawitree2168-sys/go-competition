@@ -11,6 +11,7 @@ import { Shell } from "@/app/tournaments/[id]/_ui/chrome";
 import SiteBar from "@/app/tournaments/[id]/_ui/SiteBar";
 import { publicDb } from "@/app/tournaments/[id]/_ui/data";
 import { unstable_cache } from "next/cache";
+import { freshCache } from "@/lib/fresh-cache";
 import DanBoard, { type Board } from "./DanBoard";
 import type { Ranking } from "./RankTable";
 import NewDanBoard from "./NewDanBoard";
@@ -22,14 +23,14 @@ export const metadata: Metadata = { title: "ทำเนียบนักกี
 export const revalidate = 30;
 
 // The page reads the URL (tabs, search), so it is rebuilt per visit; the data underneath is shared for 60 s.
-const load = unstable_cache(loadFresh, ["dan-board-v1"], { revalidate: 60 });
+const load = freshCache(loadFresh, ["dan-board-v2"], { revalidate: 60, maxAge: 300 });
 const loadPresentation = unstable_cache(async () => {
   const result = await publicDb()?.from("gt_site_presentation_v1").select("config").eq("page", "dan").maybeSingle();
   return result?.data?.config ?? null;
 }, ["dan-presentation-v1"], { revalidate: 60 });
 
 // Kyu ranking: approved ELO scores only. Dan holders are ranked by the association's GAT POINT instead.
-const loadElo = unstable_cache(async (): Promise<EloRow[]> => {
+const loadElo = freshCache(async (): Promise<EloRow[]> => {
   const r = await publicDb()?.rpc("gt_public_elo_ranking_v1");
   if (!r || r.error || !Array.isArray(r.data)) throw new Error("elo ranking unavailable"); // errors are not cached
   type Raw = { go_id: string; name: string | null; score_q: number; published_at: string; is_dan: boolean; level: { label?: string; kyu?: number | null; source?: string } | null; photo: string | null; delta_q: number | null; last_event: string | null; last_date: string | null };
@@ -37,7 +38,7 @@ const loadElo = unstable_cache(async (): Promise<EloRow[]> => {
     go: x.go_id, name: x.name || x.go_id, score: x.score_q / 4, delta: x.delta_q === null || x.delta_q === undefined ? null : x.delta_q / 4,
     kyu: x.level?.kyu ?? null, source: x.level?.source ?? null, photo: x.photo ?? null, event: x.last_event ?? null, date: x.last_date ?? null, published: x.published_at,
   }));
-}, ["elo-kyu-ranking-v1"], { revalidate: 60 });
+}, ["elo-kyu-ranking-v2"], { revalidate: 60, maxAge: 300 });
 
 async function loadFresh(): Promise<[Board | null, Ranking | null]> {
   const db = publicDb();
