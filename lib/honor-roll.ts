@@ -7,7 +7,7 @@
 export type HonorPerson = { goId: string; name: string; danNo: number; dan: string; role: string; story?: string; photo?: string };
 
 export const HONOR_ROLL: HonorPerson[] = [
-  { goId: "GO1250826", name: "โฆษา อารียา", danNo: 1, dan: "6 ดั้ง", role: "ครูของผู้ก่อตั้ง",
+  { goId: "GO1250826", photo: "/honor/khosa.webp", name: "โฆษา อารียา", danNo: 1, dan: "6 ดั้ง", role: "ครูของผู้ก่อตั้ง",
     story: "อาจารย์โฆษาเป็นครูสอนหนังสือชาวไทยในญี่ปุ่น ฝีมือหมากล้อมถึงแชมป์จังหวัดนารา ท่านถ่ายทอดวิชาให้คุณก่อศักดิ์ และความรู้นั้นเองที่ต่อยอดมาเป็นสมาคมหมากล้อมของไทย" },
   { goId: "GO2250826", photo: "/honor/korsak.webp", name: "ก่อศักดิ์ ไชยรัศมีศักดิ์", danNo: 2, dan: "7 ดั้ง", role: "ผู้ก่อตั้ง",
     story: "คุณก่อศักดิ์ตั้งชมรมหมากล้อมขึ้นเมื่อ 25 สิงหาคม 2536 วันแรก ๆ มีสมาชิกราว 10–15 คน ท่านออกค่าหนังสือและอุปกรณ์เอง จากชั้นสองของร้านเซเว่นฯ กลายเป็นสมาคมระดับประเทศ" },
