@@ -50,6 +50,3 @@ export const COMMITTEE: { role: string; name: string; photo?: string }[] = [
 ];
 
 export const FIRST_ROW = 4;
-
-/** Used in the athlete directory when the person has not set a photo of their own. */
-export const HONOR_PHOTOS: Record<string, string> = Object.fromEntries(HONOR_ROLL.flatMap(p => p.photo ? [[p.goId, p.photo]] : []));

@@ -18,27 +18,27 @@ function PersonCard({ p }: { p: Card }) {
   );
 }
 
-/** Top of the athlete directory: the people who started Go in Thailand. No win/loss, no "waiting for results". */
+/** Own tab, /dan?tab=honor. Never show it on the directory itself: some of these people prefer a low profile (owner, 26 Dec 2026). No win/loss, no "waiting for results". */
 export default function HonorRoll() {
   return (
     <section className="honor" aria-labelledby="honor-title">
       <h2 id="honor-title">ผู้ก่อตั้งและบุคคลสำคัญหมากล้อมไทย</h2>
       <p className="honor-lead"><span>กว่าจะมีสนามแข่งให้เราในวันนี้</span> <span>มีคนวางหมากเม็ดแรกไว้ก่อน</span></p>
-      <a className="honor-skip" href="#athlete-list">ไปที่รายชื่อนักกีฬา ↓</a>
       <ul className="honor-people">
         {CARDS.map(p => <PersonCard key={p.name} p={p} />)}
       </ul>
-      <details>
-        <summary>อ่านเรื่องราวของท่าน</summary>
+      <div className="honor-box">
+        <h3>เรื่องราวของท่าน</h3>
         <div className="honor-stories">
           {HONOR_ROLL.filter(p => p.story).map(p => <p key={p.goId}><b>{p.name}</b>{p.story}</p>)}
         </div>
+      </div>
+      <div className="honor-box">
         <h3>เส้นทางหมากล้อมไทย</h3>
         <ol className="honor-timeline">{GO_TIMELINE.map(([year, text]) => <li key={year}><b>{year}</b><span>{text}</span></li>)}</ol>
         <p className="honor-close">ทุกกระดานที่เราเล่นวันนี้ ต่อจากหมากที่ท่านวางไว้</p>
-      </details>
+      </div>
       <p className="honor-source">ตำแหน่งในสมาคมจาก <a href={COMMITTEE_URL} target="_blank" rel="noopener noreferrer">เว็บไซต์สมาคมกีฬาหมากล้อมแห่งประเทศไทย</a> · ตรวจเมื่อ {COMMITTEE_CHECKED}</p>
-      <span id="athlete-list" />
     </section>
   );
 }
