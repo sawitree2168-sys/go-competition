@@ -24,6 +24,12 @@ export const HONOR_ROLL: HonorPerson[] = [
   { goId: "GO176250826", photo: "/honor/committee/sajja.webp", name: "สัจจา ชัยภิบาล", danNo: 176, dan: "3 ดั้ง", role: "กรรมการสมาคม" },
 ];
 
+/** Photo of an examiner who is also on the honour page: same dan number or exact same name, never a guess. Used only in the examiners panel, not in the directory. */
+export function honorPhoto(name: string, danNo: number | null): string | null {
+  const key = name.replace(/\s+/g, "");
+  return HONOR_ROLL.find(p => p.danNo === danNo || p.name.replace(/\s+/g, "") === key)?.photo ?? null;
+}
+
 export const GO_TIMELINE: [string, string][] = [
   ["2536", "ตั้งชมรมหมากล้อมที่งามดูพลี"],
   ["2537", "ย้ายไปถนนพัฒน์พงษ์ เปิดสอนสมาชิก"],
