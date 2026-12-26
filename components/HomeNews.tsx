@@ -106,18 +106,25 @@ export default function HomeNews({items}:{items:Notice[]}) {
  .gt-bulletin .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
  .gt-bulletin .tiles .thumb{height:auto;aspect-ratio:16/9}
  }
+ @media(min-width:768px) and (max-width:1023px){
+ .gt-bulletin .controls{padding-inline:8px}
+ .gt-bulletin .views button{width:36px;padding:4px}
+ .gt-bulletin .views span{display:none}
+ }
  @media(max-width:767px){
  .gt-bulletin .news-header h2{font-size:16px}
  .gt-bulletin .news-header{padding-inline:10px}
  .gt-bulletin .news-header>a{font-size:12px}
- .gt-bulletin .controls{padding:8px;gap:6px}
+ .gt-bulletin .controls{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:8px;gap:6px}
+ .gt-bulletin .dates{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .gt-bulletin .dates select{width:100%;min-width:0;padding-inline:5px}
  .gt-bulletin .tiles{gap:8px;padding:0 8px 8px}
  .gt-bulletin .tiles>:is(a,.dan-card){padding:7px;border-radius:8px}
  .gt-bulletin .tiles .headline{font-size:13px;line-height:1.5}
  .gt-bulletin .tiles .news-copy{margin-top:7px;gap:5px}
  .gt-bulletin .tiles .news-summary{display:none}
  .gt-bulletin .tiles time,.gt-bulletin .tiles .news-cta{font-size:11px}
- .gt-bulletin .types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;gap:4px}
+ .gt-bulletin .types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-column:1/-1;width:100%;gap:4px}
  .gt-bulletin .types button{min-width:0;padding:3px 2px;font-size:11px;gap:3px;white-space:normal}
  .gt-bulletin .types i{width:6px;height:6px;flex:none}
  .gt-bulletin .views{gap:4px}
@@ -134,7 +141,6 @@ export default function HomeNews({items}:{items:Notice[]}) {
  @media(max-width:359px){
  .gt-bulletin .tiles{grid-template-columns:minmax(0,1fr)}
  .gt-bulletin .tiles .thumb{height:150px;aspect-ratio:auto}
- .gt-bulletin .controls>.grouping:not(.types):not(.views){flex:1}
  .gt-bulletin select{font-size:14px;padding-inline:5px}
  }
  `}</style>
@@ -143,7 +149,7 @@ export default function HomeNews({items}:{items:Notice[]}) {
  <Link href="/news" className="text-sm !text-white">ดูข่าวทั้งหมด →</Link></div>
  <div className="controls">
  <div className="grouping types" role="group" aria-label="ประเภทข่าว">{(Object.keys(colors) as Category[]).map(c=><button key={c} aria-pressed={category===c} onClick={()=>{setCategory(c);expand(false)}}>{c!=="ทั้งหมด"&&<i className="size-2 rounded-full" style={{background:colors[c]}}/>}{c}</button>)}</div>
- <div className="grouping">
+ <div className="grouping dates">
  <select aria-label="เดือนข่าว" value={month} onChange={e=>{setMonth(e.target.value);expand(false)}}><option value="">ทุกเดือน</option>{months.map((m,i)=><option key={m} value={String(i+1).padStart(2,"0")}>{m}</option>)}</select>
  <select aria-label="ปีข่าว" value={year} onChange={e=>{setYear(e.target.value);expand(false)}}><option value="">ทุกปี</option>{years.map(y=><option value={y} key={y}>ปี {Number(y)+543}</option>)}</select></div>
  <div className="grouping views ml-auto" role="group" aria-label="มุมมองข่าว">{["การ์ด","ลิสต์"].map((v,i)=><button key={v} aria-label={v} title={v} aria-pressed={list===Boolean(i)} onClick={()=>choose(Boolean(i))}><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d={i?"M2 3h3v3H2zM7 3h11v3H7zM2 9h3v3H2zM7 9h11v3H7zM2 15h3v3H2zM7 15h11v3H7z":"M2 2h7v7H2zM11 2h7v7h-7zM2 11h7v7H2zM11 11h7v7h-7z"}/></svg><span>{v}</span></button>)}</div></div>
