@@ -47,7 +47,7 @@ function AthleteCards({ rows }: { rows: DirectoryAthlete[] }) {
           <p className="ath-record">
             {athlete.events
               ? <><span>แพ้ <b>{athlete.losses}</b></span><span>{athlete.events} รายการ</span></>
-              : <span>รอข้อมูลผลแข่ง</span>}
+              : <span>ยังไม่มีผลแข่งในระบบ</span>}
           </p>
           <div className="ath-links">
             <Link href={`/athletes/history/${athlete.go_id}`} onClick={markInAppNav} className="ath-main">ดูผลงาน</Link>
