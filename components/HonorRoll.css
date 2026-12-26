@@ -47,3 +47,5 @@
 @media(min-width:700px){.honor-stories{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}}
 /* Thai full names stay on one line (owner, 26 Dec 2026). 8.9cqi: the longest name is 10.95 times its font size. */
 .honor-people h3{white-space:nowrap}
+/* Dan number on its own line, bold (owner, 26 Dec 2026). */
+.honor-dan b{display:block;font-size:1.45em;font-weight:700;line-height:1.25}
