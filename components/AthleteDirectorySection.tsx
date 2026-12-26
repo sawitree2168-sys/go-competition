@@ -5,6 +5,7 @@ import { freshCache } from '@/lib/fresh-cache';
 import AthletePaging, { AthletePageSize } from '@/components/AthletePaging';
 import { loadHistoryStats } from '@/lib/central-history';
 import { ATHLETE_GRADES } from '@/lib/athlete-directory-ranks';
+import HonorRoll from '@/components/HonorRoll';
 import AthleteLevelFilter from '@/components/AthleteLevelFilter';
 
 
@@ -73,6 +74,7 @@ export default async function AthleteDirectorySection({ searchParams }: {
           <p>แตะรูปเพื่อขยาย หรือเลือกดูผลงานเพื่อดูประวัติการแข่งขัน</p>
         </details>
       </div>
+      {!q && page === 1 && (level.value === 'all' || (level.value === 'dan' && grouped)) && <HonorRoll />}
       {q && <Link href="/dan" className="mt-2 inline-block text-sm text-[var(--gt-brand)] underline">ดูนักกีฬาทั้งหมด</Link>}
       {data ? (
         <>
