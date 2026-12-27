@@ -2,7 +2,6 @@
 /* eslint-disable @next/next/no-img-element -- local object URL preview */
 
 import { useEffect, useRef, useState } from "react";
-import AthletePhotoNote from "@/components/AthletePhotoNote";
 import { createPortal } from "react-dom";
 
 const VIEW = 280;     // on-screen crop square (css px)
@@ -110,7 +109,6 @@ export default function PhotoCropper({ file, onCancel, onDone }: Props) {
       <div className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl bg-[var(--gt-surface)] p-3 text-[var(--gt-ink)] shadow-xl sm:p-4">
         <h3 id="crop-title" className="text-lg font-bold">ครอปรูปนักกีฬา</h3>
         <p className="text-sm text-[var(--gt-muted)]">ลากเพื่อเลื่อน · ซูมด้วยแถบด้านล่าง (มือถือใช้สองนิ้วได้)</p>
-        <AthletePhotoNote className="mt-1" />
         {failed ? (
           <p role="alert" className="mt-4 rounded-xl border border-[var(--gt-bad)] px-3 py-3 text-sm text-[var(--gt-bad)]">เปิดไฟล์รูปนี้ไม่ได้ กรุณาเลือกรูปแบบ JPG หรือ PNG</p>
         ) : (

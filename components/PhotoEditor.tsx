@@ -176,7 +176,7 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
           );
         })}
       </div>
-      <AthletePhotoNote />
+      {mode === "self" && <AthletePhotoNote />}
       {photos && legacyPrimary && <p className="text-sm text-[var(--gt-muted)]">นำรูปหลักเดิมออกก่อนตั้งรูปเพิ่มเติมเป็นรูปหลัก</p>}
       {file && <PhotoCropper file={file} onCancel={() => setFile(null)} onDone={(blob) => { setFile(null); void save(pickedSlot.current, "add", blob); }} />}
     </div>

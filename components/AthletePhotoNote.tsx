@@ -1,4 +1,4 @@
-/** The one rule shown under every place where an athlete photo is chosen or changed (wording asked for by the owner, 27 Dec 2026). */
+/** The rule shown only where athletes change the photo of their own profile (owner, 27 Dec 2026). Not for public avatars or other pages. */
 export default function AthletePhotoNote({ className = "" }: { className?: string }) {
   return (
     <p data-athlete-photo-note className={`text-sm font-medium text-[var(--gt-ink)] ${className}`}>

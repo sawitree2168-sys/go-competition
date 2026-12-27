@@ -2,7 +2,6 @@
 /* eslint-disable @next/next/no-img-element -- local previews and signed storage URLs */
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import AthletePhotoNote from "@/components/AthletePhotoNote";
 import { createPortal } from "react-dom";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { RANK_OPTIONS, applyErrorMessage, registrationWindow, staffErrorMessage } from "@/lib/competition-day.mjs";
@@ -224,11 +223,10 @@ function ApplyForm({ divisionId }: { divisionId: string }) {
                   {photo && original && <button type="button" onClick={() => setCropFile(original)} className="gt-outline-btn min-h-10 px-3 text-sm font-semibold">ครอปใหม่</button>}
                   {photo && <button type="button" onClick={clearPhoto} className="min-h-10 px-1.5 text-sm font-semibold text-[var(--gt-bad)] underline-offset-2 hover:underline">ลบ</button>}
                 </div>
-                <p className="mt-1 text-xs text-[var(--gt-muted)]">ครอปเป็นสี่เหลี่ยมจัตุรัสก่อนส่ง</p>
+                <p className="mt-1 text-xs text-[var(--gt-muted)]">รูปหน้าตรง เห็นหน้าชัด · ครอปเป็นสี่เหลี่ยมจัตุรัสก่อนส่ง</p>
               </div>
               <input ref={fileRef} type="file" accept="image/*" onChange={pick} className="hidden" aria-label="เลือกรูปนักกีฬา" />
             </div>
-            <AthletePhotoNote className="mt-2" />
             {photo && (
               <label className="mt-2.5 flex items-start gap-2 text-sm">
                 <input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setError(""); }} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--gt-cta)]" />
