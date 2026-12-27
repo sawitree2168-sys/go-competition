@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- local previews and storage URLs */
 
 import NameNotFound, { IsThisYou, similarNames, type SimilarName } from "@/components/NameNotFound";
+import AthletePhotoNote from "@/components/AthletePhotoNote";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
@@ -284,6 +285,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
                     </button>
                     <span className="text-sm font-semibold">{photo ? "เปลี่ยนรูป" : "เพิ่มรูปนักกีฬา"}</span>
                     <span className="text-center text-xs text-[var(--gt-muted)]">(JPG/PNG ไม่เกิน 25 MB · ไม่บังคับ)</span>
+                    <AthletePhotoNote className="text-center" />
                     {photo && <button type="button" onClick={() => { setPhoto(null); setPhotoConsent(false); }} className="min-h-9 text-sm text-[var(--gt-bad)] underline">ลบรูป</button>}
                     <input id="photo-file" type="file" accept="image/*" className="hidden" onChange={(e) => {
                       const f = e.target.files?.[0]; e.target.value = "";

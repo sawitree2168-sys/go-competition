@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AthletePhotoNote from "@/components/AthletePhotoNote";
 import PageStrip from "@/components/PageStrip";
 
 export const metadata = { title: "วิธีเปลี่ยนรูปโปรไฟล์ · GO TOURNAMENT" };
@@ -36,6 +37,7 @@ export default function PhotoGuide() {
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#1653ac] text-2xl font-black text-[#ffe09a]">{i + 1}</span>
             <div className="pt-1 leading-relaxed"><h3 className="text-lg font-extrabold">{s.title}</h3><p className="mt-1 text-base sm:text-lg">{s.body}</p></div>
           </li>)}</ol>
+          <AthletePhotoNote className="mt-3" />
         </section>
         <section className="rounded-2xl border-2 border-[#e2bb5b] bg-[#fff9e9] p-5" aria-label="เคล็ดลับ">
           <h2 className="mb-3 text-2xl font-black">💡 เคล็ดลับ</h2>
