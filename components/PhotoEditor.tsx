@@ -5,6 +5,7 @@ import Link from "next/link";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import PhotoCropper from "@/app/tournaments/[id]/_ui/PhotoCropper";
 import AthleteAvatar from "@/components/AthleteAvatar";
+import AthletePhotoNote from "@/components/AthletePhotoNote";
 import { DEFAULT_ATHLETE_PHOTO, athletePhotoSource } from "@/lib/athlete-photo.mjs";
 import { athletePortrait } from "@/lib/athlete-portraits";
 
@@ -175,6 +176,7 @@ export default function PhotoEditor({ mode, goId, athleteId, name, photo, onSave
           );
         })}
       </div>
+      {mode === "self" && <AthletePhotoNote />}
       {photos && legacyPrimary && <p className="text-sm text-[var(--gt-muted)]">นำรูปหลักเดิมออกก่อนตั้งรูปเพิ่มเติมเป็นรูปหลัก</p>}
       {file && <PhotoCropper file={file} onCancel={() => setFile(null)} onDone={(blob) => { setFile(null); void save(pickedSlot.current, "add", blob); }} />}
     </div>
