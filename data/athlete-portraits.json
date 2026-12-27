@@ -541,5 +541,10 @@
     "name": "ดุษฎี นราวีรวุฒิ",
     "photo": "/athletes/GO123250826.webp",
     "source_file_id": "libfile_d0e8e3cea2bc81918dd79d00b232b090"
+  },
+  "GO1250826": {
+    "name": "โฆษา อารียา",
+    "photo": "/honor/khosa.webp",
+    "source_file_id": "owner-approved:honor/khosa.webp"
   }
 }

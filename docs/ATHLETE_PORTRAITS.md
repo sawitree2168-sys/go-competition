@@ -42,3 +42,10 @@ After importing a history division, also run
 `select gt_private.refresh_history_standings_division_v1(event_id, division);`
 or its placing will not appear on athlete profiles. (3D, 4D, 5D+ and 5D+ PLAYOFF
 had been imported on 17 December without it; run on 19 December.)
+
+## Update — 27 December 2026
+
+The owner asked for โฆษา อารียา (dan 1, GO1250826) to show the same photo in the
+directory as on the founders page. The index points to `/honor/khosa.webp`. The
+other ten dan holders on the founders page still have no directory photo: some
+prefer a low profile, so ask the owner first.
