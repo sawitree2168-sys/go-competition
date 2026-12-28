@@ -11,6 +11,8 @@ import { useTestEvent } from "../useTestEvent";
 import RoundReportButtons, { type ReportPerson } from "@/components/RoundReport";
 import { divisionLabel } from "@/lib/division-display";
 import { play } from "@/lib/sounds";
+import YellowCardBox, { CardBadge, type Yellow } from "@/components/YellowCards";
+import { CARD_ERRORS, cardsOf } from "@/lib/yellow-cards.mjs";
 import { isWithdrawn, nameOf, poolArg, poolKey, poolName, pts, schoolOf, type DivisionData, type Match, type Reg } from "./types";
 
 type Table = { board: number; black: string; white: string };
@@ -168,7 +170,7 @@ function PoolRounds({ pool, data, reload, eventId, focus }: { pool: string; data
           )}
           {!latest && <p className="text-sm text-[var(--gt-muted)]">รอบเก่า: ดูได้อย่างเดียว (แก้ผลได้เฉพาะรอบล่าสุดก่อนออกคู่รอบถัดไป)</p>}
           <ul className={`space-y-2 ${showPhotos ? "" : "gt-hide-photos"}`}>
-            {roundMatches.map((m) => <TableCard key={m.id} m={m} byId={byId} score={scoreBefore} editable={latest} reload={reload} log={log.matches[m.id]} />)}
+            {roundMatches.map((m) => <TableCard key={m.id} m={m} byId={byId} score={scoreBefore} editable={latest} reload={reload} log={log.matches[m.id]} yellow={log.yellow} refreshLog={log.refresh} />)}
             {roundBye && (
               <li className="gt-card flex items-center gap-3 px-4 py-3 text-sm">
                 <span className="w-14 shrink-0 font-semibold text-[var(--gt-muted)]">บาย</span>
@@ -224,17 +226,18 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("th-TH", { hour: 
 
 /** Who decided each table, the round clock, late arrivals and absence evidence (gt_staff_match_log_v1). */
 function useMatchLog(divisionId: string, matches: Match[]) {
-  const [log, setLog] = useState<{ matches: Record<string, MatchLog>; renames: Rename[] }>({ matches: {}, renames: [] });
+  const [log, setLog] = useState<{ matches: Record<string, MatchLog>; renames: Rename[]; yellow: Yellow | null }>({ matches: {}, renames: [], yellow: null });
+  const [again, setAgain] = useState(0);
   const sig = matches.map((m) => `${m.id}:${m.state}:${m.result_code ?? ""}:${m.black_checkin_at ?? ""}:${m.white_checkin_at ?? ""}`).join("|");
   useEffect(() => {
     let live = true;
-    staffDb()?.rpc("gt_staff_match_log_v1", { p_division: divisionId }).then(({ data }) => { if (live && data?.ok) setLog({ matches: data.matches ?? {}, renames: data.renames ?? [] }); });
+    staffDb()?.rpc("gt_staff_match_log_v1", { p_division: divisionId }).then(({ data }) => { if (live && data?.ok) setLog({ matches: data.matches ?? {}, renames: data.renames ?? [], yellow: data.yellow ?? null }); });
     return () => { live = false; };
-  }, [divisionId, sig]);
-  return log;
+  }, [divisionId, sig, again]);
+  return { ...log, refresh: () => setAgain((n) => n + 1) };
 }
 
-function TableCard({ m, byId, score, editable, reload, log }: { m: Match; byId: Map<string, Reg>; score: Map<string, number>; editable: boolean; reload: () => Promise<void>; log?: MatchLog }) {
+function TableCard({ m, byId, score, editable, reload, log, yellow, refreshLog }: { yellow: Yellow | null; refreshLog: () => void; m: Match; byId: Map<string, Reg>; score: Map<string, number>; editable: boolean; reload: () => Promise<void>; log?: MatchLog }) {
   const action = useAction();
   const [editing, setEditing] = useState(false);
   const done = m.state === "verified";
@@ -248,6 +251,22 @@ function TableCard({ m, byId, score, editable, reload, log }: { m: Match; byId: 
     if (present) play("checkin"); // right away, on the tap
     const ok = await action.run(() => staffDb()!.rpc("gt_staff_checkin_v1", { p_match: m.id, p_side: side, p_present: present }));
     if (ok) await reload();
+  };
+  const card = async (fn: string, args: Record<string, unknown>) => {
+    const res = await action.run<{ ok: boolean; error?: string }>(() => staffDb()!.rpc(fn, args));
+    if (!res) return false;
+    refreshLog();
+    if (!res.data?.ok) { action.setError((CARD_ERRORS as Record<string, string>)[res.data?.error ?? ""] ?? "ทำรายการไม่สำเร็จ"); return false; }
+    await reload();
+    return true;
+  };
+  const cardBox = (side: "black" | "white") => {
+    if (!yellow?.on) return null;
+    const id = side === "black" ? m.black_athlete_id : m.white_athlete_id, cards = cardsOf(yellow, id);
+    return <div><CardBadge cards={cards} />
+      <YellowCardBox name={nameOf(byId.get(id)).split(" ")[0]} cards={cards} matchId={m.id} busy={action.busy} canGive={editable}
+        onGive={(reason, seen) => card("gt_staff_yellow_card_v1", { p_match: m.id, p_side: side, p_reason: reason, p_seen: seen })}
+        onUndo={(cardId) => card("gt_staff_yellow_card_undo_v1", { p_card: cardId })} /></div>;
   };
   const seat = (id: string): Seat => {
     const r = byId.get(id);
@@ -270,8 +289,8 @@ function TableCard({ m, byId, score, editable, reload, log }: { m: Match; byId: 
   return (
     <>
       <MatchCard id={`gt-match-${m.id}`} board={m.board_number} status={done ? resultLabel(m) : "รอผล"} statusTone={done ? "done" : "wait"} highlight={!done}
-        black={seat(m.black_athlete_id)} white={seat(m.white_athlete_id)} blackExtra={<>{checkButton("black")}{log?.timing?.black_late ? <span className="text-xs font-semibold text-[#7a540c]">มาสาย {log.timing.black_late} นาที</span> : null}</>}
-        whiteExtra={<>{checkButton("white")}{log?.timing?.white_late ? <span className="text-xs font-semibold text-[#7a540c]">มาสาย {log.timing.white_late} นาที</span> : null}</>}
+        black={seat(m.black_athlete_id)} white={seat(m.white_athlete_id)} blackExtra={<>{checkButton("black")}{log?.timing?.black_late ? <span className="text-xs font-semibold text-[#7a540c]">มาสาย {log.timing.black_late} นาที</span> : null}{cardBox("black")}</>}
+        whiteExtra={<>{checkButton("white")}{log?.timing?.white_late ? <span className="text-xs font-semibold text-[#7a540c]">มาสาย {log.timing.white_late} นาที</span> : null}{cardBox("white")}</>}
         actions={<>{actions}<ErrorNote text={action.error} />
           {(log?.decided || log?.timing?.absence?.length) ? <div className="mt-1 space-y-0.5 text-xs text-[var(--gt-muted)]">
             {log.decided && <p>🧑‍⚖️ ตัดสินผลโดย <b className="text-[var(--gt-ink)]">{log.decided.by}</b> · {hhmm(log.decided.at)} น.{log.decided.edits > 0 ? ` · แก้ผล ${log.decided.edits} ครั้ง` : ""}</p>}

@@ -13,6 +13,8 @@ import { resultLabel, staffErrorMessage } from "@/lib/competition-day.mjs";
 import { METHODS, buildResult, formFromResult, needsWinner, summaryLine } from "@/lib/referee-result.mjs";
 import { divisionLabel, divisionSortValue } from "@/lib/division-display";
 import RefereeStatus from "./RefereeStatus";
+import YellowCardBox, { CardBadge, type Yellow } from "@/components/YellowCards";
+import { CARD_ERRORS, cardsOf } from "@/lib/yellow-cards.mjs";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { saveMode } from "@/lib/modes.mjs";
 
@@ -31,6 +33,7 @@ type Opened = { referee_name: string; expires_at: string; tournament: { title: s
 type Call = (fn: string, args: Record<string, unknown>) => Promise<boolean>;
 
 const ERRORS: Record<string, string> = {
+  ...CARD_ERRORS,
   WRONG_CODE: "รหัสไม่ถูกต้อง (ใส่ผิด 8 ครั้ง ลิงก์จะถูกล็อก)",
   NO_CLOCK: "ยังไม่ได้เริ่มจับเวลารอบนี้ กด “▶ เริ่มจับเวลา” ก่อน",
   TOO_EARLY: "ยังไม่ครบ 15 นาทีนับจากเริ่มรอบ",
@@ -212,6 +215,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
   const [toast, setToast] = useState("");
   const [offset, setOffset] = useState(0);
   const [openAt, setOpenAt] = useState<string | null>(null);
+  const [yellow, setYellow] = useState<Yellow | null>(null);
 
   const load = useCallback(async () => {
     if (!divisionId) return;
@@ -221,6 +225,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
     setError("");
     if (data.now) setOffset(new Date(data.now).getTime() - Date.now());
     setOpenAt(data.results_open_at && data.now && new Date(data.results_open_at) > new Date(data.now) ? data.results_open_at : null);
+    setYellow((data.yellow as Yellow | undefined) ?? null);
     setTables(data.tables as Table[]);
   }, [token, code, divisionId, onExpired]);
 
@@ -322,7 +327,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
                   {([t.black, t.white] as const).map((p, i) => (
                     <td key={i} className="p-2"><span className="flex items-center gap-2">
                       {showPhotos && <img src={p.photo || DEFAULT_AVATAR} alt="" className="h-9 w-8 shrink-0 rounded-md border border-[var(--gt-gold)] object-cover" />}
-                      <span className="min-w-0"><span className="block font-medium leading-tight">{p.name ?? "—"}</span><span className="block text-xs text-[var(--gt-muted)]">{p.rank ?? ""}</span></span>
+                      <span className="min-w-0"><span className="block font-medium leading-tight">{p.name ?? "—"} <CardBadge short cards={cardsOf(yellow, p.id)} /></span><span className="block text-xs text-[var(--gt-muted)]">{p.rank ?? ""}</span></span>
                     </span></td>
                   ))}
                   <td className="p-2 text-xs font-medium">{t.state === "verified" ? "บันทึกแล้ว" : "รอผล"}</td>
@@ -340,14 +345,14 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
           return (
             <li key={t.id} data-result-state={isDone ? "verified" : "pending"}>
               <button type="button" onClick={() => pick(t)} aria-current={active ? "true" : undefined}
-                className={`gt-referee-board-row flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition ${isDone ? "gt-referee-decided" : "gt-referee-pending"} ${active ? "gt-referee-board-selected" : ""}`}>
+                className={`gt-referee-board-row flex w-full flex-wrap items-center sm:flex-nowrap gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition ${isDone ? "gt-referee-decided" : "gt-referee-pending"} ${active ? "gt-referee-board-selected" : ""}`}>
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-[var(--gt-cta)]/70 text-xl font-bold text-[var(--gt-ink)]">{two(t.board)}</span>
                 {showPhotos && <span className="flex shrink-0 -space-x-1"><img src={t.black.photo || DEFAULT_AVATAR} alt="" className="h-11 w-9 rounded-lg border border-[var(--gt-gold)] object-cover" /><img src={t.white.photo || DEFAULT_AVATAR} alt="" className="h-11 w-9 rounded-lg border border-[var(--gt-gold)] object-cover" /></span>}
                 <span className="min-w-0 flex-1 space-y-1">
-                  <span className="flex items-center gap-2"><Stone colour="black" /><span className="truncate font-medium">{t.black.name ?? "—"}</span></span>
-                  <span className="flex items-center gap-2"><Stone colour="white" /><span className="truncate font-medium">{t.white.name ?? "—"}</span></span>
+                  <span className="flex items-center gap-2"><Stone colour="black" /><span className="truncate font-medium">{t.black.name ?? "—"}</span><CardBadge short cards={cardsOf(yellow, t.black.id)} /></span>
+                  <span className="flex items-center gap-2"><Stone colour="white" /><span className="truncate font-medium">{t.white.name ?? "—"}</span><CardBadge short cards={cardsOf(yellow, t.white.id)} /></span>
                 </span>
-                <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${isDone ? "bg-[var(--gt-win-bg)] text-[var(--gt-win-ink)]" : "bg-[var(--gt-cta-soft)] text-[var(--gt-cta)]"}`}>
+                <span className={`w-full shrink-0 rounded-lg px-2.5 py-1 text-center text-xs font-medium sm:w-auto ${isDone ? "bg-[var(--gt-win-bg)] text-[var(--gt-win-ink)]" : "bg-[var(--gt-cta-soft)] text-[var(--gt-cta)]"}`}>
                   {isDone ? "✓ ตัดสินผลแล้ว" : "รอตัดสินผล"}
                 </span>
               </button>
@@ -392,7 +397,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
 
       {tables && tables.length > 0 && (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-          <div className={mobileDetail ? "hidden lg:block" : ""}>{tableList}</div>
+          <div className={`min-w-0 ${mobileDetail ? "hidden lg:block" : ""}`}>{tableList}</div>
           <div className={mobileDetail ? "" : "hidden lg:block"}>
             {selected && (
               <>
@@ -407,7 +412,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
                   </label>
                   <button type="button" onClick={() => step(1)} aria-label="โต๊ะถัดไป" className="grid h-12 w-12 place-items-center rounded-xl border border-[var(--gt-line)] bg-[var(--gt-surface)] text-xl">›</button>
                 </div>
-                <Detail key={`${selected.id}:${selected.state}:${selected.result_code ?? ""}`} t={selected} call={call} onSaved={afterSave} offset={offset} />
+                <Detail key={`${selected.id}:${selected.state}:${selected.result_code ?? ""}`} t={selected} call={call} onSaved={afterSave} offset={offset} yellow={yellow} />
                 <button type="button" onClick={() => setMobileDetail(false)} className="mt-4 inline-flex min-h-11 items-center gap-2 font-medium text-[var(--gt-cta)] lg:hidden">← กลับรายการโต๊ะ</button>
               </>
             )}
@@ -424,7 +429,7 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
 
 /* ---------------------------------------------------------------- detail */
 
-function Detail({ t, call, onSaved, offset }: { t: Table; call: Call; onSaved: (t: Table) => void; offset: number }) {
+function Detail({ t, call, onSaved, offset, yellow }: { t: Table; call: Call; onSaved: (t: Table) => void; offset: number; yellow: Yellow | null }) {
   const now = useNow(offset);
   const [renaming, setRenaming] = useState<"black" | "white" | null>(null);
   const [newName, setNewName] = useState("");
@@ -436,6 +441,18 @@ function Detail({ t, call, onSaved, offset }: { t: Table; call: Call; onSaved: (
     const ok = await call("gt_referee_rename_v1", { p_athlete: t[side].id, p_name: newName });
     setBusy(false);
     if (ok) setRenaming(null);
+  };
+  const giveCard = async (side: "black" | "white", reason: string, seen: number) => {
+    setBusy(true);
+    const ok = await call("gt_referee_yellow_card_v1", { p_match: t.id, p_side: side, p_reason: reason, p_seen: seen });
+    setBusy(false);
+    return ok;
+  };
+  const undoCard = async (id: number) => {
+    setBusy(true);
+    const ok = await call("gt_referee_yellow_card_undo_v1", { p_card: id });
+    setBusy(false);
+    return ok;
   };
   const markAbsent = async (side: "black" | "white") => {
     const who = t[side].name ?? "นักกีฬา";
@@ -492,7 +509,7 @@ function Detail({ t, call, onSaved, offset }: { t: Table; call: Call; onSaved: (
               <span className="text-xs text-[var(--gt-muted)]">ชื่อจะเปลี่ยนทุกหน้า ระบบเก็บชื่อเดิมและชื่อกรรมการไว้</span>
             </span>
           ) : (
-            <p className="text-lg font-bold leading-tight text-[var(--gt-ink)] sm:text-xl">{p.name ?? "—"} <button type="button" onClick={() => { setRenaming(side); setNewName(p.name ?? ""); }} className="ml-1 align-middle text-xs font-medium text-[var(--gt-cta)] underline">✎ แก้ชื่อ</button></p>
+            <p className="text-lg font-bold leading-tight text-[var(--gt-ink)] sm:text-xl">{p.name ?? "—"} <CardBadge cards={cardsOf(yellow, p.id)} /> <button type="button" onClick={() => { setRenaming(side); setNewName(p.name ?? ""); }} className="ml-1 align-middle text-xs font-medium text-[var(--gt-cta)] underline">✎ แก้ชื่อ</button></p>
           )}
           {p.rank && <p className="text-sm text-[var(--gt-cta)]">{p.rank}</p>}
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -517,6 +534,7 @@ function Detail({ t, call, onSaved, offset }: { t: Table; call: Call; onSaved: (
               </div>
             );
           })()}
+          {yellow?.on && <YellowCardBox name={names[side]} cards={cardsOf(yellow, p.id)} matchId={t.id} busy={busy} canGive onGive={(reason, seen) => giveCard(side, reason, seen)} onUndo={undoCard} />}
         </div>
       </div>
     );
