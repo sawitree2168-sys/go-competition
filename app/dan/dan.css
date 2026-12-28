@@ -953,3 +953,7 @@
 .gt-hide-photos :is(.portrait-card-image,.score-photo,.dan-rank-photo,.portrait-table-person>.gt-athlete-portrait-frame){display:none!important}
 .compact-rank .gt-hide-photos .score-items:not(.tiles) li>button{padding-left:8px}
 .compact-rank .gt-hide-photos .score-items:not(.tiles) .position{position:static;width:28px;height:28px;margin-right:4px;font-size:13px}
+
+/* Professionals tab: always gold (design approved 28 Dec 2026). */
+.gt .dan-page-content .directory-nav a.directory-nav-pro{background:linear-gradient(#ffe48f,#e0a92c);border:2px solid #b88a1f;color:#3d2c00;font-weight:700}
+.gt .dan-page-content .directory-nav a.directory-nav-pro[aria-current=page]{border-color:#0b3d91;box-shadow:0 0 0 2px #0b3d91}

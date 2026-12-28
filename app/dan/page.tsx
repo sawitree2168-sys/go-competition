@@ -1,6 +1,8 @@
 import MenuIcon from "@/components/MenuIcon";
 import Link from 'next/link';
 import AthleteDirectorySection from '@/components/AthleteDirectorySection';
+import { ProBoard } from '@/components/ThaiProCards';
+import { loadThaiProPhotos } from '@/lib/thai-pro-photos';
 import HonorRoll from '@/components/HonorRoll';
 import { PresentationBanner } from '@/components/Presentation';
 import { defaultPresentation, normalizePresentation } from '@/lib/site-presentation';
@@ -22,7 +24,7 @@ import EloRankBoard, { type EloRow } from "./EloRankBoard";
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ tab?: string }> }): Promise<Metadata> {
   return (await searchParams).tab === "honor"
     ? { title: "ผู้ก่อตั้งและบุคคลสำคัญหมากล้อมไทย · GO TOURNAMENT", robots: { index: false, follow: true } }
-    : { title: "ทำเนียบนักกีฬาหมากล้อมไทย · GO TOURNAMENT" };
+    : { title: (await searchParams).tab === "pro" ? "นักหมากล้อมมืออาชีพ · GO TOURNAMENT" : "ทำเนียบนักกีฬาหมากล้อมไทย · GO TOURNAMENT" };
 }
 
 // The association updates its list a few times a month; rebuild at most every 10 minutes.
@@ -58,7 +60,8 @@ export default async function DanPage({ searchParams }: {
   searchParams: Promise<{ tab?: string; q?: string; page?: string; view?: string; size?: string; level?: string; board?: string }>;
 }) {
   const params = await searchParams;
-  const tab = params.tab === 'rank' || params.tab === 'new' || params.tab === 'honor' ? params.tab : 'athletes';
+  const tab = params.tab === 'rank' || params.tab === 'new' || params.tab === 'honor' || params.tab === 'pro' ? params.tab : 'athletes';
+  const proPhotos = tab === 'pro' ? await loadThaiProPhotos() : {};
   const kyuRank = tab === 'rank' && params.board === 'kyu';
   const elo = kyuRank ? await loadElo().catch(() => null) : null;
   const [board, ranking] = await load().catch(() => [null, null] as [Board | null, Ranking | null]);
@@ -78,17 +81,18 @@ export default async function DanPage({ searchParams }: {
                 ["rank","อันดับคะแนน","/dan?tab=rank","trophy"],
                 ["new","ประกาศดั้งใหม่","/dan?tab=new","news"],
                 ["compare","สถิติการพบกัน","/head-to-head","stats"],
+                ["pro","มืออาชีพ","/dan?tab=pro","trophy"],
                 ["honor","ผู้ก่อตั้งและบุคคลสำคัญหมากล้อมไทย","/dan?tab=honor","school"]
               ] as const).map(([id,label,href,icon]) => (
                 <Link key={id} href={href} aria-current={tab === id ? "page" : undefined}
-                  className={`${tab === id ? "gt-cta-btn" : "gt-outline-btn"}${id === "honor" ? " directory-nav-wide" : ""}`}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
+                  className={`${tab === id ? "gt-cta-btn" : "gt-outline-btn"}${id === "honor" || id === "pro" ? " directory-nav-wide" : ""}${id === "pro" ? " directory-nav-pro" : ""}`}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
               ))}
             </nav>
             {tab === 'rank' && <nav aria-label="ประเภทอันดับคะแนน" className="rank-switch">
               <Link href="/dan?tab=rank" scroll={false} aria-current={kyuRank ? undefined : "page"}><b>ระดับดั้ง</b><span>GAT POINT</span></Link>
               <Link href="/dan?tab=rank&board=kyu" scroll={false} aria-current={kyuRank ? "page" : undefined}><b>ระดับคิว</b><span>คะแนน RATING POINT</span></Link>
             </nav>}
-            {tab === 'honor' ? <HonorRoll />
+            {tab === 'pro' ? <ProBoard photos={proPhotos} /> : tab === 'honor' ? <HonorRoll />
               : tab === 'athletes' ? <AthleteDirectorySection searchParams={Promise.resolve(params)} />
               : kyuRank ? <EloRankBoard rows={elo} />
               : board ? (tab === 'new' ? <NewDanBoard board={board} /> : <DanBoard key={tab} board={board} ranking={ranking} initialTab={tab} />)

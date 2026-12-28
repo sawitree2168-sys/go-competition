@@ -1,5 +1,8 @@
 import "./directory.css";
 import SubmitResultsBanner from "@/components/SubmitResultsBanner";
+import { ProCongrats } from "@/components/ThaiProCards";
+import { THAI_PROS } from "@/lib/thai-pros";
+import { loadThaiProPhotos } from "@/lib/thai-pro-photos";
 import AlbumStrip from "@/components/AlbumStrip";
 import HomeNews, { type Notice } from "@/components/HomeNews";
 import { automaticPoster, stockPosterUrl, type PosterChoice } from "@/lib/tournament-posters";
@@ -106,6 +109,9 @@ function newsItems(rows:Notice[],archive:ArchivePoster[],events:EventCard[],post
 export async function TournamentList({ current }: { current: string }) {
   const [archive, notices, posts] = await Promise.all([loadPosterArchive(), current === "/" ? homeNotices() : Promise.resolve([]), current === "/" ? loadNewsPosts() : Promise.resolve(null)]);
   const events = await loadEvents(archive);
+  // Congratulation card for a new Thai professional: on while its news is published and pinned.
+  const pro = THAI_PROS.find((p) => posts?.some((n) => n.pinned && n.legacy_key === p.newsKey));
+  const proPhoto = pro ? (await loadThaiProPhotos())[pro.goId] ?? null : null;
   return (
     <div className="min-h-screen">
       <Shell wide>
@@ -130,7 +136,7 @@ export async function TournamentList({ current }: { current: string }) {
             )}
           </section>
           <div className="gt-directory-content relative mx-auto max-w-6xl px-4 sm:px-8">
-            {current === "/" && <><SiteShortcuts /><HomeNews items={newsItems(notices,archive,events,posts)} /></>}
+            {current === "/" && <>{pro && <ProCongrats pro={pro} photo={proPhoto} />}<SiteShortcuts /><HomeNews items={newsItems(notices,archive,events,posts)} /></>}
             <div className="gt-schedule-block">
               <EventBrowser events={events} serverToday={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date())} />
             </div>

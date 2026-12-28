@@ -7,6 +7,8 @@ import Link from 'next/link';
 import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
 import {honorPhotoByGoId} from '@/lib/honor-roll';
+import {thaiPro} from '@/lib/thai-pros';
+import {ProExamResult,ProPath} from './ThaiProCards';
 import ExamPasses,{ExamMedal} from './ExamPasses';
 import {examPasses,levelWithExam} from '@/lib/kyu-exams.mjs';
 import {examBadge,showDanStep,type DanExam} from '@/lib/dan-exam';
@@ -112,6 +114,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
     asc.forEach((e,i)=>{const prev=asc.slice(0,i).reverse().find(x=>x.rate!=null);e.delta=prev&&e.rate!=null?e.rate-prev.rate!:null;});
     return asc.reverse();
   },[p.games,p.placings]);
+  const pro=thaiPro(all.go_id);
   const level=levelWithExam(kyuLevel,topExam?.kyu??null);
   const s=resultTotals(p.games,p.placings);
   const awards=s.awards+registryAwardCount(p,kyuResults,year);
@@ -134,12 +137,18 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
         <div className="min-w-0">
           <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
           {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
-          {lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{badge===`สอบผ่าน ${lv.current.label}`&&lv.current.dan_number?`เลขดั้ง ${lv.current.dan_number}`:<>{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</>}</span>}
+          {pro&&<><span className="mt-1 inline-block whitespace-nowrap rounded-full bg-gradient-to-b from-[#ffe48f] to-[#e0a92c] px-3 py-1 text-[clamp(13px,4vw,16px)] font-bold text-[#3d2c00] lg:text-xl">★ {pro.rank}</span>
+            <p className="mt-1 text-[13px] leading-snug lg:text-base">{pro.org}</p>
+            {lv?.current?.label&&<p className="mt-1 text-[13px] leading-snug text-[#ffe08a] lg:text-base">ระดับดั้งสมาคมไทย <span className="whitespace-nowrap">{lv.current.label}</span>{lv.current.dan_number&&<span className="block whitespace-nowrap">เลขดั้ง {lv.current.dan_number}</span>}</p>}</>}
+          {!pro&&lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{badge===`สอบผ่าน ${lv.current.label}`&&lv.current.dan_number?`เลขดั้ง ${lv.current.dan_number}`:<>{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</>}</span>}
           {!lv?.current?.label&&level&&level!==`${topExam?.kyu} คิว`&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{level}</span>}
           {badge&&<a href="#exam" onClick={()=>{setTab('exam');document.getElementById('athlete-tabs')?.scrollIntoView({block:'start'});}} className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-2xl border-2 border-[#fff3c4] bg-gradient-to-b from-[#fff6d2] via-[#f6d676] to-[#e0ab3c] py-1.5 pl-2 pr-3.5 text-[#3d2c00] no-underline shadow-[0_3px_0_#8a5c10]">
             <ExamMedal className="h-10 w-9 lg:h-12 lg:w-11"/><span className="min-w-0 leading-tight"><b className={`block whitespace-nowrap leading-tight lg:text-2xl ${badge.includes("เพชร")?"text-[clamp(12px,3.9vw,20px)]":"text-[clamp(14px,4.4vw,20px)]"}`}>{badge}</b><span className="block text-[12px] font-semibold lg:text-sm">ดูประวัติการสอบ ›</span></span></a>}
         </div>
       </div>
+      {pro&&<ProExamResult pro={pro}/>}
+      {/* A professional without competition results in the system: no row of zeros. */}
+      {(!pro||all.games.length>0||awards+estimatedAwards>0)&&<>
       <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
         {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัล',awards+estimatedAwards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.3rem,6vw,1.65rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[13px] font-bold leading-tight text-[#41556f] [overflow-wrap:anywhere] lg:text-sm">{t}</span></div>)}
       </div>
@@ -150,8 +159,9 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
           <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-bold ${growth>0?'bg-[#1b7f47] text-white':growth<0?'bg-[#c23650] text-white':'bg-white text-[#0f3570]'}`}>{growth>0?'▲ +':growth<0?'▼ ':''}{growth} จุด</span></>}
       </div>
       {growth!=null&&path.length>1&&strength(path.at(-1)!)>strength(path[0])&&<p className="mt-1.5 rounded-lg bg-[#ffd34d]/20 lg:col-span-2 px-2.5 py-1 text-[12px]">ขึ้นระดับระหว่างปี ({path.map(l=>l.replace(' · ดั้งเพชร','เพชร')).join(' → ')}) · รุ่นสูงขึ้นคู่แข่งเก่งขึ้น อัตราชนะจึงอาจลดลงได้</p>}
-      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ){s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p>
+      <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ){s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p></>}
     </section>
+    {pro&&<ProPath pro={pro}/>}
 
     <EloProfileCard key={all.go_id} goId={all.go_id||null} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>
 
