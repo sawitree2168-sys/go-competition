@@ -4,6 +4,8 @@
  * Order set by the owner: president right after the founder.
  * `photo`: only a file the person or the association allowed us to use, placed in public/honor/.
  */
+import { proExaminer } from "@/lib/pro-examiners";
+
 export type HonorPerson = { goId: string; name: string; danNo: number; dan: string; role: string; story?: string; photo?: string };
 
 export const HONOR_ROLL: HonorPerson[] = [
@@ -27,8 +29,9 @@ export const HONOR_ROLL: HonorPerson[] = [
 /** Photo of an examiner who is also on the honour page: same dan number or exact same name, never a guess. Used only in the examiners panel, not in the directory. */
 export function honorPhoto(name: string, danNo: number | null): string | null {
   const key = name.replace(/\s+/g, "");
-  // Owner-approved portrait of the national coach; exact name variants only.
-  if (["SHIJINBO", "JINBOSHI"].includes(key.toUpperCase())) return "/honor/shi-jinbo.webp";
+  // Owner-approved portrait of the national coach (lib/pro-examiners.ts).
+  const pro = proExaminer(name);
+  if (pro) return pro.photo;
   return HONOR_ROLL.find(p => p.danNo === danNo || p.name.replace(/\s+/g, "") === key)?.photo ?? null;
 }
 
