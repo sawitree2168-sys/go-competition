@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CARD_REASONS, MAX_CARDS, guide } from "@/lib/yellow-cards.mjs";
+import { CARD_REASONS, LOSS_AT_ONCE, MAX_CARDS, guide } from "@/lib/yellow-cards.mjs";
 
 export type YellowCard = { id: number; athlete: string; match: string | null; round: number; no: number; reason: string; by: string; at: string };
 export type Yellow = { on: boolean; cards: YellowCard[] };
@@ -64,6 +64,8 @@ export default function YellowCardBox({ name, cards, matchId, busy, canGive, onG
           <button type="button" disabled={busy || text.length < 2} onClick={() => void give()} className="min-h-12 w-full rounded-lg bg-[#ffd21f] px-3 text-base font-bold text-[#3d2e00] disabled:opacity-50">
             ยืนยันให้ใบเหลือง {name}
           </button>
+          <details className="text-xs"><summary className="cursor-pointer py-2 font-semibold">ความผิดที่กติกาให้ปรับแพ้ทันที ไม่ใช่ใบเหลือง</summary>
+            <ul className="list-disc pl-4">{LOSS_AT_ONCE.map((r) => <li key={r}>{r}</li>)}</ul></details>
           <button type="button" onClick={() => setOpen(false)} className="min-h-11 w-full underline">ไม่ให้ใบเหลือง</button>
         </div>
       )}
