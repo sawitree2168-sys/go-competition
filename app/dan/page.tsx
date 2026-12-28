@@ -85,7 +85,7 @@ export default async function DanPage({ searchParams }: {
                 ["honor","ผู้ก่อตั้งและบุคคลสำคัญหมากล้อมไทย","/dan?tab=honor","school"]
               ] as const).map(([id,label,href,icon]) => (
                 <Link key={id} href={href} aria-current={tab === id ? "page" : undefined}
-                  className={`${tab === id ? "gt-cta-btn" : "gt-outline-btn"}${id === "honor" || id === "pro" ? " directory-nav-wide" : ""}`}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
+                  className={`${tab === id ? "gt-cta-btn" : "gt-outline-btn"}${id === "honor" || id === "pro" ? " directory-nav-wide" : ""}${id === "pro" ? " directory-nav-pro" : ""}`}><MenuIcon name={icon} className="size-5 shrink-0"/>{label}</Link>
               ))}
             </nav>
             {tab === 'rank' && <nav aria-label="ประเภทอันดับคะแนน" className="rank-switch">
