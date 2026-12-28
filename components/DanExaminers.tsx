@@ -4,6 +4,7 @@ import PhotoZoom from "@/components/PhotoZoom";
 import { athletePhotoSource } from "@/lib/athlete-photo.mjs";
 import { athletePortrait } from "@/lib/athlete-portraits";
 import { honorPhoto } from "@/lib/honor-roll";
+import { proExaminer } from "@/lib/pro-examiners";
 
 export type NewsExam = { dan: number | null; level: string | null; profile: string | null; examiners: { role: string; name: string; dan: number | null; level: string | null; photo: string | null; go_id?: string | null }[] };
 const FACE = "/avatars/go-approved-square.svg";
@@ -26,10 +27,12 @@ export default function DanExaminers({ name, date, exam, onClose }: { name: stri
       <ol className="m-0 grid list-none gap-2 p-2.5 md:grid-cols-3">
         {exam.examiners.map((e, i) => {
           const photo = athletePhotoSource(e.photo || athletePortrait(e.name) || honorPhoto(e.name, e.dan) || FACE);
+          const pro = proExaminer(e.name);
+          const href = e.go_id ? `/athletes/history/${encodeURIComponent(e.go_id)}` : pro ? `/coaches/${pro.slug}` : null;
           const body = <>
               <span className="block text-sm text-[#41556f]"><b className="text-[#17643a]">✓ รอบที่ {i + 1}</b> ({e.role})</span>
-              <b className={`block break-words text-base ${e.go_id ? "text-[#0b3d91] underline decoration-[#9dbde8] underline-offset-4" : ""}`}>{e.name}</b>
-              <span className="block text-sm text-[#41556f]">{[e.level && `${e.level} ดั้ง`, e.dan && `เลขดั้ง ${e.dan}`].filter(Boolean).join(" · ") || (/[ก-๙]/.test(e.name) ? "ไม่พบเลขดั้งตามชื่อในประกาศ" : "เหล่าซือ (โปร)")}</span>
+              <b className={`block break-words text-base ${href ? "text-[#0b3d91] underline decoration-[#9dbde8] underline-offset-4" : ""}`}>{e.name}</b>
+              <span className="block text-sm text-[#41556f]">{[e.level && `${e.level} ดั้ง`, e.dan && `เลขดั้ง ${e.dan}`].filter(Boolean).join(" · ") || pro?.short || (/[ก-๙]/.test(e.name) ? "ไม่พบเลขดั้งตามชื่อในประกาศ" : "เหล่าซือ (โปร)")}</span>
           </>;
           return (
           <li key={e.role} className="flex items-center gap-3 rounded-lg border border-[#c3d4ed] bg-[#f5f9ff] p-2">
@@ -37,8 +40,8 @@ export default function DanExaminers({ name, date, exam, onClose }: { name: stri
             <img src={photo} alt="" loading="lazy" className="h-14 w-14 shrink-0 rounded-full border-2 border-[#d4a634] bg-[#edf4fe] object-cover" onError={(ev) => { if (!ev.currentTarget.src.endsWith(FACE)) ev.currentTarget.src = FACE; }} />
             </PhotoZoom>
             {/* The photo opens large; name and details open the examiner's own history. */}
-            {e.go_id
-              ? <Link prefetch={false} href={`/athletes/history/${encodeURIComponent(e.go_id)}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 leading-snug"><span className="min-w-0 flex-1">{body}</span><span aria-hidden="true" className="shrink-0 text-xl font-bold text-[#0b3d91]">›</span></Link>
+            {href
+              ? <Link prefetch={false} href={href} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 leading-snug"><span className="min-w-0 flex-1">{body}</span><span aria-hidden="true" className="shrink-0 text-xl font-bold text-[#0b3d91]">›</span></Link>
               : <span className="min-w-0 leading-snug">{body}</span>}
           </li>
         );})}
