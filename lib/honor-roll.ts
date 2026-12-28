@@ -32,6 +32,11 @@ export function honorPhoto(name: string, danNo: number | null): string | null {
   return HONOR_ROLL.find(p => p.danNo === danNo || p.name.replace(/\s+/g, "") === key)?.photo ?? null;
 }
 
+/** Same photo on the person's own profile page, by GO ID (owner, 28 Dec 2026). Still not used in the directory lists. */
+export function honorPhotoByGoId(goId: string | null | undefined): string | null {
+  return goId ? HONOR_ROLL.find(p => p.goId === goId)?.photo ?? null : null;
+}
+
 export const GO_TIMELINE: [string, string][] = [
   ["2536", "ตั้งชมรมหมากล้อมที่งามดูพลี"],
   ["2537", "ย้ายไปถนนพัฒน์พงษ์ เปิดสอนสมาชิก"],
