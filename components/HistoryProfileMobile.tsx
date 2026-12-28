@@ -136,6 +136,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
         <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90 lg:h-36 lg:w-32 lg:border-[#f5d279]"><AthleteAvatar key={photo??'default'} src={photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
         <div className="min-w-0">
           <h2 className="text-[21px] font-bold leading-snug lg:text-[clamp(1.8rem,3vw,2.75rem)]"><Words text={p.full_name}/></h2>
+          {pro&&<p className="text-[17px] font-bold leading-snug text-[#ffe08a] lg:text-2xl">“{pro.nick}”</p>}
           {p.go_id&&<p className="text-[13px] font-semibold text-[#ffe08a] lg:mt-1 lg:text-base">{p.go_id}</p>}
           {pro&&<><span className="mt-1 inline-block whitespace-nowrap rounded-full bg-gradient-to-b from-[#ffe48f] to-[#e0a92c] px-3 py-1 text-[clamp(13px,4vw,16px)] font-bold text-[#3d2c00] lg:text-xl">★ {pro.rank}</span>
             <p className="mt-1 text-[13px] leading-snug lg:text-base">{pro.org}</p>

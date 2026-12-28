@@ -56,3 +56,7 @@ The owner reported that people on the founders page had no photo on their own
 profile. `HistoryProfileMobile` now falls back to `honorPhotoByGoId()` for the
 people in `HONOR_ROLL`. Their own uploaded photo still wins. Directory and
 ranking lists are unchanged and still do not use these photos.
+
+Later the same day the owner sent two photos of อคิรา นุ้ยบุตร (GO732250826,
+"โปรล้อม"): the first is his profile photo in this index, both are in his news
+article (`public/images/pro-lom-1.webp`, `pro-lom-2.webp`).

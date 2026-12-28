@@ -14,6 +14,7 @@ export function ProCongrats({ pro, photo }: { pro: ThaiPro; photo: string | null
         <div className="mx-auto h-[190px] w-[150px] shrink-0 overflow-hidden rounded-2xl border-4 border-[#ffe08a] sm:mx-0"><AthleteAvatar src={photo} name={pro.name} variant="portrait" className="h-full w-full" /></div>
         <div className="mt-3 min-w-0 sm:mt-0">
           <h2 id="pro-congrats" className="whitespace-nowrap text-[clamp(26px,8vw,36px)] font-bold leading-snug">{pro.name}</h2>
+          <p className="text-[clamp(20px,6vw,26px)] font-bold leading-snug text-[#ffe08a]">“{pro.nick}”</p>
           <p className="text-[clamp(15px,4.6vw,20px)] font-bold leading-snug text-[#ffe08a]">{pro.first}</p>
           <p className={`mt-2 text-[17px] ${goldPill}`}>{pro.rank}</p>
           <div><Link href={`/athletes/history/${pro.goId}#pro-path`} prefetch={false} className="mt-4 inline-flex min-h-12 items-center justify-center rounded-xl bg-gradient-to-b from-[#ffe48f] to-[#e0a92c] px-7 text-[17px] font-bold text-[#3d2c00]">ดูเส้นทางสู่มืออาชีพ ›</Link></div>
@@ -55,12 +56,13 @@ export function ProPath({ pro }: { pro: ThaiPro }) {
   );
 }
 
-function Person({ href, photo, name, rank, lines, teacher = false }: { href: string; photo: string | null; name: string; rank: string; lines: string[]; teacher?: boolean }) {
+function Person({ href, photo, name, nick, rank, lines, teacher = false }: { href: string; photo: string | null; name: string; nick?: string; rank: string; lines: string[]; teacher?: boolean }) {
   return (
     <Link href={href} prefetch={false} className={`flex items-center gap-3 rounded-xl p-2.5 text-[#102c5d] no-underline ${teacher ? "border-4 border-[#ffd34d] bg-[#fffaf0]" : "border-2 border-[#e9c55a] bg-white"}`}>
       <span className={`block shrink-0 overflow-hidden rounded-xl border-[3px] ${teacher ? "h-[140px] w-[112px] border-[#d4a634]" : "h-[104px] w-[84px] border-[#c3d4ed]"}`}><AthleteAvatar src={photo} name={name} variant="portrait" className="h-full w-full" /></span>
       <span className="min-w-0 flex-1 leading-snug">
         <b className={`block whitespace-nowrap ${teacher ? "text-[clamp(20px,6vw,26px)]" : "text-[clamp(17px,5vw,21px)]"}`}>{name}</b>
+        {nick && <b className="block text-[16px] text-[#0b3d91]">“{nick}”</b>}
         <span className={`my-1 text-[14px] ${goldPill}`}>{rank}</span>
         {lines.map((l) => <span key={l} className="block text-[14px] text-[#7a5200]">{l}</span>)}
       </span>
@@ -79,7 +81,7 @@ export function ProBoard({ photos }: { photos: Record<string, string | null> }) 
       <h3 className={heading}>เหล่าซือ ผู้ฝึกสอนทีมชาติ</h3>
       <div className="grid gap-2.5">{PRO_EXAMINERS.map((p) => <Person key={p.slug} teacher href={`/coaches/${p.slug}`} photo={p.photo} name={p.name} rank={p.rank} lines={[p.role]} />)}</div>
       <h3 className={heading}>นักกีฬาไทย</h3>
-      <div className="grid gap-2.5">{THAI_PROS.map((p) => <Person key={p.goId} href={`/athletes/history/${p.goId}`} photo={photos[p.goId] ?? null} name={p.name} rank={p.rank} lines={p.card} />)}</div>
+      <div className="grid gap-2.5">{THAI_PROS.map((p) => <Person key={p.goId} href={`/athletes/history/${p.goId}`} photo={photos[p.goId] ?? null} name={p.name} nick={p.nick} rank={p.rank} lines={p.card} />)}</div>
     </section>
   );
 }
