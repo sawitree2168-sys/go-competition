@@ -49,3 +49,10 @@ The owner asked for โฆษา อารียา (dan 1, GO1250826) to show t
 directory as on the founders page. The index points to `/honor/khosa.webp`. The
 other ten dan holders on the founders page still have no directory photo: some
 prefer a low profile, so ask the owner first.
+
+## Update — 28 December 2026
+
+The owner reported that people on the founders page had no photo on their own
+profile. `HistoryProfileMobile` now falls back to `honorPhotoByGoId()` for the
+people in `HONOR_ROLL`. Their own uploaded photo still wins. Directory and
+ranking lists are unchanged and still do not use these photos.

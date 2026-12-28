@@ -6,6 +6,7 @@ import {isCountedGame,isWin,resultTotals,resultOpponents,resultDevelopment,regis
 import Link from 'next/link';
 import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
+import {honorPhotoByGoId} from '@/lib/honor-roll';
 import ExamPasses,{ExamMedal} from './ExamPasses';
 import {examPasses,levelWithExam} from '@/lib/kyu-exams.mjs';
 import {examBadge,showDanStep,type DanExam} from '@/lib/dan-exam';
@@ -84,7 +85,8 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
     }).catch(()=>{/* Keep the server-rendered photo when the refresh is unavailable. */});
     return ()=>{active=false;};
   },[all.go_id]);
-  const photo=currentPhoto?.goId===all.go_id?currentPhoto.url:all.photo;
+  // The athlete's own photo first; founders and committee fall back to their photo on the honour page.
+  const photo=(currentPhoto?.goId===all.go_id?currentPhoto.url:all.photo)||honorPhotoByGoId(all.go_id);
   const [year,setYear]=useState('all');
   const kyuResults=kyu?.results??[];
   const years=[...new Set([...kyuResults.flatMap(r=>r.d?[Number(r.d.slice(0,4))]:[]),...(all.result_events??[]).map(e=>e.event_year),...all.games.map(g=>g.event_year)])].sort((a,b)=>b-a);
