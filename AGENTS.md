@@ -31,3 +31,7 @@ Before changing the public view counts, or which pages are counted in them, read
 # Admin by chat
 
 When the owner asks in chat to change an institution or a teacher, read `docs/ADMIN_BY_CHAT.md`. The signed-in admin page stays as the second way.
+
+# Yellow cards
+
+Before changing warnings (ใบเหลือง), read `docs/YELLOW_CARDS.md`. Cards are records only: never change points or results from them.
