@@ -13,7 +13,7 @@ export function CardBadge({ cards, short = false }: { cards: YellowCard[]; short
   return (
     <span title={cards.map((c) => `ใบที่ ${c.no} รอบ ${c.round}: ${c.reason}`).join("\n")} aria-label={`ใบเหลือง ${n} ใบ`}
       className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border-2 px-1.5 py-0.5 align-middle text-xs font-bold ${n >= 3 ? "border-[#b42318] bg-[#fde8e6] text-[#8f1b12]" : "border-[#b98900] bg-[#ffe45c] text-[#3d2e00]"}`}>
-      {short ? `เหลือง ${n}` : `ใบเหลือง ${n}`}
+      {short ? n : `ใบเหลือง ${n}`}
     </span>
   );
 }

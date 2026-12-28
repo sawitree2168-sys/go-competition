@@ -345,14 +345,14 @@ function Console({ token, code, opened, onExpired }: { token: string; code: stri
           return (
             <li key={t.id} data-result-state={isDone ? "verified" : "pending"}>
               <button type="button" onClick={() => pick(t)} aria-current={active ? "true" : undefined}
-                className={`gt-referee-board-row flex w-full items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition ${isDone ? "gt-referee-decided" : "gt-referee-pending"} ${active ? "gt-referee-board-selected" : ""}`}>
+                className={`gt-referee-board-row flex w-full flex-wrap items-center sm:flex-nowrap gap-3 rounded-xl border-2 px-3 py-2.5 text-left transition ${isDone ? "gt-referee-decided" : "gt-referee-pending"} ${active ? "gt-referee-board-selected" : ""}`}>
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 border-[var(--gt-cta)]/70 text-xl font-bold text-[var(--gt-ink)]">{two(t.board)}</span>
                 {showPhotos && <span className="flex shrink-0 -space-x-1"><img src={t.black.photo || DEFAULT_AVATAR} alt="" className="h-11 w-9 rounded-lg border border-[var(--gt-gold)] object-cover" /><img src={t.white.photo || DEFAULT_AVATAR} alt="" className="h-11 w-9 rounded-lg border border-[var(--gt-gold)] object-cover" /></span>}
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex items-center gap-2"><Stone colour="black" /><span className="truncate font-medium">{t.black.name ?? "—"}</span><CardBadge short cards={cardsOf(yellow, t.black.id)} /></span>
                   <span className="flex items-center gap-2"><Stone colour="white" /><span className="truncate font-medium">{t.white.name ?? "—"}</span><CardBadge short cards={cardsOf(yellow, t.white.id)} /></span>
                 </span>
-                <span className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium ${isDone ? "bg-[var(--gt-win-bg)] text-[var(--gt-win-ink)]" : "bg-[var(--gt-cta-soft)] text-[var(--gt-cta)]"}`}>
+                <span className={`w-full shrink-0 rounded-lg px-2.5 py-1 text-center text-xs font-medium sm:w-auto ${isDone ? "bg-[var(--gt-win-bg)] text-[var(--gt-win-ink)]" : "bg-[var(--gt-cta-soft)] text-[var(--gt-cta)]"}`}>
                   {isDone ? "✓ ตัดสินผลแล้ว" : "รอตัดสินผล"}
                 </span>
               </button>
