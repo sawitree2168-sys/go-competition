@@ -6,8 +6,9 @@ import {isCountedGame,isWin,resultTotals,resultOpponents,resultDevelopment,regis
 import Link from 'next/link';
 import type {KyuPlacingsData} from './KyuPlacings';
 import AthleteAvatar from './AthleteAvatar';
-import {honorPhotoByGoId} from '@/lib/honor-roll';
+import {honorPerson,honorPhotoByGoId} from '@/lib/honor-roll';
 import {thaiPro} from '@/lib/thai-pros';
+import {HonorFacts,HonorStory} from './HonorProfile';
 import {ProExamResult,ProPath} from './ThaiProCards';
 import ExamPasses,{ExamMedal} from './ExamPasses';
 import {examPasses,levelWithExam} from '@/lib/kyu-exams.mjs';
@@ -114,7 +115,9 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
     asc.forEach((e,i)=>{const prev=asc.slice(0,i).reverse().find(x=>x.rate!=null);e.delta=prev&&e.rate!=null?e.rate-prev.rate!:null;});
     return asc.reverse();
   },[p.games,p.placings]);
-  const pro=thaiPro(all.go_id);
+  const pro=thaiPro(all.go_id);const honor=honorPerson(all.go_id);
+  // People on the honour page without results: story only, no empty result tabs and no "waiting for results" (owner, 26 Dec 2026).
+  const storyOnly=!!honor&&!all.games.length&&!all.placings?.length&&!kyuResults.length;
   const level=levelWithExam(kyuLevel,topExam?.kyu??null);
   const s=resultTotals(p.games,p.placings);
   const awards=s.awards+registryAwardCount(p,kyuResults,year);
@@ -130,7 +133,7 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
       <Link href="/account" prefetch={false} className="gt-cta-btn inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold">← โปรไฟล์ของฉัน</Link>
       <Link href="/dan" className="gt-outline-btn inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold">ทำเนียบนักกีฬา</Link>
     </nav>
-    <label className="flex items-center justify-end gap-2 text-sm font-semibold lg:text-base text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>
+    {!storyOnly&&<label className="flex items-center justify-end gap-2 text-sm font-semibold lg:text-base text-[#0f3570]">ประวัติการแข่งขัน<select aria-label="ปีการแข่งขัน" value={year} onChange={e=>setYear(e.target.value)} className="min-h-11 rounded-xl border-2 border-[#c9daf1] bg-white px-3"><option value="all">ทุกปี</option>{years.map(y=><option value={y} key={y}>{y+543}</option>)}</select></label>}
     <section data-template-profile-header className="overflow-hidden rounded-2xl border-[3px] border-[#d4a634] bg-gradient-to-br from-[#0b3d91] via-[#1150a8] to-[#1d6fd6] p-3.5 text-white shadow-[0_4px_0_#b88a1f] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:gap-x-8 lg:gap-y-4 lg:bg-gradient-to-br lg:from-[#0b2e65] lg:via-[#124785] lg:to-[#1768bd] lg:p-7">
       <div className="flex items-center gap-3.5 lg:gap-5">
         <span className="block h-[96px] w-[76px] shrink-0 overflow-hidden rounded-xl border-[3px] border-white/90 lg:h-36 lg:w-32 lg:border-[#f5d279]"><AthleteAvatar key={photo??'default'} src={photo??null} name={p.full_name} variant="portrait" zoom className="h-full w-full"/></span>
@@ -141,15 +144,17 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
           {pro&&<><span className="mt-1 inline-block whitespace-nowrap rounded-full bg-gradient-to-b from-[#ffe48f] to-[#e0a92c] px-3 py-1 text-[clamp(13px,4vw,16px)] font-bold text-[#3d2c00] lg:text-xl">★ {pro.rank}</span>
             <p className="mt-1 text-[13px] leading-snug lg:text-base">{pro.org}</p>
             {lv?.current?.label&&<p className="mt-1 text-[13px] leading-snug text-[#ffe08a] lg:text-base">ระดับดั้งสมาคมไทย <span className="whitespace-nowrap">{lv.current.label}</span>{lv.current.dan_number&&<span className="block whitespace-nowrap">เลขดั้ง {lv.current.dan_number}</span>}</p>}</>}
-          {!pro&&lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{badge===`สอบผ่าน ${lv.current.label}`&&lv.current.dan_number?`เลขดั้ง ${lv.current.dan_number}`:<>{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</>}</span>}
+          {honor&&<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] font-bold lg:text-lg">{honor.role.split(' · ').map((x,i)=><span key={x} className={i?'':'whitespace-nowrap rounded-full bg-gradient-to-b from-[#ffe48f] to-[#e0a92c] px-3 py-0.5 text-[#3d2c00]'}>{i?x:`★ ${x}`}</span>)}</p>}
+          {!pro&&!honor&&lv?.current?.label&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{badge===`สอบผ่าน ${lv.current.label}`&&lv.current.dan_number?`เลขดั้ง ${lv.current.dan_number}`:<>{lv.current.label}{lv.current.dan_number?` · เลขดั้ง ${lv.current.dan_number}`:''}</>}</span>}
           {!lv?.current?.label&&level&&level!==`${topExam?.kyu} คิว`&&<span className="mt-1 inline-block rounded-full border-2 border-[#ffd34d] bg-[#ffd34d] px-3 py-0.5 text-[14px] font-bold text-[#3d2c00]">{level}</span>}
           {badge&&<a href="#exam" onClick={()=>{setTab('exam');document.getElementById('athlete-tabs')?.scrollIntoView({block:'start'});}} className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-2xl border-2 border-[#fff3c4] bg-gradient-to-b from-[#fff6d2] via-[#f6d676] to-[#e0ab3c] py-1.5 pl-2 pr-3.5 text-[#3d2c00] no-underline shadow-[0_3px_0_#8a5c10]">
             <ExamMedal className="h-10 w-9 lg:h-12 lg:w-11"/><span className="min-w-0 leading-tight"><b className={`block whitespace-nowrap leading-tight lg:text-2xl ${badge.includes("เพชร")?"text-[clamp(12px,3.9vw,20px)]":"text-[clamp(14px,4.4vw,20px)]"}`}>{badge}</b><span className="block text-[12px] font-semibold lg:text-sm">ดูประวัติการสอบ ›</span></span></a>}
         </div>
       </div>
       {pro&&<ProExamResult pro={pro}/>}
-      {/* A professional without competition results in the system: no row of zeros. */}
-      {(!pro||all.games.length>0||awards+estimatedAwards>0)&&<>
+      {honor&&<HonorFacts p={honor}/>}
+      {/* Professionals and people on the honour page without results in the system: no row of zeros. */}
+      {((!pro&&!honor)||all.games.length>0||awards+estimatedAwards>0)&&<>
       <div className="mx-auto mt-3 grid w-full grid-cols-4 lg:max-w-[29rem] gap-1.5 text-center lg:mt-0 lg:gap-2">
         {([['รายการ',s.events,'text-[#0f3570]'],['รุ่น',s.divisions,'text-[#0f3570]'],['กระดาน',s.games,'text-[#0f3570]'],['รางวัล',awards+estimatedAwards,'text-[#765600]'],['ชนะ',s.wins,'text-[#17643a]'],['แพ้',s.losses,'text-[#a2283f]'],['เสมอ',s.draws,'text-[#36577f]'],['อัตราชนะ',pct==null?'—':`${pct}%`,'text-[#0f3570]']] as const).map(([t,v,c])=><div key={t} className="flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-white bg-white px-0.5 py-2 shadow-sm lg:py-2.5"><b className={`block text-[clamp(1.3rem,6vw,1.65rem)] leading-none tabular-nums lg:text-3xl ${c}`}>{v}</b><span className="text-[13px] font-bold leading-tight text-[#41556f] [overflow-wrap:anywhere] lg:text-sm">{t}</span></div>)}
       </div>
@@ -163,17 +168,18 @@ export default function HistoryProfileMobile({profile:all,kyu=null,kyuLevel=null
       <p className="mt-1.5 text-[12px] opacity-85 lg:col-span-2 lg:mt-0 lg:text-sm">{year==='all'?'ทุกปี':`ปี ${Number(year)+543}`} · ชนะ–แพ้ตรงตามวอลล์ลิสต์ (บายและชนะผ่านนับเป็นชนะ){s.awards_pending?' · บางรายการยังไม่ยืนยันเกณฑ์รางวัล':''}{estimatedAwards>0?` · รางวัลยืนยัน ${awards} · ประเมินเบื้องต้น ${estimatedAwards} (ยังไม่ยืนยัน)`:''}</p></>}
     </section>
     {pro&&<ProPath pro={pro}/>}
+    {honor&&<HonorStory p={honor}/>}
 
-    <EloProfileCard key={all.go_id} goId={all.go_id||null} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>
+    {!storyOnly&&<EloProfileCard key={all.go_id} goId={all.go_id||null} isDan={Boolean(lv?.current?.dan_number)||/ดั้ง|\bdan\b|\d\s*d$/i.test(lv?.current?.label??'')}/>}
 
-    <div id="athlete-tabs" className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
+    {!storyOnly&&<div id="athlete-tabs" className="sticky top-0 z-10 space-y-2 bg-[#eef4fc] pb-1 pt-1">
       <nav className={`grid ${tabs.length===5?'grid-cols-5':'grid-cols-4'} gap-1 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-1`} aria-label="ข้อมูลนักกีฬา">
         {tabs.map(([k,t])=><button key={k} type="button" aria-current={tab===k?'page':undefined} onClick={()=>setTab(k)} className={`min-h-11 whitespace-nowrap rounded-xl ${tabs.length===5?'text-[clamp(12px,3.5vw,14px)]':'text-[14px]'} font-bold lg:min-h-12 lg:text-base ${tab===k?'bg-[#1550ad] text-white shadow-[inset_0_-3px_0_#d4a634]':'text-[#1d4f93]'}`}>{t}</button>)}
       </nav>
       {tab!=='level'&&tab!=='exam'&&<div className="flex justify-end"><DisplayModeToggle mode={mode} onChange={setMode}/></div>}
-    </div>
+    </div>}
 
-    {tab==='events'&&<AthleteEventResults profile={p} mode={mode}/>}
+    {!storyOnly&&tab==='events'&&<AthleteEventResults profile={p} mode={mode}/>}
 
     {tab==='exam'&&<ExamPasses steps={exams} dan={danStep}/>}
 

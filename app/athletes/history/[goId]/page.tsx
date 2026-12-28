@@ -9,6 +9,7 @@ import Certificates from '@/app/athletes/[id]/Certificates';
 import type {Cert} from '@/app/athletes/[id]/certificate-draw';
 import CrewCertificates from '@/app/athletes/[id]/CrewCertificates';
 import type {CrewCert} from '@/app/athletes/[id]/crew-certificate';
+import {honorPerson} from '@/lib/honor-roll';
 import {loadDanExam} from '@/lib/dan-exam';
 import {loadEloLevel,kyuLevelLabel} from '@/lib/profile-level';
 import KyuPlacings, {type KyuPlacingsData} from '@/components/KyuPlacings';
@@ -17,7 +18,8 @@ export const revalidate=60;
 export async function generateStaticParams(){return [];}
 export async function generateMetadata({params}:{params:Promise<{goId:string}>}):Promise<Metadata>{
  const p=await loadHistoryProfile(decodeURIComponent((await params).goId));
- return {title:p?`${p.full_name} · โปรไฟล์นักกีฬา`:'โปรไฟล์นักกีฬา'};
+ // Same as the honour tab: some of these people prefer a low profile, so their stories stay out of search engines.
+ return {title:p?`${p.full_name} · โปรไฟล์นักกีฬา`:'โปรไฟล์นักกีฬา',...(p&&honorPerson(p.go_id)?{robots:{index:false,follow:true}}:{})};
 }
 /** Every athlete profile uses the same layout (approved 30 พ.ย. 2569): header card, development %, tabs, card/table views. */
 /** ใบประกาศกรรมการ / สต๊าฟ ของบัญชีที่ผูกกับ GO ID นี้ (เฉพาะงานที่ผู้จัดเปิดให้ดาวน์โหลด) */
@@ -50,7 +52,7 @@ export default async function HistoryPage({params}:{params:Promise<{goId:string}
   <div id="athlete-certificates" className="mx-auto mt-4 max-w-2xl scroll-mt-24">
     {athleteId&&certs.length>0&&<section className="rounded-2xl border-2 border-[#2f6fc4] bg-white p-4"><h2 className="mb-2 text-lg font-bold text-[#0f3570]">ใบประกาศการแข่งขัน</h2><Certificates certs={certs} name={p.full_name} athleteId={athleteId}/></section>}
     {crew&&<div className="mt-4"><CrewCertificates certs={crew.certs} athleteId={crew.athleteId}/></div>}
-    {!certs.length&&!crew&&<p className="text-sm text-[#4f6683]">ยังไม่มีใบประกาศที่เผยแพร่</p>}
+    {!certs.length&&!crew&&!honorPerson(p.go_id)&&<p className="text-sm text-[#4f6683]">ยังไม่มีใบประกาศที่เผยแพร่</p>}
   </div>
  </PublicPage>;
 }

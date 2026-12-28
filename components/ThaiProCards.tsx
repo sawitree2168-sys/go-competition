@@ -1,5 +1,6 @@
 import Link from "next/link";
 import AthleteAvatar from "./AthleteAvatar";
+import GoldPath from "./GoldPath";
 import { PRO_EXAMINERS } from "@/lib/pro-examiners";
 import { THAI_PROS, type ThaiPro } from "@/lib/thai-pros";
 
@@ -39,21 +40,7 @@ export function ProExamResult({ pro }: { pro: ThaiPro }) {
 }
 
 export function ProPath({ pro }: { pro: ThaiPro }) {
-  return (
-    <section id="pro-path" aria-labelledby="pro-path-title" className="scroll-mt-4 rounded-2xl border-[2.5px] border-[#2f6fc4] bg-white p-3.5 shadow-[0_3px_0_#c7d9f2] lg:p-6">
-      <h2 id="pro-path-title" className="text-lg font-bold text-[#0f3570] lg:text-xl">เส้นทางสู่มืออาชีพ</h2>
-      <ol className="m-0 mt-2 p-0">
-        {pro.path.map((s, i) => {
-          const last = i === pro.path.length - 1;
-          return (
-            <li key={s.when} className={`flex list-none gap-3 px-2.5 py-2.5 leading-snug text-[#102c5d] ${last ? "rounded-xl border-2 border-[#d4a634] bg-[#fff3cc] font-bold" : "border-t border-[#d9e5f4]"}`}>
-              <b className="w-14 shrink-0 text-[#7a5200]">{s.when}</b><span className="min-w-0">{s.text}{s.note && <span className="block text-sm text-[#7a5200]">{s.note}</span>}</span>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
+  return <GoldPath id="pro-path" title="เส้นทางสู่มืออาชีพ" steps={pro.path} />;
 }
 
 function Person({ href, photo, name, nick, rank, lines, teacher = false }: { href: string; photo: string | null; name: string; nick?: string; rank: string; lines: string[]; teacher?: boolean }) {
