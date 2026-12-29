@@ -101,7 +101,7 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
         {q && <button type="button" aria-label="ล้างคำค้นหา" onClick={() => { setQ(""); setShown(PAGE); setOpen(null); }}
           className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-xl text-[var(--gt-muted)]">✕</button>}
       </div>
-      {needle && <p role="status" className="mt-2 text-sm font-semibold">พบ {n(found.length)} คน ใน{level === -1 ? `ทุกระดับ${unit(grp)}` : level === 0 ? "กลุ่มไม่ทราบระดับ" : `${level} ${unit(grp)}`}</p>}
+      {needle && <p role="status" className="mt-2 text-sm font-semibold">พบ {n(found.length)} คน ใน{level === -1 ? `ทุกระดับ${unit(grp)}` : level === 0 ? "กลุ่มไม่ทราบระดับ" : `ระดับ ${level} ${unit(grp)}`}</p>}
       {elsewhere.map(({ g, count }) => (
         <button key={g} type="button" onClick={() => pick(g)} className="gt-outline-btn mt-2 min-h-11 w-full px-3 font-semibold">
           พบอีก {n(count)} คน ใน{g === grp ? "ระดับอื่น" : `กลุ่ม${unit(g)}`} · แตะเพื่อดู
