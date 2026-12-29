@@ -24,6 +24,8 @@ const shortDate = (iso: string | null, year: number | null) => (iso ? thaiDate(i
 const eventHref = (id: string) => (id.startsWith("web:") ? `/tournaments/${id.slice(4)}` : `/results/history/${id}`);
 const scoreText = (v: number) => v.toLocaleString("th-TH", { maximumFractionDigits: 2 });
 const SCORE_NAME = { dan: "GAT POINT", kyu: "RATING POINT" } as const;
+// spaces and zero-width characters never matter when searching; letter case neither
+const key = (v: string) => v.replace(/[\s\u200B-\u200D\uFEFF]+/g, "").toLowerCase();
 const unit = (g: "dan" | "kyu") => (g === "dan" ? "ดั้ง" : "คิว");
 
 export default function StatsBoard({ data, scores }: { data: WinStats; scores: Scores }) {
@@ -31,6 +33,7 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
   const [level, setLevel] = useState<number>(-1); // -1 all, 0 unknown
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState("");
 
   const counts = useMemo(() => {
     const c = new Map<string, number>();
@@ -55,6 +58,15 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
     list.sort((a, b) => a.group - b.group || (b.score ?? 0) - (a.score ?? 0) || b.p[6] - a.p[6] || a.p[7] - b.p[7] || a.p[1].localeCompare(b.p[1], "th"));
     return list.map((r) => ({ ...r, pos: r.group === 0 ? list.findIndex((x) => x.score === r.score) + 1 : null })); // equal points = same rank
   }, [data.players, grp, level, scores]);
+
+  // searching only hides rows: rank numbers stay those of the full list
+  const needle = key(q);
+  const hit = (p: Player) => key(p[1]).includes(needle) || key(p[0]).includes(needle);
+  const found = needle ? rows.filter((r) => hit(r.p)) : rows;
+  // the same search in the other tab, and in every level when one level is selected
+  const elsewhere = needle ? ([[grp, level !== -1], [grp === "dan" ? "kyu" : "dan", true]] as const)
+    .map(([g, on]) => ({ g, count: on ? data.players.filter((p) => p[4] === g && (g !== grp || (p[5] ?? 0) !== level) && hit(p)).length : 0 }))
+    .filter((x) => x.count > 0) : [];
 
   const pick = (g: "dan" | "kyu", lv = -1) => { setGrp(g); setLevel(lv); setShown(PAGE); setOpen(null); };
   const range = data.from && data.to ? `${thaiDate(data.from, "short")} – ${thaiDate(data.to, "short")}` : "";
@@ -81,20 +93,35 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
         <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gt-brand)]" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </label>
 
+      <div className="relative mt-3">
+        <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--gt-brand)]" fill="none" stroke="currentColor" strokeWidth="2.4"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" strokeLinecap="round" /></svg>
+        <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); setOpen(null); }}
+          placeholder="ค้นหาชื่อ หรือรหัส GO…" aria-label="ค้นหาชื่อนักกีฬา หรือรหัส GO" autoComplete="off" enterKeyHint="search"
+          className="block min-h-12 w-full appearance-none rounded-xl border-2 border-[var(--gt-line)] bg-[var(--gt-surface)] pl-12 pr-14 text-base outline-none focus:border-[var(--gt-cta)] [&::-webkit-search-cancel-button]:hidden" />
+        {q && <button type="button" aria-label="ล้างคำค้นหา" onClick={() => { setQ(""); setShown(PAGE); setOpen(null); }}
+          className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-xl text-[var(--gt-muted)]">✕</button>}
+      </div>
+      {needle && <p role="status" className="mt-2 text-sm font-semibold">พบ {n(found.length)} คน ใน{level === -1 ? `ทุกระดับ${unit(grp)}` : level === 0 ? "กลุ่มไม่ทราบระดับ" : `${level} ${unit(grp)}`}</p>}
+      {elsewhere.map(({ g, count }) => (
+        <button key={g} type="button" onClick={() => pick(g)} className="gt-outline-btn mt-2 min-h-11 w-full px-3 font-semibold">
+          พบอีก {n(count)} คน ใน{g === grp ? "ระดับอื่น" : `กลุ่ม${unit(g)}`} · แตะเพื่อดู
+        </button>
+      ))}
+
       {!scores && <p role="alert" className="gt-card mt-3 p-3 text-sm">ยังโหลดคะแนนไม่ได้ กรุณาลองใหม่อีกครั้ง</p>}
       <p className="mt-2 text-sm text-[var(--gt-muted)]">
         เรียงตาม <b className="text-[var(--gt-text)]">{SCORE_NAME[grp]}</b>{grp === "dan" ? " ของสมาคม" : <> · <Link href="/elo-rating" className="font-semibold text-[var(--gt-cta)] underline">วิธีคิดคะแนน</Link></>}
       </p>
 
-      {rows.length ? (
+      {found.length ? (
         <ol className="gt-card mt-2 divide-y divide-[var(--gt-line)] overflow-hidden">
-          {rows.slice(0, shown).map(({ p, pos, score, group }, i) => {
+          {found.slice(0, shown).map(({ p, pos, score, group }, i) => {
             const [goId, name, athleteId, photo, g, lv, w, l, ww, wl, b, list] = p;
             const isOpen = open === goId;
             const extra = [ww ? `ชนะผ่าน ${ww}` : "", wl ? `แพ้ผ่าน ${wl}` : "", b ? `บาย ${b}` : ""].filter(Boolean).join(" · ");
             return (
               <li key={goId}>
-                {group > 0 && rows[i - 1]?.group !== group && <p className="bg-[var(--gt-surface-2)] px-3 py-2 text-sm font-semibold text-[var(--gt-muted)]">{group === 1 ? `แข่งไม่ถึง ${MIN_GAMES} เกม · มีคะแนนแล้ว ยังไม่มีเลขอันดับ` : "ยังไม่มีคะแนน"}</p>}
+                {group > 0 && found[i - 1]?.group !== group && <p className="bg-[var(--gt-surface-2)] px-3 py-2 text-sm font-semibold text-[var(--gt-muted)]">{group === 1 ? `แข่งไม่ถึง ${MIN_GAMES} เกม · มีคะแนนแล้ว ยังไม่มีเลขอันดับ` : "ยังไม่มีคะแนน"}</p>}
                 <div role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : goId)}
                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(isOpen ? null : goId); } }}
                   className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[var(--gt-cta-soft)]">
@@ -134,9 +161,9 @@ export default function StatsBoard({ data, scores }: { data: WinStats; scores: S
             );
           })}
         </ol>
-      ) : <p className="gt-card mt-2 p-6 text-center text-[var(--gt-muted)]">ยังไม่มีผลการแข่งขันในกลุ่มนี้</p>}
-      {rows.length > shown && (
-        <button type="button" onClick={() => setShown((s) => s + PAGE)} className="gt-outline-btn mt-3 min-h-11 w-full font-semibold">แสดงเพิ่ม ({n(rows.length - shown)} คน)</button>
+      ) : <p className="gt-card mt-2 p-6 text-center text-[var(--gt-muted)]">{needle ? "ไม่พบชื่อนี้ในกลุ่มที่เลือก ลองพิมพ์แค่บางส่วนของชื่อ" : "ยังไม่มีผลการแข่งขันในกลุ่มนี้"}</p>}
+      {found.length > shown && (
+        <button type="button" onClick={() => setShown((s) => s + PAGE)} className="gt-outline-btn mt-3 min-h-11 w-full font-semibold">แสดงเพิ่ม ({n(found.length - shown)} คน)</button>
       )}
 
       <details className="gt-card mt-4 p-3 text-sm">
