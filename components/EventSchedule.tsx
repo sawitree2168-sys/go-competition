@@ -7,7 +7,7 @@ import { thaiDate } from "@/lib/division-display";
 import type { EventInfo } from "@/app/tournaments/[id]/_ui/data";
 
 /** กำหนดการ (gt_tournaments.schedule_items): บันทึกเป็นรูป หรือแชร์ไป LINE / Facebook ได้ */
-export default function EventSchedule({ event }: { event: Pick<EventInfo, "title" | "event_date" | "venue" | "schedule_items"> }) {
+export default function EventSchedule({ event }: { event: Pick<EventInfo, "title" | "event_date" | "venue" | "schedule_items" | "rule_text"> }) {
   const sheet = useRef<HTMLDivElement>(null);
   const items = event.schedule_items ?? [];
   return (
@@ -43,6 +43,16 @@ export default function EventSchedule({ event }: { event: Pick<EventInfo, "title
             ))}
           </ul>
         ) : <p className="p-6 text-center text-[#4c6283]">รอผู้จัดประกาศตารางเวลาแข่งขันและมอบรางวัล</p>}
+        {event.rule_text && (
+          <div className="border-t-4 border-[#0a3b86] px-4 py-4">
+            <h3 className="text-xl font-bold">โคมิและเวลาแข่งขัน</h3>
+            <dl className="mt-2 overflow-hidden rounded-xl border-2 border-[#d5e2f6]">
+              {event.rule_text.split("\n").filter((l) => l.trim()).map((l) => { const [k, ...v] = l.split(":"); return (
+                <div key={l} className="flex items-center justify-between gap-3 px-3 py-1.5 odd:bg-[#f4f8ff]"><dt>{k.trim()}</dt><dd className="text-right font-bold text-[#0b3b86]">{v.join(":").trim()}</dd></div>
+              ); })}
+            </dl>
+          </div>
+        )}
         {items.length > 0 && <p className="border-t-2 border-[#d5a42c] px-4 py-2 text-center text-sm text-[#4c6283]">go-competition.vercel.app</p>}
       </div>
       {items.length > 0 && (

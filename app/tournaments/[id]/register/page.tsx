@@ -53,7 +53,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
               mode: event.registration_mode ?? "web", url: event.registration_url ?? null,
               open: event.registration_open_date, openTime: event.registration_open_time ?? null, close: event.registration_close_date }}
             initialDivision={divisions.some((d) => d.id === division) ? division : undefined}
-            payReady={payReady} sheetNames={sheetNames} refund={{ text: eventText?.refund_policy_text ?? null, policy }} poolText={eventText?.pool_policy_text ?? null} prizes={prizes} systemFee={systemFee.system} friendshipDiscount={systemFee.friendshipDiscount}
+            payReady={payReady} sheetNames={sheetNames} refund={{ text: eventText?.refund_policy_text ?? null, policy }} poolText={eventText?.pool_policy_text ?? null} prizes={prizes} systemFee={systemFee.system} friendshipDiscount={systemFee.friendshipDiscount} kyuSingle={systemFee.kyuSingle}
             divisions={divisions.map((d) => ({ id: d.id, name: d.name, fee: d.entry_fee_thb === null ? null : Number(d.entry_fee_thb), seats: d.seats_limit }))}
           />
         ) : (

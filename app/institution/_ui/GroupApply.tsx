@@ -6,14 +6,14 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { divisionLabel } from "@/lib/division-display";
-import { entryCost, groupTotal, offer } from "@/lib/group-entry.mjs";
+import { entryCost, fitsWith, groupTotal, offer } from "@/lib/group-entry.mjs";
 import { SKIP_REASON, baht, portalError } from "@/lib/institution-portal.mjs";
 import { phoneOk, phoneDigits, slipExt, slipProblem } from "@/lib/register-form.mjs";
 import { Avatar, Empty, inputCls, type Application, type Overview, type Student } from "./bits";
 import { Steps } from "./views";
 
 type Division = { id: string; name: string; fee: number | null; seats: number | null };
-export type OpenEvent = { id: string; title: string; date: string | null; close: string | null; system_fee?: number; pair_discount?: number; divisions: Division[] };
+export type OpenEvent = { id: string; title: string; date: string | null; close: string | null; system_fee?: number; pair_discount?: number; kyu_single?: boolean; divisions: Division[] };
 export type Pay = { bank_name: string; account_name: string; account_number: string; qr_url: string | null };
 type Done = { added: number; reserve: number; fee: number; title: string };
 /** ตัวอย่างสำหรับหน้าตรวจดีไซน์: nothing is sent. */
@@ -85,9 +85,11 @@ export default function GroupApply({ ov, apps, canEdit, reload, sample }: { ov: 
   const missing = rows.filter((r) => !r.divisions.length);
 
   const top = () => requestAnimationFrame(() => document.getElementById("apply-top")?.scrollIntoView({ behavior: "smooth" }));
-  const suggested = (s: Student) => offer(ev?.divisions ?? [], s.rank).fit.filter((d) => !(had.get(s.id) ?? []).includes(d.name)).slice(0, 1).map((d) => d.id);
+  const suggested = (s: Student) => offer(ev?.divisions ?? [], s.rank).fit.filter((d) => !(had.get(s.id) ?? []).includes(d.name) && fitsWith(d.name, had.get(s.id) ?? [], ev?.kyu_single)).slice(0, 1).map((d) => d.id);
   const toggleStudent = (s: Student) => { setError(null); setPicks((p) => { const n = { ...p }; if (n[s.id]) delete n[s.id]; else n[s.id] = suggested(s); return n; }); };
-  const toggleDivision = (id: string, d: string) => { setError(null); setPicks((p) => ({ ...p, [id]: p[id].includes(d) ? p[id].filter((x) => x !== d) : [...p[id], d] })); };
+  const nameOf = (d: string) => ev?.divisions.find((x) => x.id === d)?.name ?? "";
+  /** A kyu division replaces the others, and the other way round: one person is in one kyu division only. */
+  const toggleDivision = (id: string, d: string) => { setError(null); setPicks((p) => ({ ...p, [id]: p[id].includes(d) ? p[id].filter((x) => x !== d) : [...p[id].filter((x) => fitsWith(nameOf(d), [nameOf(x)], ev?.kyu_single)), d] })); };
   const pickAll = () => setPicks((p) => { const n = { ...p }; for (const s of shown) if (s.rank && !n[s.id] && Object.keys(n).length < MAX) n[s.id] = suggested(s); return n; });
   const changeEvent = (id: string) => { setEventId(id); setPicks({}); setPage("pick"); setError(null); };
   const reset = () => { setDone(null); setPicks({}); setPage("pick"); setSlip(null); setAccept(false); setError(null); sent.current = {}; };
@@ -170,6 +172,7 @@ export default function GroupApply({ ov, apps, canEdit, reload, sample }: { ov: 
         {ev && (
           <fieldset className="space-y-3" disabled={!canEdit}>
             <legend className="mb-1 text-lg font-bold">2. ติ๊กชื่อ แล้วเลือกรุ่น</legend>
+            {ev.kyu_single && <p className="rounded-xl bg-[var(--gt-cta-soft)] px-3 py-2"><b>รุ่นคิว</b>ลงได้คนละ 1 รุ่น · <b>เฟรนชิพ</b>ลงได้ทั้ง 2 รุ่น</p>}
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อนักเรียน" aria-label="ค้นหานักเรียน" className={`${inputCls} w-full`} />
             <div className="flex flex-wrap gap-2 text-sm font-semibold">
               <button type="button" aria-pressed={!onlyPicked} onClick={() => setOnlyPicked(false)} className={`min-h-11 rounded-full border px-4 ${!onlyPicked ? "border-transparent bg-[var(--gt-cta)] text-white" : "border-[var(--gt-line)]"}`}>ทั้งหมด {students.length}</button>
@@ -200,12 +203,12 @@ export default function GroupApply({ ov, apps, canEdit, reload, sample }: { ov: 
                         <div className="space-y-2 border-t border-[var(--gt-line)] bg-white px-3 py-3 text-[#0b1f45]">
                           <div role="group" aria-label={`รุ่นของ ${s.name}`} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             {list.map((d) => {
-                              const taken = before.includes(d.name), sel = picks[s.id].includes(d.id), left = seats[d.id];
+                              const taken = before.includes(d.name), blocked = !taken && !fitsWith(d.name, before, ev.kyu_single), sel = picks[s.id].includes(d.id), left = seats[d.id];
                               return (
-                                <button key={d.id} type="button" disabled={taken} aria-pressed={sel} onClick={() => toggleDivision(s.id, d.id)}
+                                <button key={d.id} type="button" disabled={taken || blocked} aria-pressed={sel} onClick={() => toggleDivision(s.id, d.id)}
                                   className={`flex min-h-14 flex-col items-center justify-center rounded-xl border-2 px-2 py-1 font-bold leading-tight disabled:opacity-50 ${sel ? "border-[#0b4fb3] bg-[#0b4fb3] text-white" : "border-[#a9c4e6] bg-white"}`}>
                                   <span>{sel && "✓ "}{divisionLabel(d.name).replace(/^รุ่น\s*/, "")}</span>
-                                  <span className={`text-xs font-semibold ${sel ? "text-white" : left !== undefined && left <= 0 ? "text-[#b4480b]" : "text-[#5b6f88]"}`}>{taken ? "สมัครแล้ว" : left !== undefined && left <= 0 ? "เต็ม · ต่อคิวสำรอง" : o.fit.includes(d) ? "ตรงระดับ" : left !== undefined ? `ว่าง ${left}` : ""}</span>
+                                  <span className={`text-xs font-semibold ${sel ? "text-white" : left !== undefined && left <= 0 ? "text-[#b4480b]" : "text-[#5b6f88]"}`}>{taken ? "สมัครแล้ว" : blocked ? "ลงคู่กันไม่ได้" : left !== undefined && left <= 0 ? "เต็ม · ต่อคิวสำรอง" : o.fit.includes(d) ? "ตรงระดับ" : left !== undefined ? `ว่าง ${left}` : ""}</span>
                                 </button>
                               );
                             })}

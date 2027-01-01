@@ -262,7 +262,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
                     <li>ชนะได้ 1 คะแนน ผู้ได้บาย (ไม่มีคู่ในรอบนั้น) ได้ 1 คะแนน</li>
                     <li>คะแนนเท่ากัน ตัดสินด้วย SOS แล้วจึง SOSOS</li>
                   </ul>
-                  <p className="mt-2 text-xs text-[var(--gt-muted)]">เวลาแข่ง โคมิ และรายละเอียดอื่นรอผู้จัดประกาศ</p>
+                  {event.rule_text ? <BulletText text={event.rule_text} className="mt-1" /> : <p className="mt-2 text-xs text-[var(--gt-muted)]">เวลาแข่ง โคมิ และรายละเอียดอื่นรอผู้จัดประกาศ</p>}
                 </div>
               </div>
             </Accordion>
