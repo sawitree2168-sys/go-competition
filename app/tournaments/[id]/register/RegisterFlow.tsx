@@ -8,6 +8,8 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import PosterViewer from "@/components/PosterViewer";
 import { registrationWindow } from "@/lib/competition-day.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
+import BulletText from "@/components/BulletText";
+import { keepDates } from "@/lib/thai-text.mjs";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
 import {
   RANKS, SCHOOL_LEVELS, ageOn, nameKey, baht, checkStep1, checkStep2, divisionFit, firstStep, phoneDigits, reasonText, slipExt, slipProblem,
@@ -51,11 +53,11 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="text-sm font-semibold text-[var(--gt-cta)]">สมัครแข่งขัน</p>
         <h1 className="text-xl font-bold leading-tight sm:text-2xl">{event.title}</h1>
-        <p className="flex items-start gap-2 text-sm"><Ico name="doc" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />วันที่จัดแข่ง: {thaiDate(event.event_date) ?? "รอประกาศ"}</p>
+        <p className="flex items-start gap-2 text-sm"><Ico name="doc" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" /><span>วันที่จัดแข่ง: {keepDates(thaiDate(event.event_date) ?? "รอประกาศ")}</span></p>
         <p className="flex items-start gap-2 text-sm"><Ico name="school" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />สถานที่: {event.venue ?? "รอประกาศ"}</p>
         <p className="flex items-start gap-2 text-sm"><Ico name="trophy" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />แข่งขันแบบเดี่ยว แบ่งตามระดับฝีมือ · {divisions.length} รุ่น</p>
         {fees.length > 0 && <p className="flex items-start gap-2 text-sm"><Ico name="card" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />ค่าสมัคร: {Math.min(...fees) === Math.max(...fees) ? baht(fees[0]) : `${baht(Math.min(...fees))} – ${baht(Math.max(...fees))}`} / คน</p>}
-        {event.close && <p className="text-sm text-[var(--gt-muted)]">ปิดรับสมัคร {thaiDate(event.close)}</p>}
+        {event.close && <p className="text-sm text-[var(--gt-muted)]">ปิดรับสมัคร {keepDates(thaiDate(event.close))}</p>}
       </div>
     </section>
   );
@@ -249,11 +251,19 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
             <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">ค่าสมัคร</dt><dd className="text-right font-semibold">{(done.fee ?? 0) > 0 ? `${baht(done.fee)} · แนบสลิปแล้ว` : "ไม่มีค่าสมัคร"}</dd></div>
           </dl>
           {done.reserve > 0 && (
-            <p className="mx-4 mb-3 rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] px-3 py-2.5 text-sm">
-              <b>ยังไม่ได้ที่แข่ง</b> เพราะรุ่นนี้เต็มแล้ว · ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง{(done.fee ?? 0) > 0 ? " · ถ้าไม่ได้ที่แข่ง ขอคืนเงินเต็มจำนวนได้ที่หน้าสถานะการสมัคร" : ""}
-            </p>
+            <div className="mx-4 mb-3 rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] px-3 py-2.5 text-sm">
+              <p className="font-bold">ยังไม่ได้ที่แข่ง เพราะรุ่นนี้เต็มแล้ว</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง</li>
+                {(done.fee ?? 0) > 0 && <li>ถ้าไม่ได้ที่แข่ง <b>ขอคืนเงินเต็มจำนวนได้</b> ที่หน้าสถานะการสมัคร</li>}
+              </ul>
+            </div>
           )}
-          <p className="mx-4 mb-4 rounded-xl bg-[var(--gt-surface-2)] px-3 py-2.5 text-sm">จดเลขอ้างอิงไว้ใช้ติดต่อผู้จัด · เมื่อผู้จัดอนุมัติแล้ว ชื่อจะขึ้นในรายชื่อนักกีฬาของรุ่น และใบเสร็จจะออกเมื่อผู้จัดยืนยันรับชำระ</p>
+          <ul className="mx-4 mb-4 list-disc space-y-1 rounded-xl bg-[var(--gt-surface-2)] py-2.5 pl-8 pr-3 text-sm">
+            <li>จดเลขอ้างอิงไว้ใช้ติดต่อผู้จัด</li>
+            <li>เมื่อผู้จัดอนุมัติแล้ว ชื่อจะขึ้นในรายชื่อนักกีฬาของรุ่น</li>
+            <li>ใบเสร็จจะออกเมื่อผู้จัดยืนยันรับชำระ</li>
+          </ul>
           <div className="flex flex-wrap gap-2 px-4 pb-4">
             <Link href={`/tournaments/${event.id}`} className="gt-cta-btn inline-flex min-h-12 flex-1 items-center justify-center px-5">กลับหน้ารายการแข่งขัน</Link>
             <button type="button" onClick={reset} className="gt-outline-btn min-h-12 flex-1 px-5 font-semibold">สมัครอีกคน</button>
@@ -553,7 +563,7 @@ function PayStep(p: {
           <h2 className="text-lg font-bold text-[var(--gt-cta)]">รุ่นนี้เต็มแล้ว · คุณจะเป็นสำรองที่ {p.reserve}</h2>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             <li>ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง</li>
-            {needPay && <li><b>ถ้าไม่ได้ที่แข่ง ได้เงินคืนเต็มจำนวน</b> และขอคืนเงินได้ทุกเมื่อ จนกว่าผู้จัดจะยืนยันที่แข่งให้</li>}
+            {needPay && <><li><b>ถ้าไม่ได้ที่แข่ง ได้เงินคืนเต็มจำนวน</b></li><li>ขอคืนเงินได้ จนกว่าผู้จัดจะยืนยันที่แข่งให้</li></>}
             <li>ดูลำดับล่าสุดได้ที่หน้า “สถานะการสมัคร”</li>
           </ul>
         </section>
@@ -562,7 +572,7 @@ function PayStep(p: {
       {needPay && (p.refund.text || p.refund.policy) && (
         <section aria-labelledby="refund-title" className="rounded-2xl border-2 border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] p-4">
           <h2 id="refund-title" className="text-lg font-bold text-[var(--gt-warn)]">อ่านก่อนโอนเงิน · เงื่อนไขคืนเงิน</h2>
-          {p.refund.text ? <p className="mt-1 whitespace-pre-line">{p.refund.text}</p> : <PolicyText policy={p.refund.policy} />}
+          {p.refund.text ? <BulletText text={p.refund.text} className="mt-2" /> : <PolicyText policy={p.refund.policy} />}
         </section>
       )}
 

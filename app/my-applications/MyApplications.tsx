@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { divisionLabel } from "@/lib/division-display";
 import { RANKS, baht, phoneDigits, slipExt, slipProblem } from "@/lib/register-form.mjs";
+import { keepDates } from "@/lib/thai-text.mjs";
 import { KIND_LABEL, actionState, reserveRefund, applicationStatus, refundLines, requestMoney, requestReason, thaiShort } from "@/lib/application-changes.mjs";
 import { BirthPicker, Ico, Label, Note, Sheet, inputCls } from "../tournaments/[id]/register/parts";
 
@@ -148,9 +149,13 @@ function AppCard({ app, today, onAsk, onChanged }: { app: App; today: string; on
           <p className="font-semibold text-[var(--gt-cta)]">{divisionLabel(app.division)}</p>
         </div>
         {app.status === "pending" && (app.reserve ?? 0) > 0 && (
-          <p role="status" className="rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] p-3 text-sm">
-            <b>สำรองที่ {app.reserve} · ยังไม่ได้ที่แข่ง</b><br />ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง{app.paid ? " · ถ้าไม่รอแล้ว หรือไม่ได้ที่แข่ง กด “ถอนตัว” เพื่อรับเงินคืนเต็มจำนวน" : ""}
-          </p>
+          <div role="status" className="rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] p-3 text-sm">
+            <p className="font-bold">สำรองที่ {app.reserve} · ยังไม่ได้ที่แข่ง</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li>ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง</li>
+              {app.paid && <li>ไม่รอแล้ว หรือไม่ได้ที่แข่ง กด “ถอนตัว” เพื่อรับ<b>เงินคืนเต็มจำนวน</b></li>}
+            </ul>
+          </div>
         )}
         {active && !pending && (
           <div className="grid grid-cols-3 gap-2">
@@ -257,7 +262,7 @@ export function PolicyText({ policy }: { policy: Policy | null }) {
       {policy.allow_withdraw ? <li>ถอนตัวได้{policy.withdraw_until ? `ถึง ${thaiShort(policy.withdraw_until)}` : "จนถึงวันแข่ง"} · {refundLines(policy).join(" · ")}</li> : <li>ไม่เปิดให้ถอนตัว</li>}
       {policy.allow_swap ? <li>เปลี่ยนคนได้{policy.swap_until ? `ถึง ${thaiShort(policy.swap_until)}` : "จนถึงวันแข่ง"}{Number(policy.swap_fee) > 0 ? ` · ค่าธรรมเนียม ${baht(policy.swap_fee)}` : " · ไม่มีค่าธรรมเนียม"}</li> : <li>ไม่เปิดให้เปลี่ยนคน</li>}
       {policy.allow_division ? <li>เปลี่ยนรุ่นได้{policy.division_until ? `ถึง ${thaiShort(policy.division_until)}` : "จนถึงวันแข่ง"}{Number(policy.division_fee) > 0 ? ` · ค่าธรรมเนียม ${baht(policy.division_fee)}` : ""} · รุ่นใหม่แพงกว่าจ่ายส่วนต่าง</li> : <li>ไม่เปิดให้เปลี่ยนรุ่น</li>}
-      {policy.note && <li className="whitespace-pre-line">{policy.note}</li>}
+      {(policy.note ?? "").split("\n").filter((l) => l.trim()).map((l) => <li key={l}>{keepDates(l)}</li>)}
       <li>ทุกคำขอต้องรอผู้จัดอนุมัติ</li>
     </ul>
   );
