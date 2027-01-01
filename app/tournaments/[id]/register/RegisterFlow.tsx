@@ -8,6 +8,7 @@ import PosterViewer from "@/components/PosterViewer";
 import { registrationWindow } from "@/lib/competition-day.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
 import { AllPrizes, type PrizeDivision } from "@/components/EventPrizes";
+import SystemFeeBox from "@/components/fee/SystemFeeBox";
 import BulletText from "@/components/BulletText";
 import { keepDates } from "@/lib/thai-text.mjs";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
@@ -34,7 +35,7 @@ const longDate = (iso: string) => keepDates(new Date(`${iso}T12:00:00+07:00`).to
 const noop = () => () => {};
 const uuid = () => crypto.randomUUID();
 
-export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes }: {
+export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes, systemFee = 0 }: {
   event: EventProps; divisions: Div[]; initialDivision?: string;
   /** Organiser confirmed the payment account (or every division is free). */
   payReady: boolean;
@@ -45,6 +46,8 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
   prizes: PrizeDivision[];
   /** เงื่อนไขแบ่ง 2 สาย: 1 บรรทัด = 1 ข้อ */
   poolText?: string | null;
+  /** ค่าดูแลระบบ: once per person for the event. */
+  systemFee?: number;
 }) {
   const today = useSyncExternalStore(noop, bangkokToday, () => "");
   const win = today ? registrationWindow(event.open, event.close, today) : "open";
@@ -75,6 +78,7 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
       </div>
     </section>
     {closing}
+    {systemFee > 0 && fees.length > 0 && <SystemFeeBox entry={Math.min(...fees)} system={systemFee} className="mt-3" />}
     {prizes.length > 0 && (
       <details className="gt-card mt-3 overflow-hidden">
         <summary className="flex min-h-14 cursor-pointer items-center gap-2.5 px-4 text-lg font-bold"><Ico name="trophy" className="h-6 w-6 text-[var(--gt-cta)]" />รางวัลการแข่งขัน<span className="ml-auto text-sm font-semibold text-[var(--gt-cta)]">แตะดู ▾</span></summary>
@@ -122,12 +126,12 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
           <a href={event.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--gt-cta)] underline">สมัครผ่าน Google Form →</a>
         </p>
       )}
-      <Flow event={event} divisions={divisions} today={today} header={header} initialDivision={initialDivision} sheetNames={sheetNames} refund={refund} prizes={prizes} />
+      <Flow event={event} divisions={divisions} today={today} header={header} initialDivision={initialDivision} sheetNames={sheetNames} refund={refund} prizes={prizes} systemFee={systemFee} />
     </>
   );
 }
 
-function Flow({ event, divisions, today, header, initialDivision, sheetNames, refund, prizes }: { event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]>; refund: Refund; prizes: PrizeDivision[] }) {
+function Flow({ event, divisions, today, header, initialDivision, sheetNames, refund, prizes, systemFee }: { systemFee: number; event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]>; refund: Refund; prizes: PrizeDivision[] }) {
   const [tab, setTab] = useState<"new" | "existing">("new");
   /** ขั้นเช็กชื่อ: false until the person has been looked up (and is either an existing athlete or new). */
   const [checked, setChecked] = useState(false);
@@ -174,7 +178,9 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
   useEffect(() => () => { if (slip) URL.revokeObjectURL(slip.url); }, [slip]);
 
   const div = divisions.find((d) => d.id === division) ?? null;
-  const fee = div?.fee ?? 0;
+  // This person's system fee: 0 when it was already paid with another division of the same event.
+  const [systemDue, setSystemDue] = useState(systemFee);
+  const fee = (div?.fee ?? 0) + (div ? systemDue : 0);
   const paymentReady = Boolean(payment);
   /** 0 = there is a seat; 1, 2, 3 … = the reserve number this entry would get now. */
   const reserve = seatsLeft?.[division] !== undefined && seatsLeft[division] <= 0 ? 1 - seatsLeft[division] : 0;
@@ -202,6 +208,10 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
     // Look again right before the payment step, so people know they will be a reserve before they transfer.
     setBusy(true);
     await loadSeats();
+    if (systemFee > 0) {
+      const r = await staffDb()?.rpc("gt_system_fee_due_v1", { p_tournament: event.id, p_go_id: tab === "existing" ? found?.go_id ?? null : null, p_name: name }).then((x) => x, () => null);
+      setSystemDue(r && !r.error && r.data !== null ? Number(r.data) : systemFee);
+    }
     setBusy(false);
     setErrors([]); setConfirmDiv(true);
   };
@@ -450,7 +460,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
         </>
       ) : (
         <PayStep
-          event={event} div={div} fee={fee} payment={payment} name={name} photo={shownPhoto} rank={effRank} inst={inst}
+          event={event} div={div} fee={fee} systemDue={systemDue} payment={payment} name={name} photo={shownPhoto} rank={effRank} inst={inst}
           refund={refund} reserve={reserve} tab={tab} birth={birth} today={today} phone={phone} school={school} level={level}
           slip={slip} setSlip={(f) => setSlip(f ? { file: f, url: URL.createObjectURL(f) } : null)}
           accept={accept} setAccept={setAccept} errors={shown} busy={busy}
@@ -517,7 +527,7 @@ async function saveQr(url: string) {
 
 function PayStep(p: {
   refund: Refund; reserve: number;
-  event: EventProps; div: Div | null; fee: number; payment: Payment | null | undefined; name: string; photo: string | null; rank: string; inst: string;
+  event: EventProps; div: Div | null; fee: number; systemDue: number; payment: Payment | null | undefined; name: string; photo: string | null; rank: string; inst: string;
   tab: "new" | "existing"; birth: string; today: string; phone: string; school: string; level: string;
   slip: { file: File; url: string } | null; setSlip: (f: File | null) => void; accept: boolean; setAccept: (v: boolean) => void;
   errors: string[]; busy: boolean; onBack: () => void; onSubmit: () => void;
@@ -589,6 +599,7 @@ function PayStep(p: {
                 <div className="w-full min-w-0 flex-1 space-y-2">
                   <p className="text-sm text-[var(--gt-muted)]">จำนวนเงินที่ต้องชำระ</p>
                   <p className="gt-num rounded-2xl bg-[var(--gt-cta-soft)] px-4 py-2 text-center text-3xl font-bold text-[var(--gt-cta)]">{baht(p.fee)}</p>
+                  {p.systemDue > 0 && <p className="text-center text-sm">ค่าสมัคร {baht(p.fee - p.systemDue)} + ค่าดูแลระบบ {baht(p.systemDue)}</p>}
                   <dl className="grid gap-1 text-[15px]">
                     <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">ธนาคาร</dt><dd className="text-right font-semibold">{p.payment!.bank_name}</dd></div>
                     <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">ชื่อบัญชี</dt><dd className="text-right font-semibold">{p.payment!.account_name}</dd></div>
