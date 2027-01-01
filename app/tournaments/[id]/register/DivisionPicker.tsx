@@ -10,7 +10,9 @@ const plain = (name: string) => divisionLabel(name).replace(/^รุ่น\s*/, 
 export const divisionTitle = (name: string) => `รุ่น ${plain(name)}`;
 
 /** รุ่นแข่งขัน: one big button per division (parents often tapped the wrong line of the old drop-down list). */
-export default function DivisionPicker({ divisions, value, onChange, rank, seatsLeft, prizes, invalid }: {
+export default function DivisionPicker({ divisions, value, onChange, rank, seatsLeft, prizes, invalid, pair, both, onBoth, discount }: {
+  /** The other friendship division when a friendship division is chosen. */
+  pair: Div | null; both: boolean; onBoth: (v: boolean) => void; discount: number;
   divisions: Div[]; value: string; onChange: (id: string) => void; rank: string; seatsLeft: Record<string, number> | null; prizes?: PrizeDivision; invalid: boolean;
 }) {
   const friendly = (d: Div) => divisionRange(d.name)?.kind === "friendship";
@@ -45,8 +47,19 @@ export default function DivisionPicker({ divisions, value, onChange, rank, seats
       </div>
       <div role="status" className={`rounded-2xl border-2 p-3 text-center ${div ? "border-[var(--gt-cta)] bg-[var(--gt-cta-soft)]" : "border-dashed border-[var(--gt-line)]"}`}>
         <p className="text-sm">รุ่นที่คุณเลือก</p>
-        <p className={`text-2xl font-bold ${div ? "text-[var(--gt-cta)]" : "text-[var(--gt-muted)]"}`}>{div ? divisionTitle(div.name) : "ยังไม่ได้เลือก"}</p>
+        <p className={`text-2xl font-bold ${div ? "text-[var(--gt-cta)]" : "text-[var(--gt-muted)]"}`}>{div ? divisionTitle(div.name) : "ยังไม่ได้เลือก"}{div && pair && both && <><br />{divisionTitle(pair.name)}</>}</p>
       </div>
+      {div && pair && (
+        <label className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border-[3px] px-3 py-3 focus-within:ring-4 focus-within:ring-[var(--gt-cta)]/30 ${both ? "border-[var(--gt-ok)] bg-[var(--gt-win-bg)] text-[var(--gt-win-ink)]" : "border-[#d5a42c] bg-[#fffaf0] text-[#0b1f45]"}`}>
+          <input type="checkbox" name="both" checked={both} onChange={(e) => onBoth(e.target.checked)} className="sr-only" />
+          <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border-2 ${both ? "border-[var(--gt-ok)] bg-[var(--gt-ok)] text-white" : "border-[#b88718] bg-white"}`}>{both && <Ico name="check" className="h-6 w-6" />}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold leading-snug">สมัคร{divisionTitle(pair.name)} ด้วย</span>
+            <span className="block text-sm">สมัครครั้งเดียว โอนครั้งเดียว{seatsLeft?.[pair.id] !== undefined && ` · ${seatsLeft[pair.id] <= 0 ? `เต็ม สำรองที่ ${1 - seatsLeft[pair.id]}` : `เหลือ ${seatsLeft[pair.id]} ที่`}`}</span>
+          </span>
+          {discount > 0 && <span className="shrink-0 rounded-full bg-[#c62828] px-3 py-1 text-sm font-bold text-white">ลด {baht(discount)}</span>}
+        </label>
+      )}
       {div && prizes && (
         <div className="rounded-2xl border border-[var(--gt-line)] p-3">
           <p className="font-bold">รางวัล{divisionTitle(div.name)}</p>

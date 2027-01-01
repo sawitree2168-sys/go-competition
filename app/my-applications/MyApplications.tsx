@@ -18,7 +18,7 @@ type Req = { id: string; kind: Kind; status: "pending" | "approved" | "rejected"
   refund_done: boolean; new_division: string | null; new_name: string | null; decision_note: string | null };
 type App = {
   id: string; reference: string; created_at: string; status: "pending" | "approved" | "rejected"; full_name: string; rank: string; club: string | null;
-  tournament_id: string; title: string; event_date: string | null; division_id: string; division: string; fee: number | null; paid: boolean;
+  tournament_id: string; title: string; event_date: string | null; division_id: string; division: string; fee: number | null; paid: boolean; refund_base?: number | null;
   registration: string | null; payment: string | null; policy: Policy | null; refund_percent_today: number; reserve?: number; receipt?: { no: string; code: string } | null;
   divisions: { id: string; name: string; fee: number | null }[]; requests: Req[];
   /** how this browser may act on it: its own account, or reference + phone */

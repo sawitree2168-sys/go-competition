@@ -249,7 +249,7 @@ export default async function DivisionPage({ params }: { params: Promise<{ id: s
             <div className="relative lg:left-1/2 lg:w-[min(64rem,calc(100vw-2rem))] lg:-translate-x-1/2">
               <RegisterPanel tournamentId={id} divisionId={divisionId} divisionLabel={label}
                 mode={event.registration_mode ?? "web"} url={event.registration_url ?? null}
-                openDate={event.registration_open_date} closeDate={event.registration_close_date} />
+                openDate={event.registration_open_date} openTime={event.registration_open_time} closeDate={event.registration_close_date} />
             </div>
           ),
         }} />

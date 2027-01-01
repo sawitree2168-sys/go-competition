@@ -16,6 +16,7 @@ import "./site-design.css";
 import "@/components/sponsors/sponsors.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://go-competition.vercel.app"),
   title: "GO TOURNAMENT | การแข่งขันหมากล้อม",
   description: "ติดตามรายการแข่งขันหมากล้อม สมัครแข่งขัน และดูผลการแข่งขัน",
 };

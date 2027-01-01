@@ -1,8 +1,10 @@
 import { loadSystemFee } from "@/lib/system-fee";
-import { EventSchedule } from "@/components/CompetitionDashboard";
+import EventSchedule from "@/components/EventSchedule";
+import NewsShare from "@/components/NewsShare";
 import EventNavigation from "@/components/EventNavigation";
 import EventOrganizer from "@/components/EventOrganizer";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { EVENT_BANNERS } from "@/lib/event-banners";
 import { Header, Icon, Shell } from "./_ui/chrome";
 import SiteBar from "./_ui/SiteBar";
@@ -13,6 +15,7 @@ import PosterViewer from "@/components/PosterViewer";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
 import { AllPrizes, hasPrizes, type PrizeBoard } from "@/components/EventPrizes";
 import BulletText from "@/components/BulletText";
+import { bangkokNow, openTimeText } from "@/lib/open-time.mjs";
 import LineContact from "@/components/LineContact";
 import { loadEventPage, loadLiveStatus, publicDb } from "./_ui/data";
 import { divisionKey, divisionLabel, thaiDate } from "@/lib/division-display";
@@ -46,6 +49,16 @@ function Accordion({ icon, title, sub, id, children }: { icon: Parameters<typeof
   );
 }
 
+/** Title, dates and poster that LINE and Facebook show when the page is shared. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const { event } = await loadEventPage(publicDb(), id);
+  if (!event) return {};
+  const description = [weekdayDate(event.event_date), event.venue, event.registration_open_date && event.registration_close_date && `รับสมัคร ${thaiShort(event.registration_open_date)} – ${thaiShort(event.registration_close_date)}`].filter(Boolean).join(" · ");
+  return { title: `${event.title} | GO TOURNAMENT`, description,
+    openGraph: { title: event.title, description, type: "website", siteName: "GO TOURNAMENT", images: event.poster_url ? [event.poster_url] : undefined } };
+}
+
 // หน้า 2 · ภาพรวมการสมัคร: hero, seat totals, divisions with seats left, conditions.
 export default async function TournamentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -73,8 +86,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
     );
   }
 
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
-  const win = registrationWindow(event.registration_open_date, event.registration_close_date, today);
+  const win = registrationWindow(event.registration_open_date, event.registration_close_date, bangkokNow(), event.registration_open_time);
   const eventBanner = EVENT_BANNERS[id];
   const banner = eventBanner?.competition ?? eventBanner;
   const rows: SeatRow[] = divisions.map((d) => {
@@ -126,7 +138,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <span className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 text-base font-semibold text-[#0b1f45] shadow-lg sm:text-lg">
                   <Icon name="calendar" className="h-6 w-6 text-[#1f9a4b]" /><span aria-hidden="true" className="h-6 w-px bg-[#cfd8e6]" />
-                  {win.text}{win.date ? ` ${thaiShort(win.date)}` : ""}
+                  <span>{win.text}{win.date ? ` ${thaiShort(win.date)}` : ""}{win.tone === "soon" && <span className="whitespace-nowrap">{openTimeText(event.registration_open_time)}</span>}</span>
                 </span>
                 {win.tone !== "closed" && event.registration_mode !== "closed" && (
                   <Link href={`/tournaments/${id}/register`} className="gt-cta-btn hidden min-h-12 items-center gap-2 px-6 text-lg md:inline-flex">สมัครแข่งขัน <Icon name="chevron" className="h-4 w-4" /></Link>
@@ -163,7 +175,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
               <div className="mt-6 flex flex-wrap items-center gap-3">
                 <span className="inline-flex min-h-12 items-center gap-3 rounded-xl bg-white px-4 text-base font-semibold text-[#0b1f45] shadow-lg sm:text-lg">
                   <Icon name="calendar" className="h-6 w-6 text-[#1f9a4b]" /><span aria-hidden="true" className="h-6 w-px bg-[#cfd8e6]" />
-                  {win.text}{win.date ? ` ${thaiShort(win.date)}` : ""}
+                  <span>{win.text}{win.date ? ` ${thaiShort(win.date)}` : ""}{win.tone === "soon" && <span className="whitespace-nowrap">{openTimeText(event.registration_open_time)}</span>}</span>
                 </span>
                 {win.tone !== "closed" && event.registration_mode !== "closed" && (
                   <Link href={`/tournaments/${id}/register`} className="gt-cta-btn hidden min-h-12 items-center gap-2 px-6 text-lg md:inline-flex">สมัครแข่งขัน <Icon name="chevron" className="h-4 w-4" /></Link>
@@ -207,6 +219,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
           {systemFee.system > 0 && paidFees.length > 0 && <SystemFeeBox entry={Math.min(...paidFees)} {...systemFee} className="mt-6" />}
 
           <div className="mt-6"><EventSchedule event={event} /></div>
+          <NewsShare title={`${event.title} · สมัครแข่งขันหมากล้อม`} heading={win.tone === "closed" ? "แชร์งานนี้ให้เพื่อน ๆ และผู้ปกครอง" : "ชวนเพื่อน ๆ มาแข่งด้วยกัน"} className="mt-5" />
           {/* Conditions and event info */}
           <div className="mt-4 grid gap-2.5">
             {prizes.length > 0 && (
@@ -239,7 +252,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
                 {event.poster_url && <PosterViewer src={event.poster_url} alt={`โปสเตอร์ ${event.title}`} sizes="160px" className="h-52 w-36 rounded-lg" />}
                 <div className="min-w-0">
                   <dl className="grid gap-2">
-                    <div className="flex justify-between gap-4 border-b border-[var(--gt-dash-row-line)] pb-2"><dt className="text-[var(--gt-muted)]">เปิดรับสมัคร</dt><dd className="font-semibold">{thaiDate(event.registration_open_date) ?? "รอประกาศ"}</dd></div>
+                    <div className="flex justify-between gap-4 border-b border-[var(--gt-dash-row-line)] pb-2"><dt className="text-[var(--gt-muted)]">เปิดรับสมัคร</dt><dd className="font-semibold">{thaiDate(event.registration_open_date) ?? "รอประกาศ"}{openTimeText(event.registration_open_time)}</dd></div>
                     <div className="flex justify-between gap-4 border-b border-[var(--gt-dash-row-line)] pb-2"><dt className="text-[var(--gt-muted)]">ปิดรับสมัคร</dt><dd className="font-semibold">{thaiDate(event.registration_close_date) ?? "รอประกาศ"}</dd></div>
                     <div className="flex justify-between gap-4"><dt className="text-[var(--gt-muted)]">วันแข่งขัน</dt><dd className="font-semibold">{thaiDate(event.event_date) ?? "รอประกาศ"}</dd></div>
                   </dl>
