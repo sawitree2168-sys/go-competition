@@ -162,7 +162,7 @@ function Tile({ icon, n, unit }: { icon: React.ReactNode; n: number; unit: strin
 }
 
 export function Steps({ at = 0 }: { at?: number }) {
-  const s = ["เลือกงาน", "ติ๊กชื่อนักเรียน", "เลือกรุ่น", "ชำระเงิน"];
+  const s = ["เลือกงาน", "ชื่อ + รุ่น", "ตรวจรายชื่อ", "โอนเงิน"];
   return (
     <ol className="grid grid-cols-4 text-center text-[13px] leading-tight sm:text-sm" aria-label="ขั้นตอนสมัคร">
       {s.map((label, i) => (
