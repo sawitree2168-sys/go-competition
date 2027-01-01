@@ -9,6 +9,7 @@ import ShareButton from "./_ui/ShareButton";
 import DivisionSeats, { type SeatRow } from "./_ui/DivisionSeats";
 import PosterViewer from "@/components/PosterViewer";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
+import { AllPrizes, hasPrizes, type PrizeBoard } from "@/components/EventPrizes";
 import BulletText from "@/components/BulletText";
 import { OpenChatButton } from "@/components/LiveMatchStatus";
 import { loadEventPage, loadLiveStatus, publicDb } from "./_ui/data";
@@ -47,12 +48,13 @@ function Accordion({ icon, title, sub, id, children }: { icon: Parameters<typeof
 export default async function TournamentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = publicDb();
-  const [{ event, divisions, entrants }, pol, refund, liveStatus] = await Promise.all([
+  const [{ event, divisions, entrants }, pol, refund, liveStatus, prizeBoard] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
     db ? db.from("gt_tournaments").select("full_refund_through_date,refund_policy_text").eq("id", id).maybeSingle()
       .then((r) => (r.error ? null : (r.data as { full_refund_through_date: string | null; refund_policy_text: string | null } | null)), () => null) : null,
     loadLiveStatus(db, id),
+    db ? db.rpc("gt_public_prizes_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as PrizeBoard)), () => null) : null,
   ]);
 
   if (!event) {
@@ -77,6 +79,8 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
     const s = seatStatus(count, d.seats_limit);
     return { id: d.id, label: shortLabel(d.name), count, limit: d.seats_limit, tone: s.tone, status: s.label, left: s.left, waitlist: s.waitlist };
   });
+  const order = new Map(divisions.map((d, i) => [d.id, i]));
+  const prizes = (prizeBoard?.divisions ?? []).filter(hasPrizes).sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
   const sum = seatSummary(rows);
   const anyLimit = rows.some((r) => r.limit);
   const policy = pol && typeof pol === "object" ? pol : null;
@@ -196,6 +200,11 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
           <div className="mt-6"><EventSchedule event={event} /></div>
           {/* Conditions and event info */}
           <div className="mt-4 grid gap-2.5">
+            {prizes.length > 0 && (
+              <Accordion id="prizes" icon="trophy" title="รางวัลการแข่งขัน" sub="แตะเพื่อดูรางวัลแต่ละรุ่น">
+                <div className="mt-2"><AllPrizes divisions={prizes} /></div>
+              </Accordion>
+            )}
             <Accordion icon="layers" title="เงื่อนไขเปิดสายเพิ่ม">
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>แต่ละรุ่นรับตามจำนวนในตาราง เมื่อเต็มแล้ว ผู้สมัครเพิ่มจะอยู่ในรายชื่อสำรองตามลำดับการสมัคร</li>

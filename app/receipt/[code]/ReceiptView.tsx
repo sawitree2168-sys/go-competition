@@ -31,7 +31,7 @@ export default function ReceiptView({ code }: { code: string }) {
           {r.cancelled_at && <p role="alert" className="rounded-xl bg-[#fff1f1] p-3 font-bold text-[#a1251b]">ใบเสร็จนี้ถูกยกเลิกแล้ว{r.cancel_reason ? ` · ${r.cancel_reason}` : ""}</p>}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
             <dt className="text-[#5b6f88]">รายการแข่งขัน</dt><dd className="font-bold">{r.event_title}</dd>
-            <dt className="text-[#5b6f88]">ได้รับเงินจาก</dt><dd className="font-bold">{r.payer_name} <span className="text-sm font-normal text-[#5b6f88]">({ISSUED_TO[r.issued_to as keyof typeof ISSUED_TO]})</span></dd>
+            <dt className="text-[#5b6f88]">ได้รับเงินจาก</dt><dd className="font-bold">{r.payer_name} {r.issued_to !== "other" && <span className="text-sm font-normal text-[#5b6f88]">({ISSUED_TO[r.issued_to as keyof typeof ISSUED_TO]})</span>}</dd>
             {r.paid_by && <><dt className="text-[#5b6f88]">ชำระโดย</dt><dd>{r.paid_by}</dd></>}
             <dt className="text-[#5b6f88]">นักกีฬา</dt><dd>{r.lines.length} คน{r.extras.length ? ` + ${r.extras.length} รายการ` : ""}</dd>
             <dt className="text-[#5b6f88]">ผู้รับเงิน</dt><dd>{r.receiver_org}</dd>

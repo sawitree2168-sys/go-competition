@@ -7,6 +7,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import PosterViewer from "@/components/PosterViewer";
 import { registrationWindow } from "@/lib/competition-day.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
+import { AllPrizes, type PrizeDivision } from "@/components/EventPrizes";
 import BulletText from "@/components/BulletText";
 import { keepDates } from "@/lib/thai-text.mjs";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
@@ -33,7 +34,7 @@ const longDate = (iso: string) => keepDates(new Date(`${iso}T12:00:00+07:00`).to
 const noop = () => () => {};
 const uuid = () => crypto.randomUUID();
 
-export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund }: {
+export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, prizes }: {
   event: EventProps; divisions: Div[]; initialDivision?: string;
   /** Organiser confirmed the payment account (or every division is free). */
   payReady: boolean;
@@ -41,6 +42,7 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
   sheetNames: Record<string, string[]>;
   /** Withdrawal and refund terms, shown before paying. */
   refund: Refund;
+  prizes: PrizeDivision[];
 }) {
   const today = useSyncExternalStore(noop, bangkokToday, () => "");
   const win = today ? registrationWindow(event.open, event.close, today) : "open";
@@ -71,6 +73,12 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
       </div>
     </section>
     {closing}
+    {prizes.length > 0 && (
+      <details className="gt-card mt-3 overflow-hidden">
+        <summary className="flex min-h-14 cursor-pointer items-center gap-2.5 px-4 text-lg font-bold"><Ico name="trophy" className="h-6 w-6 text-[var(--gt-cta)]" />รางวัลการแข่งขัน<span className="ml-auto text-sm font-semibold text-[var(--gt-cta)]">แตะดู ▾</span></summary>
+        <div className="px-3 pb-3"><AllPrizes divisions={prizes} /></div>
+      </details>
+    )}
     </div>
   );
 
@@ -106,12 +114,12 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
           <a href={event.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--gt-cta)] underline">สมัครผ่าน Google Form →</a>
         </p>
       )}
-      <Flow event={event} divisions={divisions} today={today} header={header} initialDivision={initialDivision} sheetNames={sheetNames} refund={refund} />
+      <Flow event={event} divisions={divisions} today={today} header={header} initialDivision={initialDivision} sheetNames={sheetNames} refund={refund} prizes={prizes} />
     </>
   );
 }
 
-function Flow({ event, divisions, today, header, initialDivision, sheetNames, refund }: { event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]>; refund: Refund }) {
+function Flow({ event, divisions, today, header, initialDivision, sheetNames, refund, prizes }: { event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]>; refund: Refund; prizes: PrizeDivision[] }) {
   const [tab, setTab] = useState<"new" | "existing">("new");
   /** ขั้นเช็กชื่อ: false until the person has been looked up (and is either an existing athlete or new). */
   const [checked, setChecked] = useState(false);
@@ -413,7 +421,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
             found && <ExistingAthlete found={found} rank={effRank} setRank={setRank} phone={phone} setPhone={setPhone} errors={shown} />
           )}
 
-          <DivisionPicker divisions={divisions} value={division} onChange={setDivision} rank={effRank} seatsLeft={seatsLeft} invalid={has("DIVISION")} />
+          <DivisionPicker divisions={divisions} value={division} onChange={setDivision} rank={effRank} seatsLeft={seatsLeft} prizes={prizes.find((x) => x.id === division)} invalid={has("DIVISION")} />
 
           {confirmDiv && div && (
             <Modal label="ยืนยันรุ่นแข่งขัน" onClose={() => setConfirmDiv(false)}>

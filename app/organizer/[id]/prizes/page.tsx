@@ -58,7 +58,7 @@ function Prizes({ id }: { id: string }) {
   const [title, setTitle] = useState("");
   const [setup, setSetup] = useState<Setup | null>(null);
   const [board, setBoard] = useState<Winner[] | null>(null);
-  const [tab, setTab] = useState<"winners" | "rules">("winners");
+  const [tab, setTab] = useState<"winners" | "rules">(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "rules" ? "rules" : "winners"));
   const [filter, setFilter] = useState<"all" | "todo">("todo");
   const [copied, setCopied] = useState("");
 
