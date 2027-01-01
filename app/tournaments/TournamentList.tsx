@@ -22,10 +22,12 @@ import { loadPosterArchive, type ArchivePoster } from "@/lib/poster-archive";
 import { loadPosterSettings } from "@/lib/poster-settings";
 import { eventEditionKey, resolvePoster, tournamentPosterKey } from "@/lib/tournament-posters";
 import { divisionKinds } from "@/lib/event-list.mjs";
+import { bangkokNow } from "@/lib/open-time.mjs";
+import RegistrationSpotlight from "@/components/RegistrationSpotlight";
 
 type Row = {
   id: string; title: string; event_date: string | null; poster_url: string | null; venue?: string | null;
-  registration_open_date: string | null; registration_close_date: string | null; registration_mode?: string | null;
+  registration_open_date: string | null; registration_open_time?: string | null; registration_close_date: string | null; registration_mode?: string | null;
 };
 
 async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
@@ -33,7 +35,7 @@ async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
   if (!db) return [];
   try {
     const [ev, history, settings] = await Promise.all([
-      db.from("gt_tournaments").select("id,title,event_date,poster_url,registration_open_date,registration_close_date,registration_mode,venue")
+      db.from("gt_tournaments").select("id,title,event_date,poster_url,registration_open_date,registration_open_time,registration_close_date,registration_mode,venue")
         .eq("published", true).order("event_date", { ascending: false, nullsFirst: true }).limit(300),
       loadResults(db),
       loadPosterSettings(db),
@@ -46,7 +48,7 @@ async function loadEvents(archive: ArchivePoster[]): Promise<EventCard[]> {
     for (const d of (dv.data ?? []) as { tournament_id: string; name: string }[]) keys.set(d.tournament_id, [...(keys.get(d.tournament_id) ?? []), divisionKey(d.name)]);
     const current: EventCard[] = rows.map((r) => ({
       id: r.id, title: r.title, event_date: r.event_date, poster: archive.find(e => eventEditionKey(e.title, e.event_date) === eventEditionKey(r.title, r.event_date))?.poster ?? resolvePoster(settings.get(tournamentPosterKey(r.id)), r.poster_url ?? eventPoster(r.title)), venue: r.venue ?? null,
-      registration_open_date: r.registration_open_date, registration_close_date: r.registration_close_date,
+      registration_open_date: r.registration_open_date, registration_open_time: r.registration_open_time ?? null, registration_close_date: r.registration_close_date,
       registration_mode: r.registration_mode ?? null, kinds: divisionKinds(keys.get(r.id) ?? []),
     }));
     const editions = new Set([...current, ...archive].map(e => eventEditionKey(e.title, e.event_date)));
@@ -136,9 +138,9 @@ export async function TournamentList({ current }: { current: string }) {
             )}
           </section>
           <div className="gt-directory-content relative mx-auto max-w-6xl px-4 sm:px-8">
-            {current === "/" && <>{pro && <ProCongrats pro={pro} photo={proPhoto} />}<SiteShortcuts /><HomeNews items={newsItems(notices,archive,events,posts)} /></>}
+            {current === "/" && <><RegistrationSpotlight />{pro && <ProCongrats pro={pro} photo={proPhoto} />}<SiteShortcuts /><HomeNews items={newsItems(notices,archive,events,posts)} /></>}
             <div className="gt-schedule-block">
-              <EventBrowser events={events} serverToday={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date())} />
+              <EventBrowser events={events} serverToday={bangkokNow()} />
             </div>
             <div className="mt-8"><PosterArchive events={archive} home compactOnMobile preview={current === "/"} /></div>
             {current === "/" && <SubmitResultsBanner className="my-5" />}

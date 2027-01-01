@@ -5,25 +5,26 @@ import { Shell } from "../tournaments/[id]/_ui/chrome";
 import SiteBar from "../tournaments/[id]/_ui/SiteBar";
 import { publicDb } from "../tournaments/[id]/_ui/data";
 import { thaiDate } from "@/lib/division-display";
+import { bangkokNow, beforeOpening, openTimeText } from "@/lib/open-time.mjs";
 
 export const revalidate = 30;
 export const metadata: Metadata = { title: "สมัครแข่งขัน" };
 
 type Row = { id: string; title: string; event_date: string | null; poster_url: string | null; venue: string | null;
-  registration_mode: string | null; registration_open_date: string | null; registration_close_date: string | null };
+  registration_mode: string | null; registration_open_date: string | null; registration_open_time?: string | null; registration_close_date: string | null };
 
 // "สมัครแข่งขัน" on the home page: events taking entries now → each event's sign-up page.
 export default async function RegisterIndex() {
   const db = publicDb();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+  const now = bangkokNow(), today = now.slice(0, 10);
   let rows: Row[] = [];
   if (db) {
     const { data } = await db.from("gt_tournaments")
-      .select("id,title,event_date,poster_url,venue,registration_mode,registration_open_date,registration_close_date")
+      .select("id,title,event_date,poster_url,venue,registration_mode,registration_open_date,registration_open_time,registration_close_date")
       .eq("published", true).in("registration_mode", ["web", "external"]).order("event_date", { ascending: true }).limit(50);
     rows = ((data ?? []) as Row[]).filter((r) => (!r.event_date || r.event_date >= today) && (!r.registration_close_date || r.registration_close_date >= today));
   }
-  const status = (r: Row) => (r.registration_open_date && today < r.registration_open_date ? `เปิดรับสมัคร ${thaiDate(r.registration_open_date, "short")}` : r.registration_close_date ? `ปิดรับสมัคร ${thaiDate(r.registration_close_date)}` : "เปิดรับสมัคร");
+  const status = (r: Row) => (beforeOpening(r.registration_open_date, r.registration_open_time, now) ? `เปิดรับสมัคร ${thaiDate(r.registration_open_date, "short")}${openTimeText(r.registration_open_time)}` : r.registration_close_date ? `ปิดรับสมัคร ${thaiDate(r.registration_close_date)}` : "เปิดรับสมัคร");
 
   return (
     <Shell wide>
@@ -36,7 +37,7 @@ export default async function RegisterIndex() {
             {rows.map((r) => (
               <li key={r.id}>
                 <Link href={`/tournaments/${r.id}/register`} className="gt-card gt-row flex h-full flex-col overflow-hidden">
-                  <div className="relative h-56 bg-[#0a2f6e]">
+                  <div className="relative h-56 shrink-0 overflow-hidden bg-[#0a2f6e]">
                     {r.poster_url ? (
                       <>
                         <img src={r.poster_url} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-md" />

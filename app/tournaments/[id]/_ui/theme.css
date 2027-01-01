@@ -151,7 +151,7 @@
 }
 .gt-dash { background: var(--gt-dash-hero); }
 .gt-dash-glow { opacity: var(--gt-dash-glow-op); mix-blend-mode: var(--gt-dash-glow-blend); }
-.gt-dash-panel { background: var(--gt-dash-panel); border: 1px solid var(--gt-dash-panel-line); border-radius: 14px; box-shadow: var(--gt-dash-shadow); backdrop-filter: blur(6px); }
+.gt-dash-panel { background: var(--gt-dash-panel); border: 1px solid var(--gt-dash-panel-line); border-radius: 14px; box-shadow: var(--gt-dash-shadow); }
 .gt-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 4.6rem; border-radius: 999px; padding: .15rem .7rem; font-weight: 600; font-size: .85rem; border: 1px solid; white-space: nowrap; }
 .gt-chip[data-tone="open"], .gt-chip[data-tone="none"] { background: var(--gt-chip-open-bg); color: var(--gt-chip-open-ink); border-color: var(--gt-chip-open-line); }
 .gt-chip[data-tone="near"] { background: var(--gt-chip-near-bg); color: var(--gt-chip-near-ink); border-color: var(--gt-chip-near-line); }

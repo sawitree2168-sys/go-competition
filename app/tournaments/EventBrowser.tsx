@@ -5,12 +5,13 @@ import type { PosterChoice } from "@/lib/tournament-posters";
 import EventOrganizer from "@/components/EventOrganizer";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { useBangkokNow } from "@/components/useBangkokNow";
 import { STATUS_LABEL, eventStatus, thaiYear } from "@/lib/event-list.mjs";
 import { thaiDate } from "@/lib/division-display";
 
 export type EventCard = {
   id: string; title: string; event_date: string | null; poster: PosterChoice; venue: string | null;
-  registration_open_date: string | null; registration_close_date: string | null; registration_mode: string | null; kinds: string; href?: string; archived?: boolean; inArchive?: boolean;
+  registration_open_date: string | null; registration_open_time?: string | null; registration_close_date: string | null; registration_mode: string | null; kinds: string; href?: string; archived?: boolean; inArchive?: boolean;
 };
 type Filter = "all" | "open" | "live" | "finished";
 type Status = ReturnType<typeof eventStatus>;
@@ -24,7 +25,6 @@ const CHIP: Record<Status, string> = {
   upcoming: "bg-[var(--gt-cta-soft)] text-[var(--gt-cta)]", closed: "bg-[var(--gt-gold-soft)] text-[var(--gt-gold-ink)]", tba: "bg-[var(--gt-surface-2)] text-[var(--gt-muted)]",
 };
 
-const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const noop = () => () => {};
 const urlStatus = () => new URLSearchParams(window.location.search).get("status");
 
@@ -33,7 +33,7 @@ const PinIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4
 
 export default function EventBrowser({ events, serverToday }: { events: EventCard[]; serverToday: string }) {
   // Server date first (no flash), then the visitor's clock in case the cached page is from yesterday.
-  const day = useSyncExternalStore(noop, today, () => serverToday);
+  const day = useBangkokNow(serverToday);
   const fromUrl = useSyncExternalStore(noop, urlStatus, () => null);
   const [picked, setPicked] = useState<Filter | null>(null);
   const filter: Filter = picked ?? (FILTERS.some((f) => f.id === fromUrl) ? (fromUrl as Filter) : "all");

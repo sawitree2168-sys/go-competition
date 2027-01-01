@@ -1,11 +1,13 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- local previews and signed storage URLs */
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { RANK_OPTIONS, applyErrorMessage, registrationWindow, staffErrorMessage } from "@/lib/competition-day.mjs";
 import { thaiDate } from "@/lib/division-display";
+import { useBangkokNow } from "@/components/useBangkokNow";
+import { openTimeText } from "@/lib/open-time.mjs";
 import PhotoCropper from "./PhotoCropper";
 import { DEFAULT_AVATAR } from "./MatchCard";
 
@@ -19,6 +21,8 @@ type Application = {
   fee?: number | null; slip_path?: string | null; slip_mime?: string | null; reference?: string;
   /** 0 = has a seat; 1, 2, 3 … = สำรอง number. */
   reserve?: number;
+  /** Price parts, and the other entries paid with the same transfer (institution, or both friendship divisions). */
+  system_fee?: number | null; pair_discount?: number | null; batch?: string | null; batch_by?: string | null; batch_count?: number | null; batch_total?: number | null;
 };
 
 const ageFrom = (birth: string | null | undefined) => {
@@ -32,8 +36,6 @@ const PENDING_BUCKET = "gt-application-photos";
 const SLIP_BUCKET = "gt-payment-slips";
 const AVATAR_BUCKET = "gt-athlete-avatars";
 
-const bangkokToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
-const noop = () => () => {};
 
 const STEPS = [
   { n: 1, title: "กรอกข้อมูล", short: "กรอกข้อมูล", body: "กรอกชื่อ-นามสกุล ระดับฝีมือ และชมรม / สังกัด" },
@@ -56,7 +58,7 @@ const InfoIcon = () => (
 
 export default function RegisterPanel(props: {
   tournamentId: string; divisionId: string; divisionLabel: string;
-  mode: Mode; url: string | null; openDate: string | null; closeDate: string | null;
+  mode: Mode; url: string | null; openDate: string | null; openTime?: string | null; closeDate: string | null;
 }) {
   return (
     <div className="mt-5 space-y-4">
@@ -109,14 +111,14 @@ function StepsCard() {
 
 function ApplyArea(props: Parameters<typeof RegisterPanel>[0]) {
   const { mode, url, openDate, closeDate } = props;
-  const today = useSyncExternalStore(noop, bangkokToday, () => null);
-  const win = today ? registrationWindow(openDate, closeDate, today) : "open";
+  const now = useBangkokNow();
+  const win = now ? registrationWindow(openDate, closeDate, now, props.openTime) : "open";
 
   if (mode !== "web" || win !== "open") {
     const msg = mode === "external"
       ? { title: "งานนี้รับสมัครผ่านช่องทางของผู้จัด", body: url ? "กดปุ่มด้านล่างเพื่อไปยังแบบฟอร์มสมัคร" : "ดูช่องทางสมัครได้ที่รายละเอียดงาน หรือติดต่อผู้จัด" }
       : mode === "closed" ? { title: "ปิดรับสมัครแล้ว", body: "ติดต่อผู้จัดหากมีข้อสงสัย" }
-      : win === "not_yet" ? { title: "ยังไม่เปิดรับสมัคร", body: `เปิดรับสมัคร ${thaiDate(openDate) ?? openDate}` }
+      : win === "not_yet" ? { title: "ยังไม่เปิดรับสมัคร", body: `เปิดรับสมัคร ${thaiDate(openDate) ?? openDate}${openTimeText(props.openTime)}` }
       : { title: "ปิดรับสมัครแล้ว", body: `ปิดรับสมัครเมื่อ ${thaiDate(closeDate) ?? closeDate}` };
     return (
       <section className="gt-card space-y-3 p-4">
@@ -307,10 +309,18 @@ export function OrganizerQueue({ tournamentId, divisionId, bare }: { tournamentI
   if (!rows) return null;
   const pending = rows.filter((r) => r.status === "pending");
   const decided = rows.filter((r) => r.status !== "pending");
+  /** Entries paid with one transfer: how many are still waiting and have a seat. */
+  const waiting = (batch: string) => pending.filter((x) => x.batch === batch && (x.reserve ?? 0) === 0);
 
-  const decide = async (r: Application, approve: boolean) => {
+  const decideAll = async (batch: string) => {
+    const list = waiting(batch);
+    if (!window.confirm(`อนุมัติ ${list.length} รายการที่จ่ายด้วยสลิปใบนี้?`)) return;
+    for (const r of list) if (!(await decide(r, true))) return;
+  };
+  const decide = async (r: Application, approve: boolean): Promise<boolean> => {
     const db = staffDb();
-    if (!db) return;
+    if (!db) return false;
+    let ok = true;
     setBusyId(r.id); setError("");
     try {
       if (approve && r.photo_path) {
@@ -321,14 +331,16 @@ export function OrganizerQueue({ tournamentId, divisionId, bare }: { tournamentI
         if (up.error && !/exist|duplicate/i.test(up.error.message)) throw new Error("PHOTO_COPY");
       }
       const { error: err } = await db.rpc("gt_staff_decide_application_v1", { p_id: r.id, p_approve: approve });
-      if (err) setError(staffErrorMessage(err.message));
+      if (err) { ok = false; setError(staffErrorMessage(err.message)); }
       else if (r.photo_path) await db.storage.from(PENDING_BUCKET).remove([r.photo_path]);
     } catch (e) {
+      ok = false;
       setError(e instanceof Error && e.message === "PHOTO_COPY" ? "คัดลอกรูปไม่สำเร็จ กรุณาลองอีกครั้ง" : staffErrorMessage(String(e)));
     } finally {
       setBusyId("");
       await load();
     }
+    return ok;
   };
 
   return (
@@ -380,9 +392,19 @@ export function OrganizerQueue({ tournamentId, divisionId, bare }: { tournamentI
                     {r.mode && (Number(r.fee) > 0 ? (
                       <p className="text-sm">ค่าสมัคร {Number(r.fee).toLocaleString("th-TH")} บาท · {r.slip_path
                         ? <button type="button" onClick={() => openSlip(r)} className="font-semibold text-[var(--gt-cta)] underline">ดูสลิป</button>
-                        : <span className="text-[var(--gt-bad)]">ไม่มีสลิป</span>}</p>
+                        : <span className="text-[var(--gt-bad)]">ไม่มีสลิป</span>}
+                        {(Number(r.system_fee) > 0 || Number(r.pair_discount) > 0) && <span className="block text-[var(--gt-muted)]">{[Number(r.system_fee) > 0 && `รวมค่าดูแลระบบ ${Number(r.system_fee)} บาท`, Number(r.pair_discount) > 0 && `หักส่วนลดเฟรนชิพ ${Number(r.pair_discount)} บาทแล้ว`].filter(Boolean).join(" · ")}</span>}</p>
                     ) : <p className="text-sm text-[var(--gt-muted)]">ไม่มีค่าสมัคร</p>)}
                   </div>
+                  {r.batch && (
+                    <div className="w-full rounded-xl border-2 border-[#e3c477] bg-[#fffaf0] px-3 py-2 text-[#0b1f45]">
+                      <p><b>สลิปใบเดียว จ่าย {r.batch_count} รายการ</b> · โดย {r.batch_by}</p>
+                      <p>ยอดในสลิปต้องเป็น <b className="text-xl text-[#0b4fb3]">{Number(r.batch_total).toLocaleString("th-TH")} บาท</b></p>
+                      {!divisionId && waiting(r.batch).length > 1 && waiting(r.batch)[0].id === r.id && (
+                        <button type="button" disabled={!!busyId} onClick={() => void decideAll(r.batch!)} className="gt-cta-btn mt-2 min-h-11 w-full px-4 text-sm disabled:opacity-60 sm:w-auto">อนุมัติทั้ง {waiting(r.batch).length} รายการของสลิปนี้</button>
+                      )}
+                    </div>
+                  )}
                   {(r.reserve ?? 0) > 0
                     ? <span className="rounded-full bg-[var(--gt-warn-soft)] px-2.5 py-0.5 text-sm font-bold text-[var(--gt-warn)]">สำรองที่ {r.reserve}</span>
                     : <span className="gt-pill-gold hidden px-2.5 py-0.5 text-xs font-semibold sm:inline">รอตรวจสอบ</span>}

@@ -5,11 +5,15 @@ import type { LiveStatusData } from "@/components/LiveMatchStatus";
 /** Seconds a public read may be served from cache. Results and entrant syncs appear within this window. */
 export const PUBLIC_CACHE_SECONDS = 30;
 
+/** One line of the day's schedule (gt_tournaments.schedule_items). */
+export type ScheduleItem = { title: string; time: string; rounds?: string | null; award?: string | null; note?: string | null;
+  /** เวลาทุกรอบ · rest = พักกลางวัน / พักการแข่งขัน */
+  slots?: { label: string; time: string; rest?: boolean }[] | null };
 export type EventInfo = {
   id: string; title: string; event_date: string | null; poster_url: string | null;
   /** bye rule for SOS: "none" (default) or "own_score" */
   bye_sos_mode?: string | null;
-  registration_open_date: string | null; registration_close_date: string | null;
+  registration_open_date: string | null; registration_open_time?: string | null; registration_close_date: string | null; schedule_items?: ScheduleItem[] | null;
   /** How the event takes entries: this site's form, an outside form (e.g. Google Form), or not at all. */
   registration_mode?: "web" | "external" | "closed" | null; registration_url?: string | null; venue?: string | null;
 };
@@ -89,7 +93,7 @@ export async function loadEventPage(db: SupabaseClient | null, id: string) {
   if (!db) return empty;
   try {
     const [ev, dv, en] = await Promise.all([
-      db.from("gt_tournaments").select("id,title,event_date,poster_url,registration_open_date,registration_close_date,registration_mode,registration_url,venue,bye_sos_mode")
+      db.from("gt_tournaments").select("id,title,event_date,poster_url,registration_open_date,registration_open_time,registration_close_date,schedule_items,registration_mode,registration_url,venue,bye_sos_mode")
         .eq("id", id).eq("published", true).maybeSingle(),
       db.from("gt_divisions").select("id,name,seats_limit,entry_fee_thb,friendship_board_size,total_rounds").eq("tournament_id", id),
       db.from("gt_public_entrants").select("source_row,title,full_name,institution,division_name,payment_status")

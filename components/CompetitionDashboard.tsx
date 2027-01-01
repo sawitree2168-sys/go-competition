@@ -1,5 +1,6 @@
 "use client";
 import EventNavigation from "./EventNavigation";
+import EventSchedule from "./EventSchedule";
 /* eslint-disable @next/next/no-img-element -- existing public poster and decorative artwork */
 import Link from "next/link";
 import { EVENT_BANNERS } from "@/lib/event-banners";
@@ -93,17 +94,6 @@ function useDashboardLive(divisions: DashboardDivision[], until: string | null) 
     } finally { startTransition(() => router.refresh()); }
   };
   return { pending, checkedAt, offline, notice, refresh };
-}
-
-export function EventSchedule({ event }: { event: EventInfo }) {
-  const zeer = /zeer.*kyu.*war.*2026/i.test(event.title);
-  return <section className="cd-panel" id="schedule"><PanelTitle title="ตารางเวลาและมอบรางวัล" />
-    {zeer ? <div className="cd-schedule"><p className="cd-subtle">{thaiDate(event.event_date)} · แต่ละรุ่นแข่งแยกกัน</p>
-      <div><strong>Friendship 9×9</strong><span>08:30–11:20 น. · 6 รอบ</span><b>มอบรางวัล 11:45 น.</b></div>
-      <div><strong>Friendship 13×13</strong><span>เริ่ม 14:00 น. · 5 รอบ</span><b>มอบรางวัล 16:40 น.</b></div>
-      <div><strong>รุ่น Kyu</strong><span>เริ่ม 08:30 น. ตามตารางแต่ละรุ่น</span><b>มอบรางวัล 18:00 น.</b></div>
-    </div> : <p className="cd-message">รอผู้จัดประกาศตารางเวลาแข่งขันและมอบรางวัล</p>}
-  </section>;
 }
 
 function CompetitionWorkspace({ row, event, entrants, active, selectTab }: { row: DashboardDivision; event: EventInfo; entrants: Entrant[]; active: Tab; selectTab: (t: Tab) => void }) {
