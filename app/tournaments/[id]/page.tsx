@@ -51,8 +51,8 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
   const [{ event, divisions, entrants }, pol, refund, liveStatus, prizeBoard] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
-    db ? db.from("gt_tournaments").select("full_refund_through_date,refund_policy_text").eq("id", id).maybeSingle()
-      .then((r) => (r.error ? null : (r.data as { full_refund_through_date: string | null; refund_policy_text: string | null } | null)), () => null) : null,
+    db ? db.from("gt_tournaments").select("full_refund_through_date,refund_policy_text,pool_policy_text").eq("id", id).maybeSingle()
+      .then((r) => (r.error ? null : (r.data as { full_refund_through_date: string | null; refund_policy_text: string | null; pool_policy_text: string | null } | null)), () => null) : null,
     loadLiveStatus(db, id),
     db ? db.rpc("gt_public_prizes_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as PrizeBoard)), () => null) : null,
   ]);
@@ -205,11 +205,12 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
                 <div className="mt-2"><AllPrizes divisions={prizes} /></div>
               </Accordion>
             )}
-            <Accordion icon="layers" title="เงื่อนไขเปิดสายเพิ่ม">
+            <Accordion icon="layers" title={refund?.pool_policy_text ? "ถ้าคนเยอะ แบ่งเป็น 2 สาย" : "เงื่อนไขเปิดสายเพิ่ม"}>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>แต่ละรุ่นรับตามจำนวนในตาราง เมื่อเต็มแล้ว ผู้สมัครเพิ่มจะอยู่ในรายชื่อสำรองตามลำดับการสมัคร</li>
-                <li>ถ้ามีผู้สมัครสำรองมากพอ ผู้จัดอาจเปิดสายเพิ่ม และจะแจ้งในหน้านี้</li>
+                {!refund?.pool_policy_text && <li>ถ้ามีผู้สมัครสำรองมากพอ ผู้จัดอาจเปิดสายเพิ่ม และจะแจ้งในหน้านี้</li>}
               </ul>
+              {refund?.pool_policy_text && <BulletText text={refund.pool_policy_text} className="mt-2" />}
             </Accordion>
             <Accordion icon="user" title="เงื่อนไขการเลือกรุ่น">
               <ul className="mt-2 list-disc space-y-1 pl-5">
