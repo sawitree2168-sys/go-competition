@@ -9,11 +9,12 @@ import { useEffect, useState } from "react";
 import { OrganizerArea } from "./lock";
 import { isPlatformAdmin, staffDb, useStaff } from "./staff";
 
-export type AreaKey = "overview" | "settings" | "finance" | "prizes" | "payouts" | "receipts" | "certificates" | "referees" | "photos";
+export type AreaKey = "overview" | "registration" | "settings" | "finance" | "prizes" | "payouts" | "receipts" | "certificates" | "referees" | "photos";
 export const OPEN_MENU_EVENT = "gt:organizer-menu";
 
 export const AREA_MENU: { key: AreaKey; label: string; hint: string; icon: string; href: (id: string) => string }[] = [
   { key: "overview", label: "ภาพรวม", hint: "", icon: "", href: (id) => `/organizer/${id}` },
+  { key: "registration", label: "การรับสมัคร", hint: "ตรวจสลิป • คืนเงิน • บัญชีรับเงิน", icon: "📝", href: (id) => `/organizer/${id}/registration` },
   { key: "settings", label: "ตั้งค่างาน", hint: "รุ่นแข่งขัน • รอบ • กติกา", icon: "/organizer-ui/icon-settings.png", href: (id) => `/organizer/${id}/settings` },
   { key: "finance", label: "รายรับ–รายจ่าย", hint: "สรุปยอดและบันทึกรายการ", icon: "/organizer-ui/icon-coins.png", href: (id) => `/organizer/${id}/finance` },
   { key: "prizes", label: "รางวัล / โอนเงิน", hint: "ตรวจรางวัลและสถานะจ่าย", icon: "/organizer-ui/icon-trophy.png", href: (id) => `/organizer/${id}/prizes` },
