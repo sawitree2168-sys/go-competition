@@ -1,7 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- local previews and storage URLs */
 
-import NameNotFound, { IsThisYou, similarNames, type SimilarName } from "@/components/NameNotFound";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
@@ -15,20 +14,22 @@ import {
   RANKS, SCHOOL_LEVELS, ageOn, nameKey, baht, checkStep1, checkStep2, divisionFit, firstStep, phoneDigits, reasonText, slipExt, slipProblem,
 } from "@/lib/register-form.mjs";
 import PhotoCropper from "../_ui/PhotoCropper";
+import DivisionPicker, { divisionTitle, type Div } from "./DivisionPicker";
+import Modal from "./Modal";
+import NameCheck, { ProfileHelp, type Found } from "./NameCheck";
 import { AcademyPicker, Avatar, BirthPicker, Ico, Label, Note, Section, Sheet, inputCls } from "./parts";
 
 type EventProps = {
   id: string; title: string; event_date: string | null; poster_url: string | null; venue: string | null;
   mode: "web" | "external" | "closed"; url: string | null; open: string | null; close: string | null;
 };
-type Div = { id: string; name: string; fee: number | null; seats: number | null };
-type Found = { go_id: string; full_name: string; rank: string | null; photo: string | null; institution: string | null; events: number; wins: number; losses: number };
 type Payment = { bank_name: string; account_name: string; account_number: string; qr_url: string | null };
 /** The event's own sentence comes first; otherwise the rules the organiser set. */
 export type Refund = { text: string | null; policy: Policy | null };
 type Done = { reference: string; name: string; fee: number | null; division: string; reserve: number };
 
 const bangkokToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
+const longDate = (iso: string) => keepDates(new Date(`${iso}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace("พ.ศ. ", "").replace("ที่ ", "ที่\u00a0"));
 const noop = () => () => {};
 const uuid = () => crypto.randomUUID();
 
@@ -45,7 +46,16 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
   const win = today ? registrationWindow(event.open, event.close, today) : "open";
   const fees = divisions.map((d) => d.fee).filter((f): f is number => f !== null);
 
+  const closesIn = event.close && today ? Math.round((Date.parse(event.close) - Date.parse(today)) / 86400000) : null;
+  const closing = event.close && win !== "ended" ? (
+    <section aria-label="วันปิดรับสมัคร" className="mt-3 rounded-2xl border-2 border-[#c62828] bg-[#fff1f1] px-3 py-2.5 text-center text-[#8e1616]">
+      <p className="text-sm font-semibold">ปิดรับสมัคร</p>
+      <p className="text-xl font-bold leading-snug">{longDate(event.close)}</p>
+      <p className="text-sm font-semibold">ถึงเวลา 23.59 น.{win === "open" && closesIn !== null ? ` · ${closesIn === 0 ? "วันนี้วันสุดท้าย" : `เหลืออีก ${closesIn} วัน`}` : ""}</p>
+    </section>
+  ) : null;
   const header = (
+    <div>
     <section className="gt-card flex gap-3 p-3 sm:gap-4 sm:p-4">
       {event.poster_url
         ? <PosterViewer src={event.poster_url} alt={`โปสเตอร์ ${event.title}`} sizes="160px" preload className="h-40 w-28 shrink-0 rounded-xl sm:h-52 sm:w-36" />
@@ -57,9 +67,11 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
         <p className="flex items-start gap-2 text-sm"><Ico name="school" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />สถานที่: {event.venue ?? "รอประกาศ"}</p>
         <p className="flex items-start gap-2 text-sm"><Ico name="trophy" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />แข่งขันแบบเดี่ยว แบ่งตามระดับฝีมือ · {divisions.length} รุ่น</p>
         {fees.length > 0 && <p className="flex items-start gap-2 text-sm"><Ico name="card" className="mt-0.5 h-4 w-4 text-[var(--gt-cta)]" />ค่าสมัคร: {Math.min(...fees) === Math.max(...fees) ? baht(fees[0]) : `${baht(Math.min(...fees))} – ${baht(Math.max(...fees))}`} / คน</p>}
-        {event.close && <p className="text-sm text-[var(--gt-muted)]">ปิดรับสมัคร {keepDates(thaiDate(event.close))}</p>}
+        
       </div>
     </section>
+    {closing}
+    </div>
   );
 
   const waitPay = event.mode === "web" && win === "open" && divisions.length > 0 && !payReady;
@@ -101,6 +113,10 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
 
 function Flow({ event, divisions, today, header, initialDivision, sheetNames, refund }: { event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]>; refund: Refund }) {
   const [tab, setTab] = useState<"new" | "existing">("new");
+  /** ขั้นเช็กชื่อ: false until the person has been looked up (and is either an existing athlete or new). */
+  const [checked, setChecked] = useState(false);
+  const [confirmDiv, setConfirmDiv] = useState(false);
+  const [popup, setPopup] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
   const [done, setDone] = useState<Done | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -115,8 +131,6 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
   const [rank, setRank] = useState(""); const [rankSource, setRankSource] = useState<"self" | "results">("self");
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null); const [photoConsent, setPhotoConsent] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
-  // ชื่อใกล้เคียงกับคนที่มี GO ID แล้ว: ถามก่อนไปขั้นชำระเงิน
-  const [ask, setAsk] = useState<SimilarName[] | null>(null); const [notMe, setNotMe] = useState<string[]>([]);
   // existing athlete
   const [found, setFound] = useState<Found | null>(null);
   // both
@@ -158,7 +172,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
   const onSheet = Boolean(name && division && (sheetNames[division] ?? []).includes(nameKey(name)));
 
   const jumpTop = () => requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  const fail = (codes: string[]) => { setErrors(codes); setStep(firstStep(codes) as 1 | 2); jumpTop(); };
+  const fail = (codes: string[]) => { setErrors(codes); setConfirmDiv(false); setStep(firstStep(codes) as 1 | 2); if (codes.some((c) => ["NAME", "ATHLETE", "MODE"].includes(c))) setChecked(false); jumpTop(); };
   // Items fixed since the last try drop off the list; reasons only the server knows stay until the next try.
   const live = new Set([...checkStep1(form), ...(step === 2 ? checkStep2(form, { fee, paymentReady }) : []), ...(onSheet ? ["SHEET_DUPLICATE"] : [])]);
   const CLIENT = ["SHEET_DUPLICATE", "NAME", "BIRTH", "PHOTO_CONSENT", "ACADEMY", "ATHLETE", "MODE", "RANK", "PHONE", "DIVISION", "SLIP", "ACCEPT", "PAYMENT_NOT_READY"];
@@ -173,13 +187,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
     setBusy(true);
     await loadSeats();
     setBusy(false);
-    if (tab === "new") {
-      setBusy(true);
-      const people = (await similarNames(name)).filter((p) => !notMe.includes(p.go_id));
-      setBusy(false);
-      if (people.length) { setErrors([]); setAsk(people); return; }
-    }
-    setErrors([]); setStep(2); jumpTop();
+    setErrors([]); setConfirmDiv(true);
   };
 
   const submit = async () => {
@@ -217,7 +225,8 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
         if (codes.includes("SLIP_INVALID")) { up.slip = undefined; }
         return fail(codes.length ? codes : ["NETWORK"]);
       }
-      setDone({ reference: data.reference, name: data.name, fee: data.fee ?? null, division: div ? divisionLabel(div.name) : "", reserve: Number(data.reserve) || 0 });
+      setDone({ reference: data.reference, name: data.name, fee: data.fee ?? null, division: div ? divisionTitle(div.name) : "", reserve: Number(data.reserve) || 0 });
+      setPopup(true);
       void loadSeats();
       jumpTop();
     } catch {
@@ -228,19 +237,39 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
   };
 
   const reset = () => {
-    setDone(null); setStep(1); setErrors([]); setFound(null); setFirst(""); setLast(""); setBirth(""); setPhone(""); setSchool(""); setLevel("");
+    setDone(null); setPopup(false); setChecked(false); setTab("new"); setDivision(initialDivision ?? (divisions.length === 1 ? divisions[0].id : "")); setStep(1); setErrors([]); setFound(null); setFirst(""); setLast(""); setBirth(""); setPhone(""); setSchool(""); setLevel("");
     setAcademies([]); setRank(""); setPhoto(null); setPhotoConsent(false); setSlip(null); setAccept(false); uploaded.current = {}; jumpTop();
   };
+
+  const at = !checked ? 1 : step === 1 ? 2 : 3;
 
   if (done) {
     return (
       <div ref={topRef} className="scroll-mt-4 space-y-4 pb-8">
-        {header}
+        {popup && (
+          <Modal label="สมัครสำเร็จแล้ว" onClose={() => setPopup(false)}>
+            <div className={`px-5 pb-4 pt-6 text-center ${done.reserve ? "bg-[var(--gt-warn-soft)]" : "bg-[var(--gt-win-bg)]"}`}>
+              <span className={`mx-auto grid h-20 w-20 place-items-center rounded-full text-white ${done.reserve ? "bg-[var(--gt-warn)]" : "bg-[var(--gt-ok)]"}`}><Ico name="check" className="h-12 w-12" /></span>
+              <h2 className={`mt-3 text-3xl font-bold ${done.reserve ? "text-[var(--gt-warn)]" : "text-[var(--gt-win-ink)]"}`}>{done.reserve ? "รับใบสมัครแล้ว" : "สมัครสำเร็จแล้ว"}</h2>
+              {done.reserve > 0 && <p className="mt-1 text-xl font-bold">คุณเป็นสำรองที่ {done.reserve}</p>}
+            </div>
+            <div className="space-y-3 p-5">
+              <div className="text-center"><p className="text-lg font-bold">{done.name}</p><p className="text-2xl font-bold text-[var(--gt-cta)]">{done.division}</p><p className="mt-1">เลขอ้างอิง <b className="gt-num text-xl tracking-wider">{done.reference}</b></p></div>
+              <ul className="list-disc space-y-1 rounded-2xl bg-[var(--gt-surface-2)] py-3 pl-8 pr-3">
+                <li><b>ไม่ต้องสมัครซ้ำ</b></li>
+                {(done.fee ?? 0) > 0 && <li>ผู้จัดได้รับสลิปแล้ว กำลังรอตรวจ</li>}
+                {done.reserve > 0 && <li>ถ้ามีที่ว่าง ระบบเลื่อนลำดับให้เอง</li>}
+                <li>แคปหน้าจอนี้เก็บไว้</li>
+              </ul>
+              <button type="button" onClick={() => setPopup(false)} className="gt-cta-btn min-h-14 w-full text-xl">รับทราบ</button>
+            </div>
+          </Modal>
+        )}
         <section role="status" className="gt-card overflow-hidden border-2 border-[var(--gt-ok)]">
           <div className="flex items-center gap-3 bg-[var(--gt-win-bg)] px-4 py-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--gt-ok)] text-white"><Ico name="check" className="h-7 w-7" /></span>
             <div>
-              <h2 className="text-xl font-bold text-[var(--gt-win-ink)]">{done.reserve ? `รับสมัครแล้ว · สำรองที่ ${done.reserve}` : "สมัครแข่งขันเรียบร้อย"}</h2>
+              <h2 className="text-xl font-bold text-[var(--gt-win-ink)]">{done.reserve ? `รับสมัครแล้ว · สำรองที่ ${done.reserve}` : "สมัครสำเร็จแล้ว"}</h2>
               <p className="text-[var(--gt-win-ink)]">{(done.fee ?? 0) > 0 ? "รอตรวจสอบการชำระเงิน" : "รอผู้จัดตรวจสอบข้อมูล"}</p>
             </div>
           </div>
@@ -278,11 +307,11 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
     <div ref={topRef} className="scroll-mt-4 space-y-4 pb-8">
       {header}
 
-      <ol className="grid grid-cols-2 gap-2" aria-label="ขั้นตอนการสมัคร">
-        {[{ n: 1, t: "ข้อมูลนักกีฬาและรุ่น" }, { n: 2, t: "ชำระเงินและยืนยัน" }].map((s) => (
-          <li key={s.n} aria-current={step === s.n ? "step" : undefined}
-            className={`flex min-h-12 items-center gap-2 rounded-2xl px-3 text-[15px] font-semibold ${step === s.n ? "bg-[var(--gt-cta)] text-white" : "bg-[var(--gt-surface)] text-[var(--gt-muted)] ring-1 ring-[var(--gt-line)]"}`}>
-            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm ${step === s.n ? "bg-white text-[var(--gt-cta)]" : "bg-[var(--gt-surface-2)]"}`}>{step > s.n ? "✓" : s.n}</span>{s.t}
+      <ol className="grid grid-cols-3 gap-1.5" aria-label="ขั้นตอนการสมัคร">
+        {[{ n: 1, t: "เช็กชื่อ" }, { n: 2, t: "กรอกข้อมูล" }, { n: 3, t: "ชำระเงิน" }].map((s) => (
+          <li key={s.n} aria-current={at === s.n ? "step" : undefined}
+            className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl px-1.5 text-sm font-semibold ${at === s.n ? "bg-[var(--gt-cta)] text-white" : "bg-[var(--gt-surface)] text-[var(--gt-muted)] ring-1 ring-[var(--gt-line)]"}`}>
+            <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm ${at === s.n ? "bg-white text-[var(--gt-cta)]" : "bg-[var(--gt-surface-2)]"}`}>{at > s.n ? "✓" : s.n}</span>{s.t}
           </li>
         ))}
       </ol>
@@ -298,14 +327,19 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
         </div>
       )}
 
-      {step === 1 ? (
+      {!checked ? (
+        <NameCheck first={firstName} last={lastName} onName={(a, b) => { setFirst(a); setLast(b); }}
+          onExisting={(f) => { setTab("existing"); setFound(f); setRank(f.rank ?? ""); setErrors([]); setChecked(true); jumpTop(); }}
+          onNew={(a, b) => { if (tab === "existing") setRank(""); setTab("new"); setFound(null); setFirst(a); setLast(b); setErrors([]); setChecked(true); jumpTop(); }} />
+      ) : step === 1 ? (
         <>
-          <div role="tablist" aria-label="วิธีสมัคร" className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--gt-line)] bg-[var(--gt-surface)] p-1">
-            {([["new", "สมัครใหม่"], ["existing", "มีข้อมูลแล้ว"]] as const).map(([k, l]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => { setTab(k); setErrors([]); }}
-                className={`min-h-12 rounded-xl text-[17px] font-bold ${tab === k ? "bg-[var(--gt-cta)] text-white shadow" : "text-[var(--gt-ink)]"}`}>{l}</button>
-            ))}
-          </div>
+          <section className="flex items-center gap-3 rounded-2xl border-2 border-[var(--gt-ok)] bg-[var(--gt-win-bg)] p-3">
+            <div className="min-w-0 flex-1 text-[var(--gt-win-ink)]">
+              <p className="text-sm">{tab === "new" ? "สมัครใหม่ในชื่อ" : "มีรายชื่อแล้ว สมัครในชื่อ"}</p>
+              <p className="break-words text-lg font-bold leading-snug">{name}</p>
+            </div>
+            <button type="button" onClick={() => { setChecked(false); setErrors([]); jumpTop(); }} className="gt-outline-btn min-h-11 shrink-0 px-3 text-sm font-semibold">เปลี่ยนชื่อ</button>
+          </section>
 
           {tab === "new" ? (
             <>
@@ -325,10 +359,6 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
                     }} />
                   </div>
                   <div className="min-w-0 flex-1 space-y-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div><Label text="ชื่อ" required htmlFor="fn" /><input id="fn" value={firstName} onChange={(e) => setFirst(e.target.value)} maxLength={60} autoComplete="given-name" className={inputCls} aria-invalid={has("NAME") && !firstName.trim()} /></div>
-                      <div><Label text="นามสกุล" required htmlFor="ln" /><input id="ln" value={lastName} onChange={(e) => setLast(e.target.value)} maxLength={60} autoComplete="family-name" className={inputCls} aria-invalid={has("NAME") && !lastName.trim()} /></div>
-                    </div>
                     <div><Label text="วันเดือนปีเกิด" required /><BirthPicker value={birth} onChange={setBirth} today={today} invalid={has("BIRTH")} /></div>
                     <div>
                       <Label text="เบอร์ติดต่อ" required htmlFor="ph" />
@@ -380,34 +410,26 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
               </Section>
             </>
           ) : (
-            <ExistingAthlete onNew={(n, ids) => { const [a, ...b] = n.split(" "); setTab("new"); setFirst(a); setLast(b.join(" ")); setNotMe(ids); setErrors([]); jumpTop(); }} found={found} onFound={(f) => { setFound(f); setRank(f?.rank ?? ""); setErrors([]); }}
-              rank={effRank} setRank={setRank} phone={phone} setPhone={setPhone} errors={shown} />
+            found && <ExistingAthlete found={found} rank={effRank} setRank={setRank} phone={phone} setPhone={setPhone} errors={shown} />
           )}
 
-          <Section icon="trophy" title="เลือกรุ่นแข่งขัน">
-            <div>
-              <Label text="รุ่นแข่งขัน" required htmlFor="dv" />
-              <select id="dv" value={division} onChange={(e) => setDivision(e.target.value)} className={inputCls} aria-invalid={has("DIVISION") || has("FULL")}>
-                <option value="">เลือกรุ่นแข่งขัน</option>
-                {divisions.map((d) => {
-                  const left = seatsLeft?.[d.id];
-                  return <option key={d.id} value={d.id}>{divisionLabel(d.name)}{d.fee !== null ? ` · ${baht(d.fee)}` : ""}{left === undefined ? "" : left <= 0 ? ` · สำรองที่ ${1 - left}` : ` · เหลือ ${left} ที่`}</option>;
-                })}
-              </select>
-            </div>
-            {div && seatsLeft?.[div.id] !== undefined && (seatsLeft[div.id] <= 0
-              ? <Note tone="warn">รุ่นนี้เต็มแล้ว · สมัครได้เป็น “สำรองที่ {1 - seatsLeft[div.id]}” ถ้ามีคนถอนตัว ระบบเลื่อนลำดับให้เอง</Note>
-              : <Note tone={seatsLeft[div.id] <= 3 ? "warn" : "ok"}>รุ่นนี้เหลือ {seatsLeft[div.id]} ที่ จาก {div.seats} ที่</Note>)}
-            {div && effRank && fit === "out" && <Note tone="warn">ระดับ {effRank} ไม่อยู่ในช่วงของรุ่น {divisionLabel(div.name)} · ส่งได้ แต่ผู้จัดจะตรวจสอบก่อนอนุมัติ</Note>}
-            {div && effRank && fit === "fit" && <Note tone="ok">ระดับ {effRank} ตรงกับรุ่นนี้</Note>}
-            <Note>ข้อมูลระดับฝีมือปรับตามเกณฑ์ที่ผู้จัดกำหนด · ไม่แน่ใจรุ่น? <Link href="/kyu-check" target="_blank" className="font-semibold underline">เช็ครุ่นที่ควรแข่ง</Link></Note>
-          </Section>
+          <DivisionPicker divisions={divisions} value={division} onChange={setDivision} rank={effRank} seatsLeft={seatsLeft} invalid={has("DIVISION")} />
 
-          {ask && tab === "new" && <IsThisYou key={name} name={name} people={ask}
-            onYes={async (p) => { const f = await foundByGoId(p); setAsk(null); if (!f) return fail(["NETWORK"]); setTab("existing"); setFound(f); setRank(rank || f.rank || ""); jumpTop(); }}
-            onNone={(ids) => { setNotMe((x) => [...x, ...ids]); setAsk(null); setErrors([]); setStep(2); jumpTop(); }} />}
+          {confirmDiv && div && (
+            <Modal label="ยืนยันรุ่นแข่งขัน" onClose={() => setConfirmDiv(false)}>
+              <div className="space-y-3 p-5 text-center">
+                <p className="text-lg font-semibold">ตรวจรุ่นแข่งขันอีกครั้ง</p>
+                <p className="text-[var(--gt-muted)]">{name}{effRank ? ` · ระดับ ${effRank}` : ""}</p>
+                <p className="rounded-2xl border-2 border-[var(--gt-cta)] bg-[var(--gt-cta-soft)] px-3 py-4 text-3xl font-bold text-[var(--gt-cta)]">{divisionTitle(div.name)}</p>
+                {fit === "out" && <p className="rounded-xl bg-[var(--gt-warn-soft)] p-2.5 font-semibold text-[var(--gt-warn)]">รุ่นนี้ไม่ตรงกับระดับ {effRank}</p>}
+                {reserve > 0 && <p className="rounded-xl bg-[var(--gt-warn-soft)] p-2.5 font-semibold text-[var(--gt-warn)]">รุ่นนี้เต็มแล้ว จะเป็นสำรองที่ {reserve}</p>}
+                <button type="button" onClick={() => { setConfirmDiv(false); setStep(2); jumpTop(); }} className="gt-cta-btn min-h-14 w-full text-lg">ถูกต้อง ไปต่อ →</button>
+                <button type="button" onClick={() => setConfirmDiv(false)} className="gt-outline-btn min-h-12 w-full font-semibold">เลือกรุ่นใหม่</button>
+              </div>
+            </Modal>
+          )}
           <button type="button" onClick={() => void next()} disabled={busy} className="gt-cta-btn flex min-h-14 w-full items-center justify-center gap-2 text-lg">
-            {tab === "new" ? "บันทึกและไปชำระเงิน" : "ไปชำระเงิน"} <span aria-hidden="true">→</span>
+            {fee > 0 ? "ไปชำระเงิน" : "ไปขั้นต่อไป"} <span aria-hidden="true">→</span>
           </button>
         </>
       ) : (
@@ -429,66 +451,12 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
 }
 
 /** ข้อมูลของคนที่กด "ใช่ ฉันเอง" (ค้นด้วยชื่อในระบบ แล้วเลือกด้วยรหัส GO) */
-async function foundByGoId(p: SimilarName): Promise<Found | null> {
-  const r = await Promise.resolve(staffDb()?.rpc("gt_register_search_v1", { p_query: p.name })).catch(() => null);
-  return ((r?.data ?? []) as Found[]).find((f) => f.go_id === p.go_id) ?? null;
-}
-
-function ExistingAthlete({ found, onFound, onNew, rank, setRank, phone, setPhone, errors }: {
-  found: Found | null; onFound: (f: Found | null) => void; onNew: (name: string, notMe: string[]) => void; rank: string; setRank: (r: string) => void;
-  phone: string; setPhone: (p: string) => void; errors: string[];
+function ExistingAthlete({ found, rank, setRank, phone, setPhone, errors }: {
+  found: Found; rank: string; setRank: (r: string) => void; phone: string; setPhone: (p: string) => void; errors: string[];
 }) {
-  const [q, setQ] = useState("");
-  const [list, setList] = useState<Found[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [missing, setMissing] = useState("");
-  const pickSimilar = useCallback(async (p: SimilarName) => {
-    const f = await foundByGoId(p);
-    if (f) { setMissing(""); setList([f]); onFound(f); } else setMsg("โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่");
-  }, [onFound]);
-  const search = useCallback(async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    const s = q.trim().replace(/\s+/g, " ");
-    if (s.length < 2) return setMsg("พิมพ์ชื่อจริงเต็ม หรือ ชื่อ-นามสกุล");
-    setBusy(true); setMsg("");
-    const { data, error } = await staffDb()!.rpc("gt_register_search_v1", { p_query: s });
-    setBusy(false);
-    if (error) return setMsg("ค้นหาไม่สำเร็จ กรุณาลองใหม่");
-    const rows = (data ?? []) as Found[];
-    setList(rows);
-    if (rows.length === 1) onFound(rows[0]);
-    setMissing(rows.length ? "" : s);
-  }, [q, onFound]);
   const err = (c: string) => errors.includes(c);
   return (
     <>
-      <Section icon="search" title="ค้นหาข้อมูลนักกีฬา">
-        <form onSubmit={search} className="flex gap-2">
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ชื่อจริง หรือ ชื่อ-นามสกุล" aria-label="ค้นหาชื่อนักกีฬา" className={`${inputCls} min-w-0 flex-1`} aria-invalid={err("ATHLETE")} />
-          <button type="submit" disabled={busy} className="gt-cta-btn min-h-12 shrink-0 px-5 disabled:opacity-60">{busy ? "…" : "ค้นหา"}</button>
-        </form>
-        <Note>ค้นด้วยชื่อจริงเต็มคำ (เช่น ธนวัฒน์) หรือชื่อ-นามสกุล · ข้อมูลส่วนตัวต้องยืนยันตัวตนก่อนดูหรือแก้ไข</Note>
-        {msg && <Note tone="warn">{msg}</Note>}
-        {missing && <NameNotFound name={missing} hint="ลองพิมพ์แค่ชื่อจริง" onYes={pickSimilar} onNew={(ids) => onNew(missing, ids)} onSearchAgain={() => { setMissing(""); setQ(""); document.querySelector<HTMLInputElement>('input[type="search"]')?.focus(); }} />}
-        {list && list.length > 0 && (
-          <div>
-            <p className="mb-2 font-semibold">ผลการค้นหา ({list.length} รายการ)</p>
-            <div role="radiogroup" aria-label="ผลการค้นหา" className="space-y-2">
-              {list.map((f) => (
-                <label key={f.go_id} className={`flex cursor-pointer items-center gap-3 rounded-2xl border px-3 py-2.5 ${found?.go_id === f.go_id ? "border-[var(--gt-cta)] bg-[var(--gt-cta-soft)]" : "border-[var(--gt-line)]"}`}>
-                  <input type="radio" name="who" checked={found?.go_id === f.go_id} onChange={() => onFound(f)} className="h-5 w-5 shrink-0 accent-[var(--gt-cta)]" />
-                  <Avatar src={f.photo} className="h-12 w-12" />
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-bold">{f.full_name}</span>
-                    <span className="block truncate text-sm text-[var(--gt-muted)]">{[f.institution, f.rank].filter(Boolean).join(" • ") || f.go_id}</span></span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
-      </Section>
-
-      {found && (
         <Section icon="person" title="ข้อมูลนักกีฬาที่เลือก">
           <div className="flex items-start gap-3 sm:gap-4">
             <Avatar src={found.photo} className="h-20 w-20 sm:h-24 sm:w-24" />
@@ -497,7 +465,6 @@ function ExistingAthlete({ found, onFound, onNew, rank, setRank, phone, setPhone
               <p className="text-sm">รหัส GO <span className="gt-num font-semibold">{found.go_id}</span></p>
               {found.institution && <p className="flex items-center gap-1.5 text-sm"><Ico name="users" className="h-4 w-4 text-[var(--gt-cta)]" />{found.institution}</p>}
             </div>
-            <Link href="/login" className="gt-outline-btn inline-flex min-h-10 shrink-0 items-center gap-1 px-3 text-sm font-semibold"><Ico name="lock" className="h-4 w-4" />แก้ไขข้อมูล</Link>
           </div>
           <div className="rounded-2xl bg-[var(--gt-surface-2)] p-3">
             <p className="flex items-center gap-1.5 text-sm font-semibold"><Ico name="trophy" className="h-4 w-4 text-[var(--gt-cta)]" />สถิติการแข่งขัน</p>
@@ -515,9 +482,8 @@ function ExistingAthlete({ found, onFound, onNew, rank, setRank, phone, setPhone
               <input id="ph2" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" maxLength={20} placeholder="08x-xxx-xxxx" className={inputCls} aria-invalid={err("PHONE")} />
             </div>
           </div>
-          <Note>แก้ชื่อ รูป โรงเรียน หรือสถาบัน: กด “แก้ไขข้อมูล” แล้วเข้าสู่ระบบด้วยบัญชีนักกีฬา ผู้ปกครอง หรือครูสถาบัน</Note>
+          <ProfileHelp />
         </Section>
-      )}
     </>
   );
 }
@@ -552,7 +518,7 @@ function PayStep(p: {
           <button type="button" onClick={p.onBack} className="gt-outline-btn min-h-10 shrink-0 px-3 text-sm font-semibold">แก้ไข</button>
         </div>
         <dl className="grid gap-1.5 rounded-2xl bg-[var(--gt-surface-2)] p-3 text-[15px]">
-          <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">รุ่นแข่งขัน</dt><dd className="text-right font-semibold">{p.div ? divisionLabel(p.div.name) : "–"}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">รุ่นแข่งขัน</dt><dd className="text-right text-xl font-bold text-[var(--gt-cta)]">{p.div ? divisionTitle(p.div.name) : "–"}</dd></div>
           <div className="flex justify-between gap-3"><dt className="shrink-0 text-[var(--gt-muted)]">รายการ</dt><dd className="text-right font-semibold">{p.event.title}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">ค่าสมัคร</dt><dd className="text-right text-lg font-bold text-[var(--gt-cta)]">{needPay ? baht(p.fee) : "ไม่มีค่าสมัคร"}</dd></div>
         </dl>
