@@ -488,6 +488,17 @@ function ExistingAthlete({ found, rank, setRank, phone, setPhone, errors }: {
   );
 }
 
+/** Parents pay on the same phone, so they cannot scan the screen: save the picture, then open it in the bank's app. */
+async function saveQr(url: string) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("QR");
+    const blob = await r.blob(), href = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = href; a.download = `qr-payment.${slipExt(blob.type)}`; a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 10000);
+  } catch { window.location.assign(url); }
+}
+
 function PayStep(p: {
   refund: Refund; reserve: number;
   event: EventProps; div: Div | null; fee: number; payment: Payment | null | undefined; name: string; photo: string | null; rank: string; inst: string;
@@ -553,7 +564,11 @@ function PayStep(p: {
             <>
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-stretch">
                 {p.payment!.qr_url ? (
-                  <img src={p.payment!.qr_url} alt="QR สำหรับชำระเงิน" className="h-48 w-48 shrink-0 rounded-2xl border border-[var(--gt-line)] bg-white object-contain p-2" />
+                  <div className="w-full max-w-64 shrink-0 space-y-2">
+                    <img src={p.payment!.qr_url} alt="QR สำหรับชำระเงิน" className="h-auto w-full rounded-2xl border border-[var(--gt-line)] bg-white p-2" />
+                    <button type="button" onClick={() => void saveQr(p.payment!.qr_url!)} className="gt-outline-btn min-h-12 w-full font-semibold">บันทึกรูป QR</button>
+                    <p className="text-center text-sm text-[var(--gt-muted)]">บันทึกแล้วเปิดแอปธนาคาร เลือกสแกนจากรูปในเครื่อง</p>
+                  </div>
                 ) : null}
                 <div className="w-full min-w-0 flex-1 space-y-2">
                   <p className="text-sm text-[var(--gt-muted)]">จำนวนเงินที่ต้องชำระ</p>
