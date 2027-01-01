@@ -5,7 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { staffDb } from "@/app/organizer/_lib/staff";
 import { divisionLabel } from "@/lib/division-display";
 import { RANKS, baht, phoneDigits, slipExt, slipProblem } from "@/lib/register-form.mjs";
-import { KIND_LABEL, actionState, applicationStatus, refundLines, requestMoney, requestReason, thaiShort } from "@/lib/application-changes.mjs";
+import { keepDates } from "@/lib/thai-text.mjs";
+import { KIND_LABEL, actionState, reserveRefund, applicationStatus, refundLines, requestMoney, requestReason, thaiShort } from "@/lib/application-changes.mjs";
 import { BirthPicker, Ico, Label, Note, Sheet, inputCls } from "../tournaments/[id]/register/parts";
 
 export type Policy = {
@@ -17,7 +18,7 @@ type Req = { id: string; kind: Kind; status: "pending" | "approved" | "rejected"
 type App = {
   id: string; reference: string; created_at: string; status: "pending" | "approved" | "rejected"; full_name: string; rank: string; club: string | null;
   tournament_id: string; title: string; event_date: string | null; division_id: string; division: string; fee: number | null; paid: boolean;
-  registration: string | null; payment: string | null; policy: Policy | null; refund_percent_today: number;
+  registration: string | null; payment: string | null; policy: Policy | null; refund_percent_today: number; reserve?: number;
   divisions: { id: string; name: string; fee: number | null }[]; requests: Req[];
   /** how this browser may act on it: its own account, or reference + phone */
   access: { kind: "account" } | { kind: "code"; reference: string; phone: string };
@@ -147,10 +148,19 @@ function AppCard({ app, today, onAsk, onChanged }: { app: App; today: string; on
           <p className="text-[17px] font-semibold">{app.full_name}</p>
           <p className="font-semibold text-[var(--gt-cta)]">{divisionLabel(app.division)}</p>
         </div>
+        {app.status === "pending" && (app.reserve ?? 0) > 0 && (
+          <div role="status" className="rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] p-3 text-sm">
+            <p className="font-bold">สำรองที่ {app.reserve} · ยังไม่ได้ที่แข่ง</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              <li>ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง</li>
+              {app.paid && <li>ไม่รอแล้ว หรือไม่ได้ที่แข่ง กด “ถอนตัว” เพื่อรับ<b>เงินคืนเต็มจำนวน</b></li>}
+            </ul>
+          </div>
+        )}
         {active && !pending && (
           <div className="grid grid-cols-3 gap-2">
             {(["withdraw", "swap", "division"] as const).map((k) => {
-              const s = actionState(app.policy, k, today, app.event_date);
+              const s = reserveRefund(app, k) ? { ok: true, why: "" } : actionState(app.policy, k, today, app.event_date);
               return (
                 <button key={k} type="button" disabled={!s.ok} onClick={() => onAsk(k)} title={s.ok ? undefined : s.why}
                   className={`min-h-11 rounded-xl border px-2 text-[15px] font-semibold disabled:opacity-40 ${k === "withdraw" ? "border-[var(--gt-bad)] text-[var(--gt-bad)]" : "border-[var(--gt-line)]"}`}>{KIND_LABEL[k]}</button>
@@ -252,7 +262,7 @@ export function PolicyText({ policy }: { policy: Policy | null }) {
       {policy.allow_withdraw ? <li>ถอนตัวได้{policy.withdraw_until ? `ถึง ${thaiShort(policy.withdraw_until)}` : "จนถึงวันแข่ง"} · {refundLines(policy).join(" · ")}</li> : <li>ไม่เปิดให้ถอนตัว</li>}
       {policy.allow_swap ? <li>เปลี่ยนคนได้{policy.swap_until ? `ถึง ${thaiShort(policy.swap_until)}` : "จนถึงวันแข่ง"}{Number(policy.swap_fee) > 0 ? ` · ค่าธรรมเนียม ${baht(policy.swap_fee)}` : " · ไม่มีค่าธรรมเนียม"}</li> : <li>ไม่เปิดให้เปลี่ยนคน</li>}
       {policy.allow_division ? <li>เปลี่ยนรุ่นได้{policy.division_until ? `ถึง ${thaiShort(policy.division_until)}` : "จนถึงวันแข่ง"}{Number(policy.division_fee) > 0 ? ` · ค่าธรรมเนียม ${baht(policy.division_fee)}` : ""} · รุ่นใหม่แพงกว่าจ่ายส่วนต่าง</li> : <li>ไม่เปิดให้เปลี่ยนรุ่น</li>}
-      {policy.note && <li className="whitespace-pre-line">{policy.note}</li>}
+      {(policy.note ?? "").split("\n").filter((l) => l.trim()).map((l) => <li key={l}>{keepDates(l)}</li>)}
       <li>ทุกคำขอต้องรอผู้จัดอนุมัติ</li>
     </ul>
   );
@@ -319,7 +329,7 @@ function RequestSheet({ app, kind, today, onClose, onDone }: { app: App; kind: K
               <div className="rounded-2xl border border-[var(--gt-line)] p-3 text-center">
                 <p className="text-sm text-[var(--gt-muted)]">{app.paid ? `ขอวันนี้ได้คืน ${money.percent}% ของ ${baht(app.fee)}` : "ยังไม่ได้ชำระเงิน จึงไม่มีเงินคืน"}</p>
                 <p className="gt-num text-3xl font-bold text-[var(--gt-cta)]">{baht(money.refund)}</p>
-                <p className="text-xs text-[var(--gt-muted)]">{refundLines(app.policy).join(" · ")}</p>
+                <p className="text-xs text-[var(--gt-muted)]">{money.percent === 100 && app.status === "pending" && (app.reserve ?? 0) > 0 ? "ผู้สมัครสำรองที่ยังไม่ได้ที่แข่ง ได้เงินคืนเต็มจำนวน" : refundLines(app.policy).join(" · ")}</p>
               </div>
               {money.refund > 0 && (
                 <fieldset className="space-y-3">

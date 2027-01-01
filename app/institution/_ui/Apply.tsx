@@ -9,7 +9,7 @@ import { Steps } from "./views";
 
 type Division = { id: string; name: string; fee: number | null; seats: number | null };
 type OpenEvent = { id: string; title: string; date: string | null; close: string | null; divisions: Division[] };
-type Done = { added: number; skipped: { name: string; why: string }[]; fee: number; title: string; division: string };
+type Done = { added: number; reserve: number; skipped: { name: string; why: string }[]; fee: number; title: string; division: string };
 
 const thDate = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }) : "");
 
@@ -53,7 +53,7 @@ export default function Apply({ ov, apps, canEdit, reload }: { ov: Overview; app
     const { data, error: e } = await staffDb()!.rpc("gt_academy_group_apply_v1", { p_academy: ov.academy.id, p_division: div.id, p_athletes: [...picked] });
     setBusy(false);
     if (e || !data?.ok) { setError(portalError(data?.error)); return; }
-    setDone({ added: data.added, skipped: data.skipped ?? [], fee: (Number(div.fee) || 0) * data.added, title: ev.title, division: div.name });
+    setDone({ added: data.added, skipped: data.skipped ?? [], reserve: Number(data.reserve) || 0, fee: (Number(div.fee) || 0) * data.added, title: ev.title, division: div.name });
     await reload();
     document.getElementById("apply-top")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -70,6 +70,7 @@ export default function Apply({ ov, apps, canEdit, reload }: { ov: Overview; app
             <p className="text-4xl" aria-hidden="true">✅</p>
             <h3 className="text-xl font-bold">ส่งใบสมัคร {done.added} คนแล้ว</h3>
             <p className="text-[var(--gt-muted)]">{done.title} · {done.division}</p>
+            {done.reserve > 0 && <p className="mx-auto max-w-md rounded-xl bg-[var(--gt-warn-soft)] p-3 text-sm">รุ่นนี้เต็มแล้ว · {done.reserve} คนเป็น<b>รายชื่อสำรอง</b> ระบบเลื่อนลำดับขึ้นให้เองเมื่อมีคนถอนตัว</p>}
             {done.skipped.length > 0 && (
               <ul className="mx-auto max-w-md rounded-xl bg-[var(--gt-surface-2)] p-3 text-left text-sm">
                 {done.skipped.map((s) => <li key={s.name}>• {s.name} — {SKIP_REASON[s.why as keyof typeof SKIP_REASON] ?? s.why}</li>)}
@@ -202,7 +203,7 @@ function PayList({ apps }: { apps: Application[] }) {
                 <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
                   <span className="min-w-0 flex-1 basis-40"><span className="font-medium">{a.name}</span> <span className="text-[var(--gt-muted)]">· {a.division}</span></span>
                   <span className="gt-num text-[var(--gt-muted)]">#{a.reference}</span>
-                  <Chip tone={a.status === "approved" ? "win" : a.status === "rejected" ? "loss" : "wait"}>{APPLICATION_STATUS[a.status]}</Chip>
+                  <Chip tone={a.status === "approved" ? "win" : a.status === "rejected" ? "loss" : "wait"}>{a.status === "pending" && (a.reserve ?? 0) > 0 ? `สำรองที่ ${a.reserve}` : APPLICATION_STATUS[a.status]}</Chip>
                   {a.status === "approved" && <Chip tone={a.payment === "verified" || a.payment === "waived" ? "win" : "info"}>{PAYMENT_STATUS[(a.payment ?? "pending") as keyof typeof PAYMENT_STATUS]}</Chip>}
                 </li>
               ))}

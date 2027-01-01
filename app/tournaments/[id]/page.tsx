@@ -9,6 +9,7 @@ import ShareButton from "./_ui/ShareButton";
 import DivisionSeats, { type SeatRow } from "./_ui/DivisionSeats";
 import PosterViewer from "@/components/PosterViewer";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
+import BulletText from "@/components/BulletText";
 import { OpenChatButton } from "@/components/LiveMatchStatus";
 import { loadEventPage, loadLiveStatus, publicDb } from "./_ui/data";
 import { divisionKey, divisionLabel, thaiDate } from "@/lib/division-display";
@@ -206,10 +207,11 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
                 <li>เลือกรุ่นตามระดับฝีมือปัจจุบัน (คิว / ดั้ง) ผู้จัดตรวจระดับก่อนอนุมัติใบสมัคร</li>
                 <li>{policy?.allow_division ? `ขอเปลี่ยนรุ่นได้${policy.division_until ? `ถึง ${thaiShort(policy.division_until)}` : ""} ที่หน้า "สถานะการสมัคร"` : "การเปลี่ยนรุ่นหลังสมัคร ติดต่อผู้จัด"}</li>
               </ul>
+              {policy?.allow_division && policy.note && <BulletText text={policy.note} className="mt-2" />}
             </Accordion>
             <Accordion icon="undo" title="การยกเลิกและคืนเงิน" sub={refundUntil ? `แจ้งก่อน ${thaiShort(refundUntil)} เวลา 23.59 น.` : null}>
-              {policy ? <PolicyText policy={policy} /> : refund?.refund_policy_text
-                ? <p className="mt-2 whitespace-pre-line">{refund.refund_policy_text}</p>
+              {policy && !refund?.refund_policy_text ? <PolicyText policy={policy} /> : refund?.refund_policy_text
+                ? <BulletText text={refund.refund_policy_text} className="mt-2" />
                 : <p className="mt-2 text-[var(--gt-muted)]">ผู้จัดยังไม่ได้ประกาศเงื่อนไข กรุณาติดต่อผู้จัด</p>}
               <Link href="/my-applications" className="mt-3 inline-flex min-h-11 items-center font-semibold text-[var(--gt-cta)] underline">ขอถอนตัว เปลี่ยนคน เปลี่ยนรุ่น →</Link>
             </Accordion>

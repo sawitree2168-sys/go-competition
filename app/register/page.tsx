@@ -23,7 +23,7 @@ export default async function RegisterIndex() {
       .eq("published", true).in("registration_mode", ["web", "external"]).order("event_date", { ascending: true }).limit(50);
     rows = ((data ?? []) as Row[]).filter((r) => (!r.event_date || r.event_date >= today) && (!r.registration_close_date || r.registration_close_date >= today));
   }
-  const status = (r: Row) => (r.registration_open_date && today < r.registration_open_date ? `เปิดรับสมัคร ${thaiDate(r.registration_open_date, "short")}` : r.registration_close_date ? `รับสมัครถึง ${thaiDate(r.registration_close_date, "short")}` : "เปิดรับสมัคร");
+  const status = (r: Row) => (r.registration_open_date && today < r.registration_open_date ? `เปิดรับสมัคร ${thaiDate(r.registration_open_date, "short")}` : r.registration_close_date ? `ปิดรับสมัคร ${thaiDate(r.registration_close_date)}` : "เปิดรับสมัคร");
 
   return (
     <Shell wide>

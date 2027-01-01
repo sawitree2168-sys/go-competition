@@ -23,7 +23,7 @@ export type Overview = {
 };
 export type Application = {
   id: string; name: string; rank: string; athlete_id: string | null; tournament_id: string; title: string; date: string | null;
-  division: string; fee: number | string | null; status: "pending" | "approved" | "rejected"; payment: string | null; created_at: string; reference: string;
+  division: string; fee: number | string | null; status: "pending" | "approved" | "rejected"; payment: string | null; created_at: string; reference: string; reserve?: number;
 };
 export type View = "home" | "results" | "students" | "teachers" | "tracking" | "live" | "awards" | "certificates" | "stats" | "reports" | "apply" | "settings" | "guide";
 
