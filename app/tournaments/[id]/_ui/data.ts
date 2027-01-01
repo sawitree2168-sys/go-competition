@@ -6,7 +6,9 @@ import type { LiveStatusData } from "@/components/LiveMatchStatus";
 export const PUBLIC_CACHE_SECONDS = 30;
 
 /** One line of the day's schedule (gt_tournaments.schedule_items). */
-export type ScheduleItem = { title: string; time: string; rounds?: string | null; award?: string | null };
+export type ScheduleItem = { title: string; time: string; rounds?: string | null; award?: string | null; note?: string | null;
+  /** เวลาทุกรอบ · rest = พักกลางวัน / พักการแข่งขัน */
+  slots?: { label: string; time: string; rest?: boolean }[] | null };
 export type EventInfo = {
   id: string; title: string; event_date: string | null; poster_url: string | null;
   /** bye rule for SOS: "none" (default) or "own_score" */

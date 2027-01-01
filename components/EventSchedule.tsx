@@ -19,12 +19,26 @@ export default function EventSchedule({ event }: { event: Pick<EventInfo, "title
           <p className="mt-1">{thaiDate(event.event_date) ?? "รอประกาศวันแข่งขัน"}{event.venue && <span className="block">{event.venue}</span>}</p>
         </header>
         {items.length ? (
-          <ul className="divide-y-2 divide-[#d5e2f6]">
+          <ul className="divide-y-4 divide-[#0a3b86]">
             {items.map((s) => (
-              <li key={s.title} className="grid gap-x-4 gap-y-2 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
-                <div><p className="text-xl font-bold">{s.title}</p>{s.rounds && <p className="text-[#4c6283]">{s.rounds}</p>}</div>
-                <p className="rounded-xl bg-[#eaf2ff] px-4 py-2 sm:min-w-44"><span className="block text-sm text-[#4c6283]">เวลาแข่ง</span><b className="whitespace-nowrap text-xl text-[#0b4fb3]">{s.time}</b></p>
-                {s.award && <p className="rounded-xl bg-[#fff3cd] px-4 py-2 sm:min-w-44"><span className="block text-sm text-[#6b5312]">มอบรางวัล</span><b className="whitespace-nowrap text-xl">{s.award}</b></p>}
+              <li key={s.title} className="px-4 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <h3 className="text-xl font-bold">{s.title}</h3>
+                  {s.rounds && <span className="whitespace-nowrap rounded-full bg-[#ffe27a] px-3 py-0.5 font-bold">{s.rounds}</span>}
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_13rem] sm:items-center">
+                  {s.slots?.length ? (
+                    <dl className="overflow-hidden rounded-xl border-2 border-[#d5e2f6]">
+                      {s.slots.map((t) => (
+                        <div key={t.label + t.time} className={`flex items-center justify-between gap-3 px-3 py-1.5 ${t.rest ? "bg-[#fff3cd]" : "odd:bg-[#f4f8ff]"}`}>
+                          <dt className={t.rest ? "font-bold" : ""}>{t.label}</dt><dd className="gt-num whitespace-nowrap font-bold text-[#0b3b86]">{t.time} น.</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : <p className="rounded-xl bg-[#eaf2ff] px-4 py-2"><span className="block text-sm text-[#4c6283]">เวลาแข่ง</span><b className="whitespace-nowrap text-xl text-[#0b4fb3]">{s.time}</b></p>}
+                  {s.award && <p className="rounded-xl bg-[#a31515] px-4 py-2.5 text-center text-white"><span className="block text-sm">🏆 พิธีมอบรางวัล</span><b className="whitespace-nowrap text-2xl">{s.award}</b></p>}
+                </div>
+                {s.note && <p className="mt-2 rounded-xl bg-[#eef4ff] px-3 py-2 text-[15px]">{s.note}</p>}
               </li>
             ))}
           </ul>
