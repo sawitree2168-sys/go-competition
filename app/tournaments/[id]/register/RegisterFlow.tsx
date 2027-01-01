@@ -34,7 +34,7 @@ const longDate = (iso: string) => keepDates(new Date(`${iso}T12:00:00+07:00`).to
 const noop = () => () => {};
 const uuid = () => crypto.randomUUID();
 
-export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, prizes }: {
+export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes }: {
   event: EventProps; divisions: Div[]; initialDivision?: string;
   /** Organiser confirmed the payment account (or every division is free). */
   payReady: boolean;
@@ -43,6 +43,8 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
   /** Withdrawal and refund terms, shown before paying. */
   refund: Refund;
   prizes: PrizeDivision[];
+  /** เงื่อนไขแบ่ง 2 สาย: 1 บรรทัด = 1 ข้อ */
+  poolText?: string | null;
 }) {
   const today = useSyncExternalStore(noop, bangkokToday, () => "");
   const win = today ? registrationWindow(event.open, event.close, today) : "open";
@@ -77,6 +79,12 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
       <details className="gt-card mt-3 overflow-hidden">
         <summary className="flex min-h-14 cursor-pointer items-center gap-2.5 px-4 text-lg font-bold"><Ico name="trophy" className="h-6 w-6 text-[var(--gt-cta)]" />รางวัลการแข่งขัน<span className="ml-auto text-sm font-semibold text-[var(--gt-cta)]">แตะดู ▾</span></summary>
         <div className="px-3 pb-3"><AllPrizes divisions={prizes} /></div>
+      </details>
+    )}
+    {poolText && (
+      <details className="gt-card mt-3 overflow-hidden">
+        <summary className="flex min-h-14 cursor-pointer items-center gap-2.5 px-4 text-lg font-bold"><Ico name="doc" className="h-6 w-6 text-[var(--gt-cta)]" />ถ้าคนเยอะ แบ่งเป็น 2 สาย<span className="ml-auto text-sm font-semibold text-[var(--gt-cta)]">แตะดู ▾</span></summary>
+        <div className="px-4 pb-4"><BulletText text={poolText} /></div>
       </details>
     )}
     </div>
