@@ -34,11 +34,13 @@ type Done = { reference: string; name: string; fee: number | null; division: str
 
 const longDate = (iso: string) => keepDates(new Date(`${iso}T12:00:00+07:00`).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" }).replace("พ.ศ. ", "").replace("ที่ ", "ที่\u00a0"));
 /** What the server charges this person: gt_entry_price_v1. */
-type Price = { system: number; discount: number };
+type Price = { system: number; discount: number; conflict?: boolean };
 const friendly = (d: Div) => divisionRange(d.name)?.kind === "friendship";
 const uuid = () => crypto.randomUUID();
 
-export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes, systemFee = 0, friendshipDiscount = 0 }: {
+export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes, systemFee = 0, friendshipDiscount = 0, kyuSingle = false }: {
+  /** รุ่นคิวสมัครได้รุ่นเดียว */
+  kyuSingle?: boolean;
   event: EventProps; divisions: Div[]; initialDivision?: string;
   /** Organiser confirmed the payment account (or every division is free). */
   payReady: boolean;
@@ -83,7 +85,7 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
       </div>
     </section>
     {closing}
-    {systemFee > 0 && fees.length > 0 && <SystemFeeBox entry={Math.min(...fees)} system={systemFee} friendshipDiscount={friendshipDiscount} className="mt-3" />}
+    {systemFee > 0 && fees.length > 0 && <SystemFeeBox entry={Math.min(...fees)} system={systemFee} friendshipDiscount={friendshipDiscount} kyuSingle={kyuSingle} className="mt-3" />}
     {prizes.length > 0 && (
       <details className="gt-card mt-3 overflow-hidden">
         <summary className="flex min-h-14 cursor-pointer items-center gap-2.5 px-4 text-lg font-bold"><Ico name="trophy" className="h-6 w-6 text-[var(--gt-cta)]" />รางวัลการแข่งขัน<span className="ml-auto text-sm font-semibold text-[var(--gt-cta)]">แตะดู ▾</span></summary>
@@ -148,6 +150,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
 
   // new athlete
   const [firstName, setFirst] = useState(""); const [lastName, setLast] = useState("");
@@ -207,7 +210,9 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
   const onSheet = Boolean(name && [division, also?.id].some((id) => id && (sheetNames[id] ?? []).includes(nameKey(name))));
 
   const jumpTop = () => requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  const fail = (codes: string[]) => { setErrors(codes); setConfirmDiv(false); setStep(firstStep(codes) as 1 | 2); if (codes.some((c) => ["NAME", "ATHLETE", "MODE"].includes(c))) setChecked(false); jumpTop(); };
+  /** The reasons sit under the event details, so go to them, not to the top of the page. */
+  const jumpToErrors = () => window.setTimeout(() => (errorRef.current ?? topRef.current)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  const fail = (codes: string[]) => { setErrors(codes); setConfirmDiv(false); setStep(firstStep(codes) as 1 | 2); if (codes.some((c) => ["NAME", "ATHLETE", "MODE"].includes(c))) setChecked(false); jumpToErrors(); };
   // Items fixed since the last try drop off the list; reasons only the server knows stay until the next try.
   const live = new Set([...checkStep1(form), ...(step === 2 ? checkStep2(form, { fee, paymentReady }) : []), ...(onSheet ? ["SHEET_DUPLICATE"] : [])]);
   const CLIENT = ["SHEET_DUPLICATE", "NAME", "BIRTH", "PHOTO_CONSENT", "ACADEMY", "ATHLETE", "MODE", "RANK", "PHONE", "DIVISION", "SLIP", "ACCEPT", "PAYMENT_NOT_READY"];
@@ -226,6 +231,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
       const r = await staffDb()?.rpc("gt_entry_price_v1", { p_division: division, p_also: also?.id ?? null, p_go_id: tab === "existing" ? found?.go_id ?? null : null, p_name: name }).then((x) => x, () => null);
       const p = r && !r.error ? (r.data as Price | null) : null;
       if (!p) { setBusy(false); return fail(["NETWORK"]); }
+      if (p.conflict) { setBusy(false); return fail(["KYU_SINGLE"]); }
       setPrice({ system: Number(p.system), discount: Number(p.discount) });
     }
     setBusy(false);
@@ -361,7 +367,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames, re
       </ol>
 
       {shown.length > 0 && (
-        <div role="alert" className="gt-card flex gap-3 border-2 border-[var(--gt-bad)] p-4">
+        <div ref={errorRef} role="alert" className="gt-card flex scroll-mt-4 gap-3 border-2 border-[var(--gt-bad)] p-4">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--gt-bad)] text-white"><Ico name="x" className="h-6 w-6" /></span>
           <div className="min-w-0">
             <p className="text-lg font-bold text-[var(--gt-bad)]">สมัครไม่สำเร็จ</p>
