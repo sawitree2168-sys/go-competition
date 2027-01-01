@@ -1,3 +1,4 @@
+import { loadSystemFee } from "@/lib/system-fee";
 import { EventSchedule } from "@/components/CompetitionDashboard";
 import EventNavigation from "@/components/EventNavigation";
 import EventOrganizer from "@/components/EventOrganizer";
@@ -56,8 +57,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
       .then((r) => (r.error ? null : (r.data as { full_refund_through_date: string | null; refund_policy_text: string | null; pool_policy_text: string | null } | null)), () => null) : null,
     loadLiveStatus(db, id),
     db ? db.rpc("gt_public_prizes_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as PrizeBoard)), () => null) : null,
-    db ? db.from("gt_tournaments").select("system_fee_thb").eq("id", id).maybeSingle()
-      .then((r) => (r.error ? 0 : Number((r.data as { system_fee_thb: number | null } | null)?.system_fee_thb) || 0), () => 0) : 0,
+    loadSystemFee(db, id),
   ]);
 
   if (!event) {
@@ -200,7 +200,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
           <p className="mt-6 border-t border-[var(--gt-line)] pt-4 text-center text-[var(--gt-muted)]">เลือกดูรุ่นและสมัครเข้าร่วมการแข่งขัน</p>
 
           <DivisionSeats eventId={id} rows={rows} />
-          {systemFee > 0 && paidFees.length > 0 && <SystemFeeBox entry={Math.min(...paidFees)} system={systemFee} className="mt-6" />}
+          {systemFee.system > 0 && paidFees.length > 0 && <SystemFeeBox entry={Math.min(...paidFees)} {...systemFee} className="mt-6" />}
 
           <div className="mt-6"><EventSchedule event={event} /></div>
           {/* Conditions and event info */}

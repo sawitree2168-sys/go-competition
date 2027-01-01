@@ -35,7 +35,7 @@ const longDate = (iso: string) => keepDates(new Date(`${iso}T12:00:00+07:00`).to
 const noop = () => () => {};
 const uuid = () => crypto.randomUUID();
 
-export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes, systemFee = 0 }: {
+export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund, poolText, prizes, systemFee = 0, friendshipDiscount = 0 }: {
   event: EventProps; divisions: Div[]; initialDivision?: string;
   /** Organiser confirmed the payment account (or every division is free). */
   payReady: boolean;
@@ -48,6 +48,8 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
   poolText?: string | null;
   /** ค่าดูแลระบบ: once per person for the event. */
   systemFee?: number;
+  /** ส่วนลดเมื่อสมัครเฟรนชิพครบ 2 รุ่น */
+  friendshipDiscount?: number;
 }) {
   const today = useSyncExternalStore(noop, bangkokToday, () => "");
   const win = today ? registrationWindow(event.open, event.close, today) : "open";
@@ -78,7 +80,7 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
       </div>
     </section>
     {closing}
-    {systemFee > 0 && fees.length > 0 && <SystemFeeBox entry={Math.min(...fees)} system={systemFee} className="mt-3" />}
+    {systemFee > 0 && fees.length > 0 && <SystemFeeBox entry={Math.min(...fees)} system={systemFee} friendshipDiscount={friendshipDiscount} className="mt-3" />}
     {prizes.length > 0 && (
       <details className="gt-card mt-3 overflow-hidden">
         <summary className="flex min-h-14 cursor-pointer items-center gap-2.5 px-4 text-lg font-bold"><Ico name="trophy" className="h-6 w-6 text-[var(--gt-cta)]" />รางวัลการแข่งขัน<span className="ml-auto text-sm font-semibold text-[var(--gt-cta)]">แตะดู ▾</span></summary>
