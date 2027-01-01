@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { staffDb } from "@/app/organizer/_lib/staff";
+import EntryReceiptLink from "@/components/fee/EntryReceiptLink";
 import { APPLICATION_STATUS, PAYMENT_STATUS, SKIP_REASON, amountDue, baht, portalError } from "@/lib/institution-portal.mjs";
 import { Avatar, Chip, Empty, SectionTitle, inputCls, selectCls, type Application, type Overview } from "./bits";
 import { Steps } from "./views";
@@ -204,6 +205,8 @@ function PayList({ apps }: { apps: Application[] }) {
                   <span className="min-w-0 flex-1 basis-40"><span className="font-medium">{a.name}</span> <span className="text-[var(--gt-muted)]">· {a.division}</span></span>
                   <span className="gt-num text-[var(--gt-muted)]">#{a.reference}</span>
                   <Chip tone={a.status === "approved" ? "win" : a.status === "rejected" ? "loss" : "wait"}>{a.status === "pending" && (a.reserve ?? 0) > 0 ? `สำรองที่ ${a.reserve}` : APPLICATION_STATUS[a.status]}</Chip>
+                  {a.self && <Chip tone="info">สมัครเอง</Chip>}
+                  {a.receipt && <EntryReceiptLink receipt={a.receipt} />}
                   {a.status === "approved" && <Chip tone={a.payment === "verified" || a.payment === "waived" ? "win" : "info"}>{PAYMENT_STATUS[(a.payment ?? "pending") as keyof typeof PAYMENT_STATUS]}</Chip>}
                 </li>
               ))}

@@ -19,6 +19,7 @@ import NameEditor from "./NameEditor";
 import IdentityAsk, { type IdentityQuestion } from "./IdentityAsk";
 import { examPasses } from "@/lib/kyu-exams.mjs";
 import { examBadge, loadDanExam } from "@/lib/dan-exam";
+import MyEntries from "./MyEntries";
 import MyNotifications from "./MyNotifications";
 import type { HistoryStats } from "@/lib/central-history";
 import { modesFromAccess } from "@/lib/modes.mjs";
@@ -132,7 +133,7 @@ export default function AccountView() {
     email={displayEmail} institution={me.institution} staff={me.staff}
     academy={Boolean(me.academies || me.role === "teacher")} canResetOthers={canResetOthers}
     usingDefault={Boolean(me.easy?.using_default)} recovery={recovery} signOut={signOut}
-    notifications={<MyNotifications />} athleteHelp={needsAthleteHelp ? <AthleteProfileHelp signedIn /> : null}
+    notifications={<><MyEntries /><MyNotifications /></>} athleteHelp={needsAthleteHelp ? <AthleteProfileHelp signedIn /> : null}
     referee={<>{showReferee && <div id="referee"><RefereeEvents events={me.referee} /></div>}<RefereePayCards /></>}
     pendingOrganizer={me.role === "organizer" && !me.staff}
   />;
@@ -157,6 +158,7 @@ export default function AccountView() {
         </p>
         {displayEmail && <p className="mt-2 text-sm text-[var(--gt-muted)]">{displayEmail}</p>}
       </section>}
+      <MyEntries />
       <MyNotifications />
       {question && question.status !== "open" && <IdentityAsk question={question} />}
       {me.athlete && <NameEditor onSaved={(name) => setMe((m) => (m && typeof m === "object" && m.athlete ? { ...m, name, athlete: { ...m.athlete, name } } : m))} />}

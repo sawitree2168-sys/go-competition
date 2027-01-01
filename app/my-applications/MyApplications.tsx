@@ -6,6 +6,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import { divisionLabel } from "@/lib/division-display";
 import { RANKS, baht, phoneDigits, slipExt, slipProblem } from "@/lib/register-form.mjs";
 import { keepDates } from "@/lib/thai-text.mjs";
+import EntryReceiptLink from "@/components/fee/EntryReceiptLink";
 import { KIND_LABEL, actionState, reserveRefund, applicationStatus, refundLines, requestMoney, requestReason, thaiShort } from "@/lib/application-changes.mjs";
 import { BirthPicker, Ico, Label, Note, Sheet, inputCls } from "../tournaments/[id]/register/parts";
 
@@ -18,7 +19,7 @@ type Req = { id: string; kind: Kind; status: "pending" | "approved" | "rejected"
 type App = {
   id: string; reference: string; created_at: string; status: "pending" | "approved" | "rejected"; full_name: string; rank: string; club: string | null;
   tournament_id: string; title: string; event_date: string | null; division_id: string; division: string; fee: number | null; paid: boolean;
-  registration: string | null; payment: string | null; policy: Policy | null; refund_percent_today: number; reserve?: number;
+  registration: string | null; payment: string | null; policy: Policy | null; refund_percent_today: number; reserve?: number; receipt?: { no: string; code: string } | null;
   divisions: { id: string; name: string; fee: number | null }[]; requests: Req[];
   /** how this browser may act on it: its own account, or reference + phone */
   access: { kind: "account" } | { kind: "code"; reference: string; phone: string };
@@ -157,6 +158,7 @@ function AppCard({ app, today, onAsk, onChanged }: { app: App; today: string; on
             </ul>
           </div>
         )}
+        {app.receipt && <EntryReceiptLink receipt={app.receipt} />}
         {active && !pending && (
           <div className="grid grid-cols-3 gap-2">
             {(["withdraw", "swap", "division"] as const).map((k) => {
