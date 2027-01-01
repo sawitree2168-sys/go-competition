@@ -8,6 +8,7 @@ import { staffDb } from "@/app/organizer/_lib/staff";
 import PosterViewer from "@/components/PosterViewer";
 import { registrationWindow } from "@/lib/competition-day.mjs";
 import { divisionLabel, thaiDate } from "@/lib/division-display";
+import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
 import {
   RANKS, SCHOOL_LEVELS, ageOn, nameKey, baht, checkStep1, checkStep2, divisionFit, firstStep, phoneDigits, reasonText, slipExt, slipProblem,
 } from "@/lib/register-form.mjs";
@@ -21,18 +22,22 @@ type EventProps = {
 type Div = { id: string; name: string; fee: number | null; seats: number | null };
 type Found = { go_id: string; full_name: string; rank: string | null; photo: string | null; institution: string | null; events: number; wins: number; losses: number };
 type Payment = { bank_name: string; account_name: string; account_number: string; qr_url: string | null };
-type Done = { reference: string; name: string; fee: number | null; division: string };
+/** The event's own sentence comes first; otherwise the rules the organiser set. */
+export type Refund = { text: string | null; policy: Policy | null };
+type Done = { reference: string; name: string; fee: number | null; division: string; reserve: number };
 
 const bangkokToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" }).format(new Date());
 const noop = () => () => {};
 const uuid = () => crypto.randomUUID();
 
-export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames }: {
+export default function RegisterFlow({ event, divisions, initialDivision, payReady, sheetNames, refund }: {
   event: EventProps; divisions: Div[]; initialDivision?: string;
   /** Organiser confirmed the payment account (or every division is free). */
   payReady: boolean;
   /** Names already on the organiser's sheet (Google Form), by division id, as nameKey(). */
   sheetNames: Record<string, string[]>;
+  /** Withdrawal and refund terms, shown before paying. */
+  refund: Refund;
 }) {
   const today = useSyncExternalStore(noop, bangkokToday, () => "");
   const win = today ? registrationWindow(event.open, event.close, today) : "open";
@@ -87,12 +92,12 @@ export default function RegisterFlow({ event, divisions, initialDivision, payRea
           <a href={event.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--gt-cta)] underline">สมัครผ่าน Google Form →</a>
         </p>
       )}
-      <Flow event={event} divisions={divisions} today={today} header={header} initialDivision={initialDivision} sheetNames={sheetNames} />
+      <Flow event={event} divisions={divisions} today={today} header={header} initialDivision={initialDivision} sheetNames={sheetNames} refund={refund} />
     </>
   );
 }
 
-function Flow({ event, divisions, today, header, initialDivision, sheetNames }: { event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]> }) {
+function Flow({ event, divisions, today, header, initialDivision, sheetNames, refund }: { event: EventProps; divisions: Div[]; today: string; header: React.ReactNode; initialDivision?: string; sheetNames: Record<string, string[]>; refund: Refund }) {
   const [tab, setTab] = useState<"new" | "existing">("new");
   const [step, setStep] = useState<1 | 2>(1);
   const [done, setDone] = useState<Done | null>(null);
@@ -126,12 +131,21 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
     db.rpc("gt_academy_names_v1").then(({ data }) => setNames(((data ?? []) as unknown[]).map(String)), () => setNames([]));
     db.rpc("gt_event_payment_public_v1", { p_tournament: event.id }).then(({ data }) => setPayment((data as Payment | null) ?? null), () => setPayment(null));
   }, [event.id]);
+  // Seats left by division id (people waiting for the slip check count as taken); 0 = the next entry is สำรอง 1, -1 = สำรอง 2 …
+  const [seatsLeft, setSeatsLeft] = useState<Record<string, number> | null>(null);
+  const loadSeats = useCallback(async () => {
+    const r = await staffDb()?.rpc("gt_event_seats_left_v1", { p_tournament: event.id }).then((x) => x, () => null);
+    setSeatsLeft(r && !r.error ? (r.data as Record<string, number> | null) : null);
+  }, [event.id]);
+  useEffect(() => { queueMicrotask(() => void loadSeats()); }, [loadSeats]);
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
   useEffect(() => () => { if (slip) URL.revokeObjectURL(slip.url); }, [slip]);
 
   const div = divisions.find((d) => d.id === division) ?? null;
   const fee = div?.fee ?? 0;
   const paymentReady = Boolean(payment);
+  /** 0 = there is a seat; 1, 2, 3 … = the reserve number this entry would get now. */
+  const reserve = seatsLeft?.[division] !== undefined && seatsLeft[division] <= 0 ? 1 - seatsLeft[division] : 0;
   const effRank = rank || (tab === "existing" ? found?.rank ?? "" : "");
   const form = { mode: tab, firstName, lastName, birth, phone, rank: effRank, photo: Boolean(photo), photoConsent, academies, goId: found?.go_id, division, slip: Boolean(slip), accept };
   const fit = div ? divisionFit(div.name, effRank) : "unknown";
@@ -153,6 +167,10 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
     const e = checkStep1(form);
     if (onSheet) e.push("SHEET_DUPLICATE");
     if (e.length) return fail(e);
+    // Look again right before the payment step, so people know they will be a reserve before they transfer.
+    setBusy(true);
+    await loadSeats();
+    setBusy(false);
     if (tab === "new") {
       setBusy(true);
       const people = (await similarNames(name)).filter((p) => !notMe.includes(p.go_id));
@@ -197,7 +215,8 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
         if (codes.includes("SLIP_INVALID")) { up.slip = undefined; }
         return fail(codes.length ? codes : ["NETWORK"]);
       }
-      setDone({ reference: data.reference, name: data.name, fee: data.fee ?? null, division: div ? divisionLabel(div.name) : "" });
+      setDone({ reference: data.reference, name: data.name, fee: data.fee ?? null, division: div ? divisionLabel(div.name) : "", reserve: Number(data.reserve) || 0 });
+      void loadSeats();
       jumpTop();
     } catch {
       fail(["NETWORK"]);
@@ -219,7 +238,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
           <div className="flex items-center gap-3 bg-[var(--gt-win-bg)] px-4 py-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[var(--gt-ok)] text-white"><Ico name="check" className="h-7 w-7" /></span>
             <div>
-              <h2 className="text-xl font-bold text-[var(--gt-win-ink)]">สมัครแข่งขันเรียบร้อย</h2>
+              <h2 className="text-xl font-bold text-[var(--gt-win-ink)]">{done.reserve ? `รับสมัครแล้ว · สำรองที่ ${done.reserve}` : "สมัครแข่งขันเรียบร้อย"}</h2>
               <p className="text-[var(--gt-win-ink)]">{(done.fee ?? 0) > 0 ? "รอตรวจสอบการชำระเงิน" : "รอผู้จัดตรวจสอบข้อมูล"}</p>
             </div>
           </div>
@@ -229,6 +248,11 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
             <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">รุ่นแข่งขัน</dt><dd className="text-right font-semibold">{done.division}</dd></div>
             <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">ค่าสมัคร</dt><dd className="text-right font-semibold">{(done.fee ?? 0) > 0 ? `${baht(done.fee)} · แนบสลิปแล้ว` : "ไม่มีค่าสมัคร"}</dd></div>
           </dl>
+          {done.reserve > 0 && (
+            <p className="mx-4 mb-3 rounded-xl border border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] px-3 py-2.5 text-sm">
+              <b>ยังไม่ได้ที่แข่ง</b> เพราะรุ่นนี้เต็มแล้ว · ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง{(done.fee ?? 0) > 0 ? " · ถ้าไม่ได้ที่แข่ง ขอคืนเงินเต็มจำนวนได้ที่หน้าสถานะการสมัคร" : ""}
+            </p>
+          )}
           <p className="mx-4 mb-4 rounded-xl bg-[var(--gt-surface-2)] px-3 py-2.5 text-sm">จดเลขอ้างอิงไว้ใช้ติดต่อผู้จัด · เมื่อผู้จัดอนุมัติแล้ว ชื่อจะขึ้นในรายชื่อนักกีฬาของรุ่น และใบเสร็จจะออกเมื่อผู้จัดยืนยันรับชำระ</p>
           <div className="flex flex-wrap gap-2 px-4 pb-4">
             <Link href={`/tournaments/${event.id}`} className="gt-cta-btn inline-flex min-h-12 flex-1 items-center justify-center px-5">กลับหน้ารายการแข่งขัน</Link>
@@ -355,9 +379,15 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
               <Label text="รุ่นแข่งขัน" required htmlFor="dv" />
               <select id="dv" value={division} onChange={(e) => setDivision(e.target.value)} className={inputCls} aria-invalid={has("DIVISION") || has("FULL")}>
                 <option value="">เลือกรุ่นแข่งขัน</option>
-                {divisions.map((d) => <option key={d.id} value={d.id}>{divisionLabel(d.name)}{d.fee !== null ? ` · ${baht(d.fee)}` : ""}</option>)}
+                {divisions.map((d) => {
+                  const left = seatsLeft?.[d.id];
+                  return <option key={d.id} value={d.id}>{divisionLabel(d.name)}{d.fee !== null ? ` · ${baht(d.fee)}` : ""}{left === undefined ? "" : left <= 0 ? ` · สำรองที่ ${1 - left}` : ` · เหลือ ${left} ที่`}</option>;
+                })}
               </select>
             </div>
+            {div && seatsLeft?.[div.id] !== undefined && (seatsLeft[div.id] <= 0
+              ? <Note tone="warn">รุ่นนี้เต็มแล้ว · สมัครได้เป็น “สำรองที่ {1 - seatsLeft[div.id]}” ถ้ามีคนถอนตัว ระบบเลื่อนลำดับให้เอง</Note>
+              : <Note tone={seatsLeft[div.id] <= 3 ? "warn" : "ok"}>รุ่นนี้เหลือ {seatsLeft[div.id]} ที่ จาก {div.seats} ที่</Note>)}
             {div && effRank && fit === "out" && <Note tone="warn">ระดับ {effRank} ไม่อยู่ในช่วงของรุ่น {divisionLabel(div.name)} · ส่งได้ แต่ผู้จัดจะตรวจสอบก่อนอนุมัติ</Note>}
             {div && effRank && fit === "fit" && <Note tone="ok">ระดับ {effRank} ตรงกับรุ่นนี้</Note>}
             <Note>ข้อมูลระดับฝีมือปรับตามเกณฑ์ที่ผู้จัดกำหนด · ไม่แน่ใจรุ่น? <Link href="/kyu-check" target="_blank" className="font-semibold underline">เช็ครุ่นที่ควรแข่ง</Link></Note>
@@ -373,7 +403,7 @@ function Flow({ event, divisions, today, header, initialDivision, sheetNames }: 
       ) : (
         <PayStep
           event={event} div={div} fee={fee} payment={payment} name={name} photo={shownPhoto} rank={effRank} inst={inst}
-          tab={tab} birth={birth} today={today} phone={phone} school={school} level={level}
+          refund={refund} reserve={reserve} tab={tab} birth={birth} today={today} phone={phone} school={school} level={level}
           slip={slip} setSlip={(f) => setSlip(f ? { file: f, url: URL.createObjectURL(f) } : null)}
           accept={accept} setAccept={setAccept} errors={shown} busy={busy}
           onBack={() => { setStep(1); setErrors([]); jumpTop(); }} onSubmit={submit}
@@ -483,6 +513,7 @@ function ExistingAthlete({ found, onFound, onNew, rank, setRank, phone, setPhone
 }
 
 function PayStep(p: {
+  refund: Refund; reserve: number;
   event: EventProps; div: Div | null; fee: number; payment: Payment | null | undefined; name: string; photo: string | null; rank: string; inst: string;
   tab: "new" | "existing"; birth: string; today: string; phone: string; school: string; level: string;
   slip: { file: File; url: string } | null; setSlip: (f: File | null) => void; accept: boolean; setAccept: (v: boolean) => void;
@@ -512,10 +543,28 @@ function PayStep(p: {
         </div>
         <dl className="grid gap-1.5 rounded-2xl bg-[var(--gt-surface-2)] p-3 text-[15px]">
           <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">รุ่นแข่งขัน</dt><dd className="text-right font-semibold">{p.div ? divisionLabel(p.div.name) : "–"}</dd></div>
-          <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">รายการ</dt><dd className="text-right font-semibold">{p.event.title}</dd></div>
+          <div className="flex justify-between gap-3"><dt className="shrink-0 text-[var(--gt-muted)]">รายการ</dt><dd className="text-right font-semibold">{p.event.title}</dd></div>
           <div className="flex justify-between gap-3"><dt className="text-[var(--gt-muted)]">ค่าสมัคร</dt><dd className="text-right text-lg font-bold text-[var(--gt-cta)]">{needPay ? baht(p.fee) : "ไม่มีค่าสมัคร"}</dd></div>
         </dl>
       </Section>
+
+      {p.reserve > 0 && (
+        <section role="status" className="rounded-2xl border-2 border-[var(--gt-cta)] bg-[var(--gt-cta-soft)] p-4">
+          <h2 className="text-lg font-bold text-[var(--gt-cta)]">รุ่นนี้เต็มแล้ว · คุณจะเป็นสำรองที่ {p.reserve}</h2>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            <li>ถ้ามีคนถอนตัว ระบบเลื่อนลำดับขึ้นให้เอง</li>
+            {needPay && <li><b>ถ้าไม่ได้ที่แข่ง ได้เงินคืนเต็มจำนวน</b> และขอคืนเงินได้ทุกเมื่อ จนกว่าผู้จัดจะยืนยันที่แข่งให้</li>}
+            <li>ดูลำดับล่าสุดได้ที่หน้า “สถานะการสมัคร”</li>
+          </ul>
+        </section>
+      )}
+
+      {needPay && (p.refund.text || p.refund.policy) && (
+        <section aria-labelledby="refund-title" className="rounded-2xl border-2 border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] p-4">
+          <h2 id="refund-title" className="text-lg font-bold text-[var(--gt-warn)]">อ่านก่อนโอนเงิน · เงื่อนไขคืนเงิน</h2>
+          {p.refund.text ? <p className="mt-1 whitespace-pre-line">{p.refund.text}</p> : <PolicyText policy={p.refund.policy} />}
+        </section>
+      )}
 
       {needPay && (
         <Section icon="card" title="ชำระเงิน">
@@ -590,7 +639,7 @@ function PayStep(p: {
 
       <label className="gt-card flex items-start gap-3 p-4">
         <input type="checkbox" checked={p.accept} onChange={(e) => p.setAccept(e.target.checked)} className="mt-0.5 h-6 w-6 shrink-0 accent-[var(--gt-cta)]" aria-invalid={err("ACCEPT")} />
-        <span>ตรวจสอบข้อมูลแล้ว และยอมรับกติกาการแข่งขันของรายการนี้ · <Link href={`/tournaments/${p.event.id}#rules`} target="_blank" className="font-semibold text-[var(--gt-cta)] underline">อ่านกติกา</Link></span>
+        <span>ตรวจสอบข้อมูลแล้ว และยอมรับกติกาการแข่งขัน{needPay && (p.refund.text || p.refund.policy) ? "และเงื่อนไขคืนเงิน" : ""}ของรายการนี้ · <Link href={`/tournaments/${p.event.id}#rules`} target="_blank" className="font-semibold text-[var(--gt-cta)] underline">อ่านกติกา</Link></span>
       </label>
 
       <div className="grid gap-2 sm:grid-cols-[auto_1fr]">

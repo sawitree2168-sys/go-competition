@@ -5,6 +5,7 @@ import { Shell } from "../_ui/chrome";
 import SiteBar from "../_ui/SiteBar";
 import { loadEventPage, publicDb } from "../_ui/data";
 import RegisterFlow from "./RegisterFlow";
+import type { Policy } from "@/app/my-applications/MyApplications";
 import { nameKey } from "@/lib/register-form.mjs";
 import { divisionKey } from "@/lib/division-display";
 
@@ -21,9 +22,12 @@ export default async function RegisterPage({ params, searchParams }: { params: P
   const { id } = await params;
   const { division } = await searchParams;
   const db = publicDb();
-  const [{ event, divisions, entrants }, pay] = await Promise.all([
+  const [{ event, divisions, entrants }, pay, refundText, policy] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_payment_public_v1", { p_tournament: id }).then((r) => (r.error ? null : r.data), () => null) : null,
+    db ? db.from("gt_tournaments").select("refund_policy_text").eq("id", id).maybeSingle()
+      .then((r) => (r.error ? null : (r.data as { refund_policy_text: string | null } | null)?.refund_policy_text ?? null), () => null) : null,
+    db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
   ]);
   const payReady = Boolean(pay) || divisions.every((d) => !d.entry_fee_thb || Number(d.entry_fee_thb) === 0);
   const sheetNames: Record<string, string[]> = {};
@@ -41,7 +45,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
               mode: event.registration_mode ?? "web", url: event.registration_url ?? null,
               open: event.registration_open_date, close: event.registration_close_date }}
             initialDivision={divisions.some((d) => d.id === division) ? division : undefined}
-            payReady={payReady} sheetNames={sheetNames}
+            payReady={payReady} sheetNames={sheetNames} refund={{ text: refundText, policy }}
             divisions={divisions.map((d) => ({ id: d.id, name: d.name, fee: d.entry_fee_thb === null ? null : Number(d.entry_fee_thb), seats: d.seats_limit }))}
           />
         ) : (

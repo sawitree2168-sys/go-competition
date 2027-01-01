@@ -17,6 +17,8 @@ type Application = {
   mode?: "new" | "existing" | null; go_id?: string | null; birth_date?: string | null; phone?: string | null; school?: string | null;
   school_level?: string | null; academies?: string[]; show_in_academy?: boolean | null; rank_source?: "self" | "results" | null;
   fee?: number | null; slip_path?: string | null; slip_mime?: string | null; reference?: string;
+  /** 0 = has a seat; 1, 2, 3 … = สำรอง number. */
+  reserve?: number;
 };
 
 const ageFrom = (birth: string | null | undefined) => {
@@ -344,6 +346,9 @@ export function OrganizerQueue({ tournamentId, divisionId, bare }: { tournamentI
           <span className="gt-pill-gold px-2.5 py-0.5 text-xs font-semibold">{pending.length} รายการ</span>
         </div>
         {error && <p role="alert" className="mt-2 rounded-xl border border-[var(--gt-bad)] px-3 py-2 text-sm text-[var(--gt-bad)]">{error}</p>}
+        {pending.some((r) => (r.reserve ?? 0) > 0) && (
+          <p className="mt-2 rounded-xl bg-[var(--gt-warn-soft)] px-3 py-2 text-sm">คนที่เป็น<b>สำรอง</b>จะเลื่อนขึ้นเองเมื่อมีที่ว่าง แล้วปุ่มอนุมัติจะกดได้ · ถ้าจะคืนเงินสำรอง <b>อย่ากดปฏิเสธ</b> ให้ผู้สมัครกดถอนตัวที่หน้าสถานะการสมัคร ระบบจะเก็บบัญชีรับเงินคืนให้</p>
+        )}
         {pending.length ? (
           <ul className="mt-3 space-y-2">
             {pending.map((r) => {
@@ -378,10 +383,12 @@ export function OrganizerQueue({ tournamentId, divisionId, bare }: { tournamentI
                         : <span className="text-[var(--gt-bad)]">ไม่มีสลิป</span>}</p>
                     ) : <p className="text-sm text-[var(--gt-muted)]">ไม่มีค่าสมัคร</p>)}
                   </div>
-                  <span className="gt-pill-gold hidden px-2.5 py-0.5 text-xs font-semibold sm:inline">รอตรวจสอบ</span>
+                  {(r.reserve ?? 0) > 0
+                    ? <span className="rounded-full bg-[var(--gt-warn-soft)] px-2.5 py-0.5 text-sm font-bold text-[var(--gt-warn)]">สำรองที่ {r.reserve}</span>
+                    : <span className="gt-pill-gold hidden px-2.5 py-0.5 text-xs font-semibold sm:inline">รอตรวจสอบ</span>}
                   <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
                     <button type="button" disabled={!!busyId} onClick={() => decide(r, false)} className="gt-outline-btn min-h-11 px-4 text-sm font-semibold disabled:opacity-60">ปฏิเสธ</button>
-                    <button type="button" disabled={!!busyId} onClick={() => decide(r, true)} className="gt-cta-btn min-h-11 px-5 text-sm disabled:opacity-60">{busyId === r.id ? "กำลังบันทึก…" : "อนุมัติ"}</button>
+                    <button type="button" disabled={!!busyId || (r.reserve ?? 0) > 0} onClick={() => decide(r, true)} className="gt-cta-btn min-h-11 px-5 text-sm disabled:opacity-60">{busyId === r.id ? "กำลังบันทึก…" : (r.reserve ?? 0) > 0 ? "รอที่ว่าง" : "อนุมัติ"}</button>
                   </div>
                 </li>
               );

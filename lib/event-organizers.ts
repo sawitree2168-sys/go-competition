@@ -8,6 +8,7 @@ const BUDDY: EventOrganizer = { id: "buddy-go", name: "BUDDY GO" };
 const key = (title: string) => title.normalize("NFC").replace(/[’‘]/g, "'").replace(/\s+/g, "").toLowerCase();
 const EVENTS = new Map<string, EventOrganizer>([
   ["ZEER GO KYU WAR 2026", TOP_CLASS],
+  ["ZEER GO KYU WAR 2027 GO@LOVE", TOP_CLASS],
   ["ธรรมศาสตร์ โอเพ่น 2026", TOP_CLASS],
   ["Mingle GO Kyu War 2026", TOP_CLASS],
   // Official announcement: thaigo.org, LOTUS’S × BUDDY GO Championship 2026, 15 Nov 2026.
