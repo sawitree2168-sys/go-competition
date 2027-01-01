@@ -13,7 +13,7 @@ import PosterViewer from "@/components/PosterViewer";
 import { PolicyText, type Policy } from "@/app/my-applications/MyApplications";
 import { AllPrizes, hasPrizes, type PrizeBoard } from "@/components/EventPrizes";
 import BulletText from "@/components/BulletText";
-import { OpenChatButton } from "@/components/LiveMatchStatus";
+import LineContact from "@/components/LineContact";
 import { loadEventPage, loadLiveStatus, publicDb } from "./_ui/data";
 import { divisionKey, divisionLabel, thaiDate } from "@/lib/division-display";
 import { seatStatus, seatSummary, registrationWindow } from "@/lib/event-dashboard.mjs";
@@ -171,7 +171,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
         )}
 
         <main className="relative mx-auto max-w-6xl px-3 sm:px-4">
-          <OpenChatButton url={liveStatus?.settings.openchat_url} name={liveStatus?.settings.openchat_name} className="mt-4" />
+          <LineContact openChatUrl={liveStatus?.settings.openchat_url} openChatName={liveStatus?.settings.openchat_name} className="mt-4" />
           {/* Totals */}
           <div className="mt-6 flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-3 text-2xl font-bold">ภาพรวมการสมัคร<span aria-hidden="true" className="h-[3px] w-10 rounded-full bg-[#e9c46a]" /></h2>
@@ -250,7 +250,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
               </div>
             </Accordion>
             <Accordion id="contact" icon="chat" title="ติดต่อผู้จัด และร่วมสนับสนุน">
-              <p className="mt-2 text-[var(--gt-muted)]">รอผู้จัดยืนยันชื่อผู้ติดต่อ เบอร์โทรศัพท์ และ LINE สำหรับงานนี้</p>
+              <LineContact openChatUrl={liveStatus?.settings.openchat_url} openChatName={liveStatus?.settings.openchat_name} className="mt-3" />
             </Accordion>
           </div>
           <span aria-hidden="true" className="pointer-events-none mt-6 flex justify-end">

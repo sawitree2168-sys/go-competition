@@ -4,7 +4,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Shell } from "../_ui/chrome";
 import SiteBar from "../_ui/SiteBar";
-import { loadEventPage, publicDb } from "../_ui/data";
+import { loadEventPage, loadLiveStatus, publicDb } from "../_ui/data";
+import LineContact from "@/components/LineContact";
 import RegisterFlow from "./RegisterFlow";
 import { hasPrizes, type PrizeBoard } from "@/components/EventPrizes";
 import type { Policy } from "@/app/my-applications/MyApplications";
@@ -24,7 +25,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
   const { id } = await params;
   const { division } = await searchParams;
   const db = publicDb();
-  const [{ event, divisions, entrants }, pay, eventText, policy, prizeBoard, systemFee] = await Promise.all([
+  const [{ event, divisions, entrants }, pay, eventText, policy, prizeBoard, systemFee, liveStatus] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_payment_public_v1", { p_tournament: id }).then((r) => (r.error ? null : r.data), () => null) : null,
     db ? db.from("gt_tournaments").select("refund_policy_text,pool_policy_text").eq("id", id).maybeSingle()
@@ -32,6 +33,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
     db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
     db ? db.rpc("gt_public_prizes_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as PrizeBoard)), () => null) : null,
     loadSystemFee(db, id),
+    loadLiveStatus(db, id),
   ]);
   const order = new Map(divisions.map((d, i) => [d.id, i]));
   const prizes = (prizeBoard?.divisions ?? []).filter(hasPrizes).sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
@@ -60,6 +62,12 @@ export default async function RegisterPage({ params, searchParams }: { params: P
             <p className="mt-2 text-sm text-[var(--gt-muted)]">รายการนี้อาจยังไม่เผยแพร่ หรือลิงก์ไม่ถูกต้อง</p>
             <Link href="/register" className="gt-cta-btn mt-5 inline-flex min-h-12 items-center px-5">ดูรายการที่เปิดรับสมัคร</Link>
           </div>
+        )}
+        {event && (
+          <section className="mt-8" aria-label="ติดต่อสอบถาม">
+            <h2 className="text-lg font-bold">มีคำถามเรื่องการสมัคร</h2>
+            <LineContact openChatUrl={liveStatus?.settings.openchat_url} openChatName={liveStatus?.settings.openchat_name} className="mt-2" />
+          </section>
         )}
       </main>
     </Shell>

@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * Poster thumbnail; one tap opens the whole poster full screen.
+ * Rendered on <body>, so no panel it sits in can trap or crop it.
  * Opens fitted to the screen; + / − (or double-tap) zooms, then drag/scroll to read details.
  */
 export default function PosterViewer({ src, alt, sizes, className = "", preload = false }: {
@@ -44,8 +46,8 @@ export default function PosterViewer({ src, alt, sizes, className = "", preload 
         </span>
       </button>
 
-      {open && (
-        <div role="dialog" aria-modal="true" aria-label={alt} className="fixed inset-0 z-[100] flex flex-col bg-[#040c1c]/95 text-white" style={{ height: "100dvh" }}>
+      {open && createPortal(
+        <div role="dialog" aria-modal="true" aria-label={alt} className="fixed inset-0 z-[1000] flex flex-col bg-[#040c1c]/95 text-white" style={{ height: "100dvh" }}>
           <div className="flex items-center justify-between gap-2 px-3 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <div className="flex items-center gap-1.5">
               <button type="button" onClick={() => zoom(-0.5)} disabled={scale <= 1} aria-label="ย่อ" className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-2xl disabled:opacity-40">−</button>
@@ -62,7 +64,8 @@ export default function PosterViewer({ src, alt, sizes, className = "", preload 
             </div>
           </div>
           <p className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 text-center text-xs text-white/70">แตะสองครั้งหรือกด + เพื่อขยาย แล้วเลื่อนดูรายละเอียด</p>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

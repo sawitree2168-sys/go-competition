@@ -23,7 +23,7 @@ export function OpenChatButton({ url, name, className = "" }: { url: string | nu
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className={`${styles.chat} ${className}`} data-export-ignore="true">
       <svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 4c-5 0-9 3-9 7 0 3.500 3 6.300 7 6.900V21l4-3.200c4.100-.6 7-3.300 7-6.800 0-4-4-7-9-7Z" /></svg>
-      <span><b>LINE OpenChat — สอบถามและติดต่อกรรมการ</b>{name && <small>{name}</small>}</span>
+      <span><b>เข้ากลุ่ม LINE OpenChat</b>{name && <small>{name}</small>}</span>
     </a>
   );
 }

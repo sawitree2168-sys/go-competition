@@ -16,6 +16,7 @@
 .message small{display:block;font-size:13px;font-weight:400}
 .time{margin-top:6px!important;font-size:12px;color:#536b8b}
 .chat{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 14px;border:2px solid #067a3a;border-radius:12px;background:#fff;color:#075c2d;text-decoration:none;min-width:0}
+.admin{background:#067a3a;color:#fff}.admin:hover{background:#05662f}
 .box .chat{margin:10px 12px}.only{margin:12px 0}
 .chat svg{flex-shrink:0}.chat span{min-width:0}.chat b{display:block;font-size:15px;font-weight:600;line-height:1.35}.chat small{display:block;font-size:13px;overflow-wrap:anywhere}
 .chat:hover{background:#ecf9f0}.chat:focus-visible{outline:3px solid #db9e16;outline-offset:2px}
