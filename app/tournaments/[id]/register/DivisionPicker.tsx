@@ -2,6 +2,7 @@
 
 import { divisionLabel } from "@/lib/division-display";
 import { baht, divisionFit, divisionRange } from "@/lib/register-form.mjs";
+import { DivisionPrizes, type PrizeDivision } from "@/components/EventPrizes";
 import { Ico, Note, Section } from "./parts";
 
 export type Div = { id: string; name: string; fee: number | null; seats: number | null };
@@ -9,8 +10,8 @@ const plain = (name: string) => divisionLabel(name).replace(/^รุ่น\s*/, 
 export const divisionTitle = (name: string) => `รุ่น ${plain(name)}`;
 
 /** รุ่นแข่งขัน: one big button per division (parents often tapped the wrong line of the old drop-down list). */
-export default function DivisionPicker({ divisions, value, onChange, rank, seatsLeft, invalid }: {
-  divisions: Div[]; value: string; onChange: (id: string) => void; rank: string; seatsLeft: Record<string, number> | null; invalid: boolean;
+export default function DivisionPicker({ divisions, value, onChange, rank, seatsLeft, prizes, invalid }: {
+  divisions: Div[]; value: string; onChange: (id: string) => void; rank: string; seatsLeft: Record<string, number> | null; prizes?: PrizeDivision; invalid: boolean;
 }) {
   const friendly = (d: Div) => divisionRange(d.name)?.kind === "friendship";
   const groups = [{ title: "รุ่นตามระดับฝีมือ", list: divisions.filter((d) => !friendly(d)) }, { title: "รุ่นเฟรนชิพ", list: divisions.filter(friendly) }].filter((g) => g.list.length);
@@ -46,6 +47,12 @@ export default function DivisionPicker({ divisions, value, onChange, rank, seats
         <p className="text-sm">รุ่นที่คุณเลือก</p>
         <p className={`text-2xl font-bold ${div ? "text-[var(--gt-cta)]" : "text-[var(--gt-muted)]"}`}>{div ? divisionTitle(div.name) : "ยังไม่ได้เลือก"}</p>
       </div>
+      {div && prizes && (
+        <div className="rounded-2xl border border-[var(--gt-line)] p-3">
+          <p className="font-bold">รางวัล{divisionTitle(div.name)}</p>
+          <DivisionPrizes division={prizes} />
+        </div>
+      )}
       {out && (
         <div role="alert" className="rounded-2xl border-2 border-[var(--gt-warn)] bg-[var(--gt-warn-soft)] p-3">
           <p className="font-bold text-[var(--gt-warn)]">ตรวจอีกครั้ง รุ่นนี้ไม่ตรงกับระดับ</p>
