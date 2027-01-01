@@ -111,7 +111,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
             </picture>
             <div className="mx-auto max-w-6xl px-4 pb-6 pt-4 sm:px-6 sm:pb-8 sm:pt-5">
               <div className="flex items-start justify-between gap-3">
-              <p className="flex items-center gap-3 pt-1 text-xs font-bold tracking-[.18em] text-[#e9c46a] sm:text-sm">THAI GO TOURNAMENT<span aria-hidden="true" className="h-px w-10 bg-current sm:w-16" /></p>
+              <p className="flex items-center gap-3 pt-1 text-xs font-bold tracking-[.18em] text-[#e9c46a] sm:text-sm">GO TOURNAMENT<span aria-hidden="true" className="h-px w-10 bg-current sm:w-16" /></p>
               <span className="flex shrink-0 items-center gap-2">
                 <span className={`rounded-full px-3.5 py-1 text-sm font-bold ${win.tone === "open" ? "bg-[#c9f2cf] text-[#126b2c]" : win.tone === "soon" ? "bg-[#dbe8ff] text-[#1550b0]" : "bg-white/20 text-white"}`}>
                   {win.tone === "open" ? "เปิดรับสมัคร" : win.tone === "soon" ? "รอเปิดรับสมัคร" : "ปิดรับสมัครแล้ว"}
@@ -147,7 +147,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
               {event.poster_url && <PosterViewer src={event.poster_url} alt={`โปสเตอร์ ${event.title}`} sizes="(min-width: 1024px) 440px, (min-width: 768px) 340px, 100vw" preload className="mx-auto aspect-square w-full max-w-[520px] rounded-2xl shadow-2xl md:order-2" />}
               <div className={`min-w-0 ${event.poster_url ? "rounded-2xl bg-[#061537]/85 p-4 sm:p-6" : ""}`}>
               <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-                <p className="flex items-center gap-3 whitespace-nowrap pt-1 text-xs font-bold tracking-[.1em] text-[#e9c46a] sm:text-sm sm:tracking-[.18em]">THAI GO TOURNAMENT<span aria-hidden="true" className="hidden h-px w-10 bg-current sm:w-16 lg:block" /></p>
+                <p className="flex items-center gap-3 whitespace-nowrap pt-1 text-xs font-bold tracking-[.1em] text-[#e9c46a] sm:text-sm sm:tracking-[.18em]">GO TOURNAMENT<span aria-hidden="true" className="hidden h-px w-10 bg-current sm:w-16 lg:block" /></p>
                 <span className="flex shrink-0 items-center gap-2">
                   <span className={`rounded-full px-3.5 py-1 text-sm font-bold ${win.tone === "open" ? "bg-[#c9f2cf] text-[#126b2c]" : win.tone === "soon" ? "bg-[#dbe8ff] text-[#1550b0]" : "bg-white/20 text-white"}`}>
                     {win.tone === "open" ? "เปิดรับสมัคร" : win.tone === "soon" ? "รอเปิดรับสมัคร" : "ปิดรับสมัครแล้ว"}
