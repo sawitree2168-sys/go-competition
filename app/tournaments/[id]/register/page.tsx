@@ -1,3 +1,4 @@
+import { loadSystemFee } from "@/lib/system-fee";
 import EventNavigation from "@/components/EventNavigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -23,13 +24,14 @@ export default async function RegisterPage({ params, searchParams }: { params: P
   const { id } = await params;
   const { division } = await searchParams;
   const db = publicDb();
-  const [{ event, divisions, entrants }, pay, eventText, policy, prizeBoard] = await Promise.all([
+  const [{ event, divisions, entrants }, pay, eventText, policy, prizeBoard, systemFee] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_payment_public_v1", { p_tournament: id }).then((r) => (r.error ? null : r.data), () => null) : null,
     db ? db.from("gt_tournaments").select("refund_policy_text,pool_policy_text").eq("id", id).maybeSingle()
       .then((r) => (r.error ? null : (r.data as { refund_policy_text: string | null; pool_policy_text: string | null } | null)), () => null) : null,
     db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
     db ? db.rpc("gt_public_prizes_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as PrizeBoard)), () => null) : null,
+    loadSystemFee(db, id),
   ]);
   const order = new Map(divisions.map((d, i) => [d.id, i]));
   const prizes = (prizeBoard?.divisions ?? []).filter(hasPrizes).sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
@@ -49,7 +51,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
               mode: event.registration_mode ?? "web", url: event.registration_url ?? null,
               open: event.registration_open_date, close: event.registration_close_date }}
             initialDivision={divisions.some((d) => d.id === division) ? division : undefined}
-            payReady={payReady} sheetNames={sheetNames} refund={{ text: eventText?.refund_policy_text ?? null, policy }} poolText={eventText?.pool_policy_text ?? null} prizes={prizes}
+            payReady={payReady} sheetNames={sheetNames} refund={{ text: eventText?.refund_policy_text ?? null, policy }} poolText={eventText?.pool_policy_text ?? null} prizes={prizes} systemFee={systemFee.system} friendshipDiscount={systemFee.friendshipDiscount}
             divisions={divisions.map((d) => ({ id: d.id, name: d.name, fee: d.entry_fee_thb === null ? null : Number(d.entry_fee_thb), seats: d.seats_limit }))}
           />
         ) : (

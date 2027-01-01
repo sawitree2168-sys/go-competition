@@ -1,3 +1,4 @@
+import { loadSystemFee } from "@/lib/system-fee";
 import { EventSchedule } from "@/components/CompetitionDashboard";
 import EventNavigation from "@/components/EventNavigation";
 import EventOrganizer from "@/components/EventOrganizer";
@@ -5,6 +6,7 @@ import Link from "next/link";
 import { EVENT_BANNERS } from "@/lib/event-banners";
 import { Header, Icon, Shell } from "./_ui/chrome";
 import SiteBar from "./_ui/SiteBar";
+import SystemFeeBox from "@/components/fee/SystemFeeBox";
 import ShareButton from "./_ui/ShareButton";
 import DivisionSeats, { type SeatRow } from "./_ui/DivisionSeats";
 import PosterViewer from "@/components/PosterViewer";
@@ -48,13 +50,14 @@ function Accordion({ icon, title, sub, id, children }: { icon: Parameters<typeof
 export default async function TournamentDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const db = publicDb();
-  const [{ event, divisions, entrants }, pol, refund, liveStatus, prizeBoard] = await Promise.all([
+  const [{ event, divisions, entrants }, pol, refund, liveStatus, prizeBoard, systemFee] = await Promise.all([
     loadEventPage(db, id),
     db ? db.rpc("gt_event_change_policy_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as Policy | null)), () => null) : null,
     db ? db.from("gt_tournaments").select("full_refund_through_date,refund_policy_text,pool_policy_text").eq("id", id).maybeSingle()
       .then((r) => (r.error ? null : (r.data as { full_refund_through_date: string | null; refund_policy_text: string | null; pool_policy_text: string | null } | null)), () => null) : null,
     loadLiveStatus(db, id),
     db ? db.rpc("gt_public_prizes_v1", { p_tournament: id }).then((r) => (r.error ? null : (r.data as PrizeBoard)), () => null) : null,
+    loadSystemFee(db, id),
   ]);
 
   if (!event) {
@@ -81,6 +84,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
   });
   const order = new Map(divisions.map((d, i) => [d.id, i]));
   const prizes = (prizeBoard?.divisions ?? []).filter(hasPrizes).sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
+  const paidFees = divisions.map((d) => Number(d.entry_fee_thb) || 0).filter((n) => n > 0);
   const sum = seatSummary(rows);
   const anyLimit = rows.some((r) => r.limit);
   const policy = pol && typeof pol === "object" ? pol : null;
@@ -196,6 +200,7 @@ export default async function TournamentDetail({ params }: { params: Promise<{ i
           <p className="mt-6 border-t border-[var(--gt-line)] pt-4 text-center text-[var(--gt-muted)]">เลือกดูรุ่นและสมัครเข้าร่วมการแข่งขัน</p>
 
           <DivisionSeats eventId={id} rows={rows} />
+          {systemFee.system > 0 && paidFees.length > 0 && <SystemFeeBox entry={Math.min(...paidFees)} {...systemFee} className="mt-6" />}
 
           <div className="mt-6"><EventSchedule event={event} /></div>
           {/* Conditions and event info */}
